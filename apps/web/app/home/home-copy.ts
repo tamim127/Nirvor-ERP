@@ -64,13 +64,13 @@ export const HOME_COPY = {
         },
       ],
       industries: [
-        { label: 'Retail & POS', desc: 'Fast checkout & branch stock sync', href: '#industries' },
+        { label: 'Retail & POS', desc: 'Fast checkout & branch stock sync', href: '/solutions' },
         {
           label: 'Trading & Distribution',
           desc: 'Warehouses, suppliers & wholesale',
-          href: '#industries',
+          href: '/solutions',
         },
-        { label: 'Manufacturing', desc: 'BOM, production & quality control', href: '#industries' },
+        { label: 'Manufacturing', desc: 'BOM, production & quality control', href: '/solutions' },
       ],
       resources: [
         {
@@ -229,9 +229,9 @@ export const HOME_COPY = {
         {
           heading: 'Company',
           links: [
-            { label: 'About Us', href: '#value-props' },
-            { label: 'Contact', href: '#cta-banner' },
-            { label: 'Careers', href: '#cta-banner' },
+            { label: 'About Us', href: '/#value-props' },
+            { label: 'Contact', href: '/contact' },
+            { label: 'ERP Demo', href: '/erp' },
           ],
         },
       ],
@@ -274,8 +274,16 @@ export const HOME_COPY = {
     },
     dropdowns: {
       product: [
-        { label: 'কোর ERP মডিউল', desc: 'সেলস, ইনভেন্টরি, পারচেজ, অ্যাকাউন্টিং ও HR', href: '/modules' },
-        { label: 'কানেক্টেড ওয়ার্কফ্লো', desc: 'সেলস-টু-পেমেন্ট ও প্রকিউরমেন্ট ফ্লো', href: '/modules#workflows' },
+        {
+          label: 'কোর ERP মডিউল',
+          desc: 'সেলস, ইনভেন্টরি, পারচেজ, অ্যাকাউন্টিং ও HR',
+          href: '/modules',
+        },
+        {
+          label: 'কানেক্টেড ওয়ার্কফ্লো',
+          desc: 'সেলস-টু-পেমেন্ট ও প্রকিউরমেন্ট ফ্লো',
+          href: '/modules#workflows',
+        },
         { label: 'ওয়ার্কস্পেস প্রিভিউ', desc: 'ইন্টারফেস ফাউন্ডেশন দেখুন', href: '/workspace' },
       ],
       solutions: [

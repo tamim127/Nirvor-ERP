@@ -102,7 +102,10 @@ export function BuildingIcon(props: IconProps) {
       {...props}
     >
       <path d="M4 20V5L13 3V20M13 9H20V20M2 20H22" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M7.5 8.5H9.5M7.5 12H9.5M7.5 15.5H9.5M16 13H17.5M16 16.5H17.5" strokeLinecap="round" />
+      <path
+        d="M7.5 8.5H9.5M7.5 12H9.5M7.5 15.5H9.5M16 13H17.5M16 16.5H17.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -327,10 +330,7 @@ export function AuthMiniDashboardPreview({
             <span>Nirvor ERP</span>
           </div>
           {navItems.map((item, idx) => (
-            <div
-              key={item}
-              className={`auth-mini-nav-item ${idx === 0 ? 'is-active' : ''}`}
-            >
+            <div key={item} className={`auth-mini-nav-item ${idx === 0 ? 'is-active' : ''}`}>
               <span>{item}</span>
             </div>
           ))}

@@ -1,7 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { type ClipboardEvent, type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowRightIcon,
   BangladeshSkylineBackdrop,
@@ -220,8 +228,8 @@ export function RecoverPage() {
                 {lang === 'en' ? 'Recover Your Account' : 'আপনার অ্যাকাউন্ট পুনরুদ্ধার করুন'}
               </h2>
               <p className="auth-card-subtitle">
-                Forgot your password? No problem. Enter your registered email and we&apos;ll send you
-                a verification code to reset it.
+                Forgot your password? No problem. Enter your registered email and we&apos;ll send
+                you a verification code to reset it.
               </p>
 
               <ol className="auth-stepper auth-stepper-3" aria-label="Account recovery progress">
@@ -417,7 +425,9 @@ export function RecoverPage() {
                         type="button"
                         className="auth-input-action"
                         onClick={() => setShowConfirmPassword((prev) => !prev)}
-                        aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                        aria-label={
+                          showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                        }
                       >
                         {showConfirmPassword ? (
                           <EyeOffIcon width={18} height={18} />
@@ -466,7 +476,11 @@ export function RecoverPage() {
               ) : null}
 
               <p className="auth-card-footer">
-                <Link href="/sign-in" className="auth-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Link
+                  href="/sign-in"
+                  className="auth-link"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
                   <ArrowLeftIcon width={15} height={15} />
                   <span>Back to Sign In</span>
                 </Link>

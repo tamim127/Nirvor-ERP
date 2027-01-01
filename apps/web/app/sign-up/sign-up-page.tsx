@@ -325,7 +325,9 @@ export function SignUpPage() {
                           type="button"
                           className="auth-input-action"
                           onClick={() => setShowConfirm((prev) => !prev)}
-                          aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
+                          aria-label={
+                            showConfirm ? 'Hide confirm password' : 'Show confirm password'
+                          }
                         >
                           {showConfirm ? (
                             <EyeOffIcon width={18} height={18} />
@@ -387,7 +389,9 @@ export function SignUpPage() {
                     checked={marketingOptIn}
                     onChange={(e) => setMarketingOptIn(e.target.checked)}
                   />
-                  <span>I&apos;d like to receive product updates, tips and relevant offers (optional).</span>
+                  <span>
+                    I&apos;d like to receive product updates, tips and relevant offers (optional).
+                  </span>
                 </label>
 
                 <button type="submit" className="auth-btn-primary">

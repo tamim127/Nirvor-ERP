@@ -53,7 +53,9 @@ export function SignInPage() {
 
   function handleSso(provider: 'Google' | 'Microsoft') {
     setErrorMessage('');
-    setSsoNotice(`${provider} SSO workspace sign-in is ready to connect once OAuth credentials are configured.`);
+    setSsoNotice(
+      `${provider} SSO workspace sign-in is ready to connect once OAuth credentials are configured.`,
+    );
   }
 
   return (
@@ -189,7 +191,11 @@ export function SignInPage() {
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
-                      {showPassword ? <EyeOffIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
+                      {showPassword ? (
+                        <EyeOffIcon width={18} height={18} />
+                      ) : (
+                        <EyeIcon width={18} height={18} />
+                      )}
                     </button>
                   </div>
                 </div>

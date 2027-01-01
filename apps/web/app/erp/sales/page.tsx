@@ -48,7 +48,12 @@ const SALES_ORDERS: SalesOrder[] = [
     amount: 'BDT 9,00,000',
     status: 'Completed',
     items: [
-      { name: 'Laptop (i5, 16GB, 512GB)', qty: 10, unitPrice: 'BDT 75,000', amount: 'BDT 7,50,000' },
+      {
+        name: 'Laptop (i5, 16GB, 512GB)',
+        qty: 10,
+        unitPrice: 'BDT 75,000',
+        amount: 'BDT 7,50,000',
+      },
       { name: 'Wireless Mouse', qty: 10, unitPrice: 'BDT 1,200', amount: 'BDT 12,000' },
       { name: 'Laptop Bag (Premium)', qty: 10, unitPrice: 'BDT 3,800', amount: 'BDT 38,000' },
     ],
@@ -108,7 +113,9 @@ const SALES_ORDERS: SalesOrder[] = [
     address: '21 Tejgaon I/A, Dhaka-1208',
     amount: 'BDT 7,20,000',
     status: 'Completed',
-    items: [{ name: 'Laptop (i5, 16GB, 512GB)', qty: 9, unitPrice: 'BDT 80,000', amount: 'BDT 7,20,000' }],
+    items: [
+      { name: 'Laptop (i5, 16GB, 512GB)', qty: 9, unitPrice: 'BDT 80,000', amount: 'BDT 7,20,000' },
+    ],
   },
   {
     id: 'SO-2026-0144',
@@ -125,7 +132,9 @@ const SALES_ORDERS: SalesOrder[] = [
     address: 'Sector 7, Uttara, Dhaka-1230',
     amount: 'BDT 4,80,000',
     status: 'In Delivery',
-    items: [{ name: 'Printer (All-in-One)', qty: 30, unitPrice: 'BDT 16,000', amount: 'BDT 4,80,000' }],
+    items: [
+      { name: 'Printer (All-in-One)', qty: 30, unitPrice: 'BDT 16,000', amount: 'BDT 4,80,000' },
+    ],
   },
   {
     id: 'SO-2026-0143',
@@ -159,7 +168,9 @@ const SALES_ORDERS: SalesOrder[] = [
     address: 'Mirpur 10, Dhaka-1216',
     amount: 'BDT 5,00,000',
     status: 'Cancelled',
-    items: [{ name: 'POS Thermal Printer', qty: 25, unitPrice: 'BDT 20,000', amount: 'BDT 5,00,000' }],
+    items: [
+      { name: 'POS Thermal Printer', qty: 25, unitPrice: 'BDT 20,000', amount: 'BDT 5,00,000' },
+    ],
   },
   {
     id: 'SO-2026-0141',
@@ -176,7 +187,14 @@ const SALES_ORDERS: SalesOrder[] = [
     address: 'Bir Uttam Mir Shawkat Sarak, Dhaka',
     amount: 'BDT 8,40,000',
     status: 'Completed',
-    items: [{ name: 'Laptop (i5, 16GB, 512GB)', qty: 11, unitPrice: 'BDT 76,363', amount: 'BDT 8,40,000' }],
+    items: [
+      {
+        name: 'Laptop (i5, 16GB, 512GB)',
+        qty: 11,
+        unitPrice: 'BDT 76,363',
+        amount: 'BDT 8,40,000',
+      },
+    ],
   },
 ];
 
@@ -197,9 +215,15 @@ export default function SalesManagementPage() {
   const [search, setSearch] = useState('');
   const [branchFilter, setBranchFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [selectedOrderId, setSelectedOrderId] = useState<string>(SALES_ORDERS[0].id);
-  const [drawerTab, setDrawerTab] = useState<'Overview' | 'Invoice' | 'Activity' | 'Notes'>('Overview');
-  const [subTab, setSubTab] = useState<'Sales Orders' | 'Invoices' | 'Customers' | 'Products' | 'Reports'>('Sales Orders');
+  const [selectedOrderId, setSelectedOrderId] = useState<string>(
+    SALES_ORDERS[0]?.id ?? 'SO-2026-0148',
+  );
+  const [drawerTab, setDrawerTab] = useState<'Overview' | 'Invoice' | 'Activity' | 'Notes'>(
+    'Overview',
+  );
+  const [subTab, setSubTab] = useState<
+    'Sales Orders' | 'Invoices' | 'Customers' | 'Products' | 'Reports'
+  >('Sales Orders');
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -217,9 +241,15 @@ export default function SalesManagementPage() {
 
   const selectedOrder =
     SALES_ORDERS.find((o) => o.id === selectedOrderId) ?? filteredOrders[0] ?? SALES_ORDERS[0];
+  if (!selectedOrder) {
+    return null;
+  }
 
   return (
-    <ErpShell searchPlaceholder="Search order, customer, product, invoice..." onSearchChange={setSearch}>
+    <ErpShell
+      searchPlaceholder="Search order, customer, product, invoice..."
+      onSearchChange={setSearch}
+    >
       <div className="erp-breadcrumb">
         <Link href="/erp">Sales &amp; CRM</Link>
         <span>›</span>
@@ -250,15 +280,21 @@ export default function SalesManagementPage() {
       {/* 5 Sales KPI Cards */}
       <section className="erp-kpi-grid-5" aria-label="Sales KPIs">
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">৳</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ৳
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Total Sales (This Month)</div>
             <div className="erp-kpi-value">BDT 24,80,000</div>
-            <div className="erp-kpi-trend">↑ +18.2% <span>vs. last month</span></div>
+            <div className="erp-kpi-trend">
+              ↑ +18.2% <span>vs. last month</span>
+            </div>
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">#</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            #
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Orders</div>
             <div className="erp-kpi-value">142</div>
@@ -266,21 +302,27 @@ export default function SalesManagementPage() {
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">✓</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ✓
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Completed</div>
             <div className="erp-kpi-value">118</div>
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon erp-kpi-icon-amber" aria-hidden="true">◷</div>
+          <div className="erp-kpi-icon erp-kpi-icon-amber" aria-hidden="true">
+            ◷
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Pending</div>
             <div className="erp-kpi-value">16</div>
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon erp-kpi-icon-red" aria-hidden="true">✕</div>
+          <div className="erp-kpi-icon erp-kpi-icon-red" aria-hidden="true">
+            ✕
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Cancelled</div>
             <div className="erp-kpi-value">8</div>
@@ -309,7 +351,9 @@ export default function SalesManagementPage() {
         <section className="erp-card" aria-label="Sales orders list">
           <div className="erp-filter-bar">
             <div className="erp-filter-search">
-              <span className="erp-search-icon" aria-hidden="true">⌕</span>
+              <span className="erp-search-icon" aria-hidden="true">
+                ⌕
+              </span>
               <input
                 type="search"
                 className="erp-input"
@@ -379,7 +423,9 @@ export default function SalesManagementPage() {
                         <div className="erp-list-sub">{order.customerType}</div>
                       </td>
                       <td>{order.orderDate}</td>
-                      <td><strong>{order.amount}</strong></td>
+                      <td>
+                        <strong>{order.amount}</strong>
+                      </td>
                       <td>
                         <span className={statusBadgeClass(order.status)}>{order.status}</span>
                       </td>
@@ -418,7 +464,9 @@ export default function SalesManagementPage() {
                     <span>{order.customer}</span>
                     <strong>{order.amount}</strong>
                   </div>
-                  <div className="erp-list-sub">{order.orderDate} • {order.branch}</div>
+                  <div className="erp-list-sub">
+                    {order.orderDate} • {order.branch}
+                  </div>
                 </button>
               );
             })}
@@ -451,26 +499,50 @@ export default function SalesManagementPage() {
           </div>
 
           <div className="erp-list-stack">
-            <div className="erp-list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              className="erp-list-row"
+              style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}
+            >
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <div>
                   <div className="erp-list-title">{selectedOrder.customer}</div>
                   <div className="erp-list-sub">{selectedOrder.customerType}</div>
                 </div>
                 <span className="erp-badge erp-badge-neutral">{selectedOrder.contactName}</span>
               </div>
-              <div className="erp-list-sub">{selectedOrder.phone} • {selectedOrder.email}</div>
+              <div className="erp-list-sub">
+                {selectedOrder.phone} • {selectedOrder.email}
+              </div>
               <div className="erp-list-sub">{selectedOrder.address}</div>
             </div>
 
             <div>
-              <div className="erp-list-title" style={{ marginBottom: '6px' }}>Order Summary</div>
+              <div className="erp-list-title" style={{ marginBottom: '6px' }}>
+                Order Summary
+              </div>
               <div className="erp-kv-list">
-                <div className="erp-kv-row"><span>Branch</span><strong>{selectedOrder.branch}</strong></div>
-                <div className="erp-kv-row"><span>Salesperson</span><strong>{selectedOrder.salesperson}</strong></div>
-                <div className="erp-kv-row"><span>Order Date</span><strong>{selectedOrder.orderDate}</strong></div>
-                <div className="erp-kv-row"><span>Delivery Date</span><strong>{selectedOrder.deliveryDate}</strong></div>
-                <div className="erp-kv-row"><span>Payment Terms</span><strong>{selectedOrder.paymentTerms}</strong></div>
+                <div className="erp-kv-row">
+                  <span>Branch</span>
+                  <strong>{selectedOrder.branch}</strong>
+                </div>
+                <div className="erp-kv-row">
+                  <span>Salesperson</span>
+                  <strong>{selectedOrder.salesperson}</strong>
+                </div>
+                <div className="erp-kv-row">
+                  <span>Order Date</span>
+                  <strong>{selectedOrder.orderDate}</strong>
+                </div>
+                <div className="erp-kv-row">
+                  <span>Delivery Date</span>
+                  <strong>{selectedOrder.deliveryDate}</strong>
+                </div>
+                <div className="erp-kv-row">
+                  <span>Payment Terms</span>
+                  <strong>{selectedOrder.paymentTerms}</strong>
+                </div>
               </div>
             </div>
 

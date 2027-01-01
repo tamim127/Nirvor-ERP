@@ -460,7 +460,11 @@ export function ModulesPage() {
           <div className="home-container workflows-layout">
             <div className="workflows-intro">
               <div className="workflow-accent-bar" aria-hidden="true" />
-              <h2>{isBn ? 'আপনার ব্যবসার কানেক্টেড ওয়ার্কফ্লো' : 'Connected Workflows Across Your Business'}</h2>
+              <h2>
+                {isBn
+                  ? 'আপনার ব্যবসার কানেক্টেড ওয়ার্কফ্লো'
+                  : 'Connected Workflows Across Your Business'}
+              </h2>
               <p>
                 {isBn
                   ? 'প্রতিটি মডিউল স্বয়ংক্রিয়ভাবে যুক্ত থাকায় অপারেশনস, ইনভেন্টরি ও ফাইন্যান্স সবসময় সিঙ্কে থাকে।'
@@ -475,12 +479,14 @@ export function ModulesPage() {
                   <span>Sales to Payment Flow</span>
                 </div>
                 <div className="wf-steps">
-                  {['Lead', 'Sales Order', 'Inventory Allocation', 'Invoice', 'Payment'].map((step, idx, arr) => (
-                    <div key={step} className="wf-step-group">
-                      <span className="wf-step-chip">{step}</span>
-                      {idx < arr.length - 1 && <ArrowRightIcon className="wf-arrow" />}
-                    </div>
-                  ))}
+                  {['Lead', 'Sales Order', 'Inventory Allocation', 'Invoice', 'Payment'].map(
+                    (step, idx, arr) => (
+                      <div key={step} className="wf-step-group">
+                        <span className="wf-step-chip">{step}</span>
+                        {idx < arr.length - 1 && <ArrowRightIcon className="wf-arrow" />}
+                      </div>
+                    ),
+                  )}
                 </div>
               </div>
 
@@ -490,12 +496,14 @@ export function ModulesPage() {
                   <span>Procurement Flow</span>
                 </div>
                 <div className="wf-steps">
-                  {['Purchase Request', 'Purchase Order', 'Goods Receipt', 'Supplier Bill'].map((step, idx, arr) => (
-                    <div key={step} className="wf-step-group">
-                      <span className="wf-step-chip">{step}</span>
-                      {idx < arr.length - 1 && <ArrowRightIcon className="wf-arrow" />}
-                    </div>
-                  ))}
+                  {['Purchase Request', 'Purchase Order', 'Goods Receipt', 'Supplier Bill'].map(
+                    (step, idx, arr) => (
+                      <div key={step} className="wf-step-group">
+                        <span className="wf-step-chip">{step}</span>
+                        {idx < arr.length - 1 && <ArrowRightIcon className="wf-arrow" />}
+                      </div>
+                    ),
+                  )}
                 </div>
               </div>
             </div>
@@ -541,7 +549,9 @@ export function ModulesPage() {
                 </div>
                 <div>
                   <h3 className="vp-title">Branch-Ready Operations</h3>
-                  <p className="vp-desc">Run multiple branches, warehouses and locations in one platform.</p>
+                  <p className="vp-desc">
+                    Run multiple branches, warehouses and locations in one platform.
+                  </p>
                 </div>
               </div>
               <div className="value-prop-item">
@@ -550,7 +560,9 @@ export function ModulesPage() {
                 </div>
                 <div>
                   <h3 className="vp-title">Bangladesh-Focused</h3>
-                  <p className="vp-desc">Compliant with local business, tax and regulatory requirements.</p>
+                  <p className="vp-desc">
+                    Compliant with local business, tax and regulatory requirements.
+                  </p>
                 </div>
               </div>
             </div>
@@ -579,10 +591,18 @@ export function ModulesPage() {
               </div>
 
               <div className="cta-banner-actions">
-                <button type="button" className="btn-banner-white" onClick={() => setModalKind('demo')}>
+                <button
+                  type="button"
+                  className="btn-banner-white"
+                  onClick={() => setModalKind('demo')}
+                >
                   {isBn ? 'ডেমো বুক করুন' : 'Book a Demo'}
                 </button>
-                <button type="button" className="btn-banner-cta" onClick={() => setModalKind('trial')}>
+                <button
+                  type="button"
+                  className="btn-banner-cta"
+                  onClick={() => setModalKind('trial')}
+                >
                   <span>{isBn ? 'ফ্রি ট্রায়াল শুরু করুন' : 'Start Free Trial'}</span>
                   <ArrowRightIcon className="icon-sm arrow-slide" />
                 </button>

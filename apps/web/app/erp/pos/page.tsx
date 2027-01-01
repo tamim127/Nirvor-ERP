@@ -30,14 +30,70 @@ const CATEGORIES = [
 ];
 
 const POS_PRODUCTS: PosProduct[] = [
-  { id: 'p1', name: 'Laptop 15.6" (i5, 16GB)', sku: 'LAP-001', category: 'Computers', price: 79500, stock: 86 },
-  { id: 'p2', name: 'Wireless Mouse', sku: 'ACC-002', category: 'Accessories', price: 1250, stock: 312 },
-  { id: 'p3', name: 'Keyboard (Mechanical)', sku: 'ACC-005', category: 'Accessories', price: 3200, stock: 148 },
-  { id: 'p4', name: 'Monitor 24" FHD', sku: 'MON-001', category: 'Electronics', price: 18500, stock: 24 },
-  { id: 'p5', name: 'Headphone (Bluetooth)', sku: 'ACC-010', category: 'Electronics', price: 4950, stock: 67 },
-  { id: 'p6', name: 'Printer (All-in-One)', sku: 'PRN-001', category: 'Office Supplies', price: 12900, stock: 12 },
-  { id: 'p7', name: 'USB-C Hub (7 in 1)', sku: 'ACC-004', category: 'Accessories', price: 2450, stock: 18 },
-  { id: 'p8', name: 'Laptop Bag (Premium)', sku: 'ACC-003', category: 'Accessories', price: 2950, stock: 47 },
+  {
+    id: 'p1',
+    name: 'Laptop 15.6" (i5, 16GB)',
+    sku: 'LAP-001',
+    category: 'Computers',
+    price: 79500,
+    stock: 86,
+  },
+  {
+    id: 'p2',
+    name: 'Wireless Mouse',
+    sku: 'ACC-002',
+    category: 'Accessories',
+    price: 1250,
+    stock: 312,
+  },
+  {
+    id: 'p3',
+    name: 'Keyboard (Mechanical)',
+    sku: 'ACC-005',
+    category: 'Accessories',
+    price: 3200,
+    stock: 148,
+  },
+  {
+    id: 'p4',
+    name: 'Monitor 24" FHD',
+    sku: 'MON-001',
+    category: 'Electronics',
+    price: 18500,
+    stock: 24,
+  },
+  {
+    id: 'p5',
+    name: 'Headphone (Bluetooth)',
+    sku: 'ACC-010',
+    category: 'Electronics',
+    price: 4950,
+    stock: 67,
+  },
+  {
+    id: 'p6',
+    name: 'Printer (All-in-One)',
+    sku: 'PRN-001',
+    category: 'Office Supplies',
+    price: 12900,
+    stock: 12,
+  },
+  {
+    id: 'p7',
+    name: 'USB-C Hub (7 in 1)',
+    sku: 'ACC-004',
+    category: 'Accessories',
+    price: 2450,
+    stock: 18,
+  },
+  {
+    id: 'p8',
+    name: 'Laptop Bag (Premium)',
+    sku: 'ACC-003',
+    category: 'Accessories',
+    price: 2950,
+    stock: 47,
+  },
 ];
 
 function formatBdt(value: number): string {
@@ -53,11 +109,12 @@ export default function PosPage() {
   const [note, setNote] = useState('Walk-in customer');
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [cart, setCart] = useState<CartItem[]>([
-    { product: POS_PRODUCTS[0], qty: 1 },
-    { product: POS_PRODUCTS[1], qty: 2 },
-    { product: POS_PRODUCTS[2], qty: 1 },
-  ]);
+  const [cart, setCart] = useState<CartItem[]>(() =>
+    POS_PRODUCTS.slice(0, 3).map((product, idx) => ({
+      product,
+      qty: idx === 1 ? 2 : 1,
+    })),
+  );
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -73,9 +130,7 @@ export default function PosPage() {
     setCart((prev) => {
       const existing = prev.find((c) => c.product.id === product.id);
       if (existing) {
-        return prev.map((c) =>
-          c.product.id === product.id ? { ...c, qty: c.qty + 1 } : c,
-        );
+        return prev.map((c) => (c.product.id === product.id ? { ...c, qty: c.qty + 1 } : c));
       }
       return [...prev, { product, qty: 1 }];
     });
@@ -107,7 +162,10 @@ export default function PosPage() {
   };
 
   return (
-    <ErpShell searchPlaceholder="Search product, SKU, customer, invoice..." onSearchChange={setSearch}>
+    <ErpShell
+      searchPlaceholder="Search product, SKU, customer, invoice..."
+      onSearchChange={setSearch}
+    >
       <div className="erp-breadcrumb">
         <Link href="/erp/sales">Sales &amp; CRM</Link>
         <span>›</span>
@@ -138,7 +196,9 @@ export default function PosPage() {
       <div className="erp-pos-grid">
         {/* Categories */}
         <aside className="erp-card erp-pos-cats-card" aria-label="Product categories">
-          <h2 className="erp-card-title" style={{ marginBottom: '10px' }}>Categories</h2>
+          <h2 className="erp-card-title" style={{ marginBottom: '10px' }}>
+            Categories
+          </h2>
           <div className="erp-cat-list">
             {CATEGORIES.map((cat) => {
               const active = selectedCategory === cat.name;
@@ -161,7 +221,9 @@ export default function PosPage() {
         <section className="erp-card" aria-label="POS product catalog">
           <div className="erp-filter-bar">
             <div className="erp-filter-search">
-              <span className="erp-search-icon" aria-hidden="true">⌕</span>
+              <span className="erp-search-icon" aria-hidden="true">
+                ⌕
+              </span>
               <input
                 type="search"
                 className="erp-input"
@@ -178,8 +240,16 @@ export default function PosPage() {
               const justAdded = recentlyAddedId === product.id;
               return (
                 <article key={product.id} className="erp-pos-card">
-                  <div className="erp-pos-thumb" aria-hidden="true">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <div className="erp-pos-thumb">
+                    <svg
+                      width="28"
+                      height="28"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      aria-hidden="true"
+                    >
                       <rect x="3" y="4" width="18" height="14" rx="2" />
                       <path d="M8 20h8" />
                     </svg>
@@ -202,11 +272,28 @@ export default function PosPage() {
             })}
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #ebf2ef' }}>
-            <button type="button" className="erp-btn erp-btn-sm">★ Favorites</button>
-            <button type="button" className="erp-btn erp-btn-sm">⊞ Scan Barcode</button>
-            <button type="button" className="erp-btn erp-btn-sm">⇄ Return / Exchange</button>
-            <Link href="/erp/sales" className="erp-btn erp-btn-sm">◷ Sales History</Link>
+          <div
+            style={{
+              display: 'flex',
+              gap: '8px',
+              flexWrap: 'wrap',
+              marginTop: '14px',
+              paddingTop: '12px',
+              borderTop: '1px solid #ebf2ef',
+            }}
+          >
+            <button type="button" className="erp-btn erp-btn-sm">
+              ★ Favorites
+            </button>
+            <button type="button" className="erp-btn erp-btn-sm">
+              ⊞ Scan Barcode
+            </button>
+            <button type="button" className="erp-btn erp-btn-sm">
+              ⇄ Return / Exchange
+            </button>
+            <Link href="/erp/sales" className="erp-btn erp-btn-sm">
+              ◷ Sales History
+            </Link>
           </div>
         </section>
 
@@ -227,7 +314,9 @@ export default function PosPage() {
           <div className="erp-list-stack">
             {cart.length === 0 ? (
               <div className="erp-list-row">
-                <span className="erp-list-sub">Cart is empty. Tap &ldquo;+ Add&rdquo; on any product.</span>
+                <span className="erp-list-sub">
+                  Cart is empty. Tap &ldquo;+ Add&rdquo; on any product.
+                </span>
               </div>
             ) : (
               cart.map((item) => (
@@ -308,7 +397,10 @@ export default function PosPage() {
               />
             </div>
 
-            <div className="erp-kv-list" style={{ borderTop: '1px solid #dfe8e5', paddingTop: '10px' }}>
+            <div
+              className="erp-kv-list"
+              style={{ borderTop: '1px solid #dfe8e5', paddingTop: '10px' }}
+            >
               <div className="erp-kv-row">
                 <span>Subtotal</span>
                 <strong>{formatBdt(subtotal)}</strong>
@@ -325,7 +417,9 @@ export default function PosPage() {
 
             <div className="erp-list-row" style={{ background: '#e6f6ef', borderColor: '#bfe6d4' }}>
               <strong style={{ color: '#066d45' }}>Total Payable</strong>
-              <strong style={{ fontSize: '18px', color: '#066d45' }}>{formatBdt(totalPayable)}</strong>
+              <strong style={{ fontSize: '18px', color: '#066d45' }}>
+                {formatBdt(totalPayable)}
+              </strong>
             </div>
 
             <button
@@ -338,9 +432,15 @@ export default function PosPage() {
             </button>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
-              <button type="button" className="erp-btn erp-btn-sm">Hold Sale</button>
-              <button type="button" className="erp-btn erp-btn-sm">Draft</button>
-              <button type="button" className="erp-btn erp-btn-sm">Print</button>
+              <button type="button" className="erp-btn erp-btn-sm">
+                Hold Sale
+              </button>
+              <button type="button" className="erp-btn erp-btn-sm">
+                Draft
+              </button>
+              <button type="button" className="erp-btn erp-btn-sm">
+                Print
+              </button>
             </div>
           </div>
         </aside>

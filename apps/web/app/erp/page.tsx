@@ -38,17 +38,44 @@ interface ApprovalItem {
 }
 
 const INITIAL_APPROVALS: ApprovalItem[] = [
-  { id: 'a1', title: 'Purchase Request', code: 'PR-2026-1184', value: 'BDT 3,50,000', status: 'Awaiting' },
-  { id: 'a2', title: 'Leave Request', code: 'LEAVE-0942', value: 'Nov 30 - Dec 02', status: 'Pending' },
+  {
+    id: 'a1',
+    title: 'Purchase Request',
+    code: 'PR-2026-1184',
+    value: 'BDT 3,50,000',
+    status: 'Awaiting',
+  },
+  {
+    id: 'a2',
+    title: 'Leave Request',
+    code: 'LEAVE-0942',
+    value: 'Nov 30 - Dec 02',
+    status: 'Pending',
+  },
   { id: 'a3', title: 'Expense Claim', code: 'EXP-0716', value: 'BDT 12,500', status: 'Pending' },
   { id: 'a4', title: 'Item Requisition', code: 'REQ-2033', value: '50 Units', status: 'Awaiting' },
 ];
 
 const RECENT_ACTIVITY = [
-  { id: 'r1', title: 'New sales invoice created', meta: 'INV-2026-0346 • BDT 1,25,000', time: '10:24 AM' },
-  { id: 'r2', title: 'New employee added', meta: 'Tanvir Hasan • Sales Executive', time: '09:58 AM' },
+  {
+    id: 'r1',
+    title: 'New sales invoice created',
+    meta: 'INV-2026-0346 • BDT 1,25,000',
+    time: '10:24 AM',
+  },
+  {
+    id: 'r2',
+    title: 'New employee added',
+    meta: 'Tanvir Hasan • Sales Executive',
+    time: '09:58 AM',
+  },
   { id: 'r3', title: 'Stock updated', meta: 'Laptop (LP-014) • +10 Units', time: '09:32 AM' },
-  { id: 'r4', title: 'Purchase order approved', meta: 'PO-2026-0768 • BDT 2,80,000', time: 'Yesterday' },
+  {
+    id: 'r4',
+    title: 'Purchase order approved',
+    meta: 'PO-2026-0768 • BDT 2,80,000',
+    time: 'Yesterday',
+  },
 ];
 
 export default function ErpOverviewPage() {
@@ -59,16 +86,24 @@ export default function ErpOverviewPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const series = range === '6m' ? REVENUE_6M : REVENUE_12M;
-  const activePoint = series[selectedIndex] ?? series[series.length - 1];
+  const fallbackPoint: RevenuePoint = {
+    month: 'Nov',
+    label: 'Nov 2026',
+    amount: 'BDT 12,46,000',
+    y: 46,
+  };
+  const activePoint = series[selectedIndex] ?? series[series.length - 1] ?? fallbackPoint;
   const xCoords = [44, 136, 228, 320, 412, 504];
 
   const linePath = series
-    .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${xCoords[idx]} ${pt.y}`)
+    .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${xCoords[idx] ?? 44} ${pt.y}`)
     .join(' ');
-  const areaPath = `${linePath} L ${xCoords[series.length - 1]} 176 L ${xCoords[0]} 176 Z`;
+  const areaPath = `${linePath} L ${xCoords[series.length - 1] ?? 504} 176 L ${xCoords[0] ?? 44} 176 Z`;
 
   const approveItem = (id: string, code: string) => {
-    setApprovals((prev) => prev.map((item) => (item.id === id ? { ...item, status: 'Approved' } : item)));
+    setApprovals((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status: 'Approved' } : item)),
+    );
     setToast(`Approved ${code}`);
     setTimeout(() => setToast(null), 2600);
   };
@@ -78,7 +113,9 @@ export default function ErpOverviewPage() {
       <div className="erp-page-header">
         <div>
           <h1 className="erp-page-title">Good Morning, Ahmed</h1>
-          <p className="erp-page-sub">Here&apos;s what&apos;s happening at ABC Trading Ltd. today.</p>
+          <p className="erp-page-sub">
+            Here&apos;s what&apos;s happening at ABC Trading Ltd. today.
+          </p>
         </div>
 
         <div className="erp-header-actions">
@@ -100,7 +137,11 @@ export default function ErpOverviewPage() {
             <div className="erp-notif-popover" role="menu" aria-label="Quick actions">
               <div className="erp-notif-title">
                 <span>Quick Actions</span>
-                <button type="button" className="erp-row-trigger" onClick={() => setQuickOpen(false)}>
+                <button
+                  type="button"
+                  className="erp-row-trigger"
+                  onClick={() => setQuickOpen(false)}
+                >
                   Close
                 </button>
               </div>
@@ -126,8 +167,16 @@ export default function ErpOverviewPage() {
       {/* 4 BDT KPI Cards */}
       <section className="erp-kpi-grid-4" aria-label="Key performance indicators">
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="erp-kpi-icon">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
               <rect x="2" y="6" width="20" height="12" rx="2" />
               <circle cx="12" cy="12" r="2.5" />
             </svg>
@@ -142,8 +191,16 @@ export default function ErpOverviewPage() {
         </article>
 
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="erp-kpi-icon">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
               <circle cx="9" cy="20" r="1" />
               <circle cx="19" cy="20" r="1" />
               <path d="M2 3h3l2.5 12h11l2-8H6" />
@@ -159,8 +216,16 @@ export default function ErpOverviewPage() {
         </article>
 
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="erp-kpi-icon">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
             </svg>
           </div>
@@ -174,8 +239,16 @@ export default function ErpOverviewPage() {
         </article>
 
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="erp-kpi-icon">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
               <circle cx="9" cy="7" r="4" />
             </svg>
@@ -222,7 +295,12 @@ export default function ErpOverviewPage() {
           </div>
 
           <div className="erp-chart-wrap">
-            <svg viewBox="0 0 540 205" className="erp-chart-svg" role="img" aria-label="Revenue trend chart">
+            <svg
+              viewBox="0 0 540 205"
+              className="erp-chart-svg"
+              role="img"
+              aria-label="Revenue trend chart"
+            >
               <defs>
                 <linearGradient id="erpRevGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#0ea469" stopOpacity="0.28" />
@@ -230,15 +308,37 @@ export default function ErpOverviewPage() {
                 </linearGradient>
               </defs>
               {[50, 90, 130, 170].map((gy) => (
-                <line key={gy} x1="36" y1={gy} x2="520" y2={gy} stroke="#e9f0ed" strokeDasharray="4 4" />
+                <line
+                  key={gy}
+                  x1="36"
+                  y1={gy}
+                  x2="520"
+                  y2={gy}
+                  stroke="#e9f0ed"
+                  strokeDasharray="4 4"
+                />
               ))}
-              <text x="6" y="54" fill="#6d817c" fontSize="11">8.0M</text>
-              <text x="6" y="94" fill="#6d817c" fontSize="11">6.0M</text>
-              <text x="6" y="134" fill="#6d817c" fontSize="11">4.0M</text>
-              <text x="6" y="174" fill="#6d817c" fontSize="11">2.0M</text>
+              <text x="6" y="54" fill="#6d817c" fontSize="11">
+                8.0M
+              </text>
+              <text x="6" y="94" fill="#6d817c" fontSize="11">
+                6.0M
+              </text>
+              <text x="6" y="134" fill="#6d817c" fontSize="11">
+                4.0M
+              </text>
+              <text x="6" y="174" fill="#6d817c" fontSize="11">
+                2.0M
+              </text>
 
               <path d={areaPath} fill="url(#erpRevGrad)" />
-              <path d={linePath} fill="none" stroke="#0a8f5b" strokeWidth="3" strokeLinecap="round" />
+              <path
+                d={linePath}
+                fill="none"
+                stroke="#0a8f5b"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
 
               {series.map((pt, idx) => {
                 const cx = xCoords[idx];
@@ -253,7 +353,14 @@ export default function ErpOverviewPage() {
                       stroke="#0a8f5b"
                       strokeWidth="2.5"
                     />
-                    <text x={cx} y="196" textAnchor="middle" fill="#5b706b" fontSize="11.5" fontWeight={isSelected ? 700 : 500}>
+                    <text
+                      x={cx}
+                      y="196"
+                      textAnchor="middle"
+                      fill="#5b706b"
+                      fontSize="11.5"
+                      fontWeight={isSelected ? 700 : 500}
+                    >
                       {pt.month}
                     </text>
                   </g>

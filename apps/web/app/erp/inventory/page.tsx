@@ -214,9 +214,13 @@ export default function InventoryPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [selectedId, setSelectedId] = useState(INVENTORY_PRODUCTS[0].id);
-  const [drawerTab, setDrawerTab] = useState<'Overview' | 'Stock' | 'Movement' | 'History'>('Overview');
-  const [subTab, setSubTab] = useState<'Products' | 'Stock Overview' | 'Stock Movements' | 'Reorder Alerts' | 'Warehouses'>('Products');
+  const [selectedId, setSelectedId] = useState(INVENTORY_PRODUCTS[0]?.id ?? 'inv1');
+  const [drawerTab, setDrawerTab] = useState<'Overview' | 'Stock' | 'Movement' | 'History'>(
+    'Overview',
+  );
+  const [subTab, setSubTab] = useState<
+    'Products' | 'Stock Overview' | 'Stock Movements' | 'Reorder Alerts' | 'Warehouses'
+  >('Products');
   const [toast, setToast] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -232,9 +236,15 @@ export default function InventoryPage() {
 
   const selectedProduct =
     INVENTORY_PRODUCTS.find((p) => p.id === selectedId) ?? filtered[0] ?? INVENTORY_PRODUCTS[0];
+  if (!selectedProduct) {
+    return null;
+  }
 
   return (
-    <ErpShell searchPlaceholder="Search by name, SKU, category, stock..." onSearchChange={setSearch}>
+    <ErpShell
+      searchPlaceholder="Search by name, SKU, category, stock..."
+      onSearchChange={setSearch}
+    >
       <div className="erp-breadcrumb">
         <Link href="/erp">Inventory</Link>
         <span>›</span>
@@ -250,8 +260,12 @@ export default function InventoryPage() {
         </div>
 
         <div className="erp-header-actions">
-          <button type="button" className="erp-btn">Import</button>
-          <button type="button" className="erp-btn">Export</button>
+          <button type="button" className="erp-btn">
+            Import
+          </button>
+          <button type="button" className="erp-btn">
+            Export
+          </button>
           <button
             type="button"
             className="erp-btn erp-btn-primary"
@@ -268,7 +282,9 @@ export default function InventoryPage() {
       {/* 4 Inventory KPI Cards */}
       <section className="erp-kpi-grid-4" aria-label="Inventory KPIs">
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">◫</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ◫
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Total Products</div>
             <div className="erp-kpi-value">1,248</div>
@@ -276,7 +292,9 @@ export default function InventoryPage() {
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">▤</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ▤
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Total Stock (Units)</div>
             <div className="erp-kpi-value">52,680</div>
@@ -284,14 +302,18 @@ export default function InventoryPage() {
           </div>
         </article>
         <article className="erp-kpi-card erp-kpi-card-warn">
-          <div className="erp-kpi-icon erp-kpi-icon-amber" aria-hidden="true">▲</div>
+          <div className="erp-kpi-icon erp-kpi-icon-amber" aria-hidden="true">
+            ▲
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Reorder Alerts</div>
             <div className="erp-kpi-value">28</div>
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">⌂</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ⌂
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Warehouses</div>
             <div className="erp-kpi-value">4</div>
@@ -300,7 +322,9 @@ export default function InventoryPage() {
       </section>
 
       <div className="erp-subtabs" role="tablist" aria-label="Inventory sections">
-        {(['Products', 'Stock Overview', 'Stock Movements', 'Reorder Alerts', 'Warehouses'] as const).map((tab) => (
+        {(
+          ['Products', 'Stock Overview', 'Stock Movements', 'Reorder Alerts', 'Warehouses'] as const
+        ).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -318,7 +342,9 @@ export default function InventoryPage() {
         <section className="erp-card" aria-label="Inventory product table">
           <div className="erp-filter-bar">
             <div className="erp-filter-search">
-              <span className="erp-search-icon" aria-hidden="true">⌕</span>
+              <span className="erp-search-icon" aria-hidden="true">
+                ⌕
+              </span>
               <input
                 type="search"
                 className="erp-input"
@@ -387,7 +413,9 @@ export default function InventoryPage() {
                         <span className="erp-badge erp-badge-neutral">{item.category}</span>
                       </td>
                       <td>{item.warehouse}</td>
-                      <td><strong>{item.stock}</strong></td>
+                      <td>
+                        <strong>{item.stock}</strong>
+                      </td>
                       <td>{item.reorderLevel}</td>
                       <td>
                         <span className={stockBadgeClass(item.status)}>{item.status}</span>
@@ -415,8 +443,12 @@ export default function InventoryPage() {
                     <span className={stockBadgeClass(item.status)}>{item.status}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-                    <span className="erp-list-sub">{item.sku} • {item.warehouse}</span>
-                    <strong>{item.stock} {item.unit}</strong>
+                    <span className="erp-list-sub">
+                      {item.sku} • {item.warehouse}
+                    </span>
+                    <strong>
+                      {item.stock} {item.unit}
+                    </strong>
                   </div>
                 </button>
               );
@@ -431,7 +463,9 @@ export default function InventoryPage() {
               <h2 className="erp-card-title">{selectedProduct.name}</h2>
               <div className="erp-list-sub">SKU: {selectedProduct.sku}</div>
             </div>
-            <span className={stockBadgeClass(selectedProduct.status)}>{selectedProduct.status}</span>
+            <span className={stockBadgeClass(selectedProduct.status)}>
+              {selectedProduct.status}
+            </span>
           </div>
 
           <div className="erp-drawer-tabs" role="tablist" aria-label="Product detail tabs">
@@ -451,21 +485,43 @@ export default function InventoryPage() {
 
           <div className="erp-list-stack">
             <div className="erp-kv-list">
-              <div className="erp-kv-row"><span>Category</span><strong>{selectedProduct.category}</strong></div>
-              <div className="erp-kv-row"><span>Brand</span><strong>{selectedProduct.brand}</strong></div>
-              <div className="erp-kv-row"><span>Unit</span><strong>{selectedProduct.unit}</strong></div>
-              <div className="erp-kv-row"><span>Cost Price</span><strong>{selectedProduct.costPrice}</strong></div>
-              <div className="erp-kv-row"><span>Sales Price</span><strong>{selectedProduct.salesPrice}</strong></div>
-              <div className="erp-kv-row"><span>Tax</span><strong>{selectedProduct.tax}</strong></div>
+              <div className="erp-kv-row">
+                <span>Category</span>
+                <strong>{selectedProduct.category}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Brand</span>
+                <strong>{selectedProduct.brand}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Unit</span>
+                <strong>{selectedProduct.unit}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Cost Price</span>
+                <strong>{selectedProduct.costPrice}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Sales Price</span>
+                <strong>{selectedProduct.salesPrice}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Tax</span>
+                <strong>{selectedProduct.tax}</strong>
+              </div>
             </div>
 
             <div>
-              <div className="erp-list-title" style={{ marginBottom: '6px' }}>Stock by Warehouse</div>
+              <div className="erp-list-title" style={{ marginBottom: '6px' }}>
+                Stock by Warehouse
+              </div>
               <div className="erp-list-stack">
                 {selectedProduct.warehouseBreakdown.map((wh) => (
                   <div key={wh.warehouse} className="erp-list-row">
                     <span>{wh.warehouse}</span>
-                    <span className={`erp-badge ${wh.qty > 0 ? 'erp-badge-success' : 'erp-badge-danger'}`}>
+                    <span
+                      className={`erp-badge ${wh.qty > 0 ? 'erp-badge-success' : 'erp-badge-danger'}`}
+                    >
                       {wh.qty} {selectedProduct.unit}
                     </span>
                   </div>
@@ -474,11 +530,23 @@ export default function InventoryPage() {
             </div>
 
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '4px',
+                }}
+              >
                 <span className="erp-list-title">Stock Trend (Last 30 Days)</span>
                 <span className="erp-badge erp-badge-success">↑ +12.6%</span>
               </div>
-              <svg viewBox="0 0 300 95" className="erp-chart-svg" role="img" aria-label="30 day stock trend">
+              <svg
+                viewBox="0 0 300 95"
+                className="erp-chart-svg"
+                role="img"
+                aria-label="30 day stock trend"
+              >
                 <defs>
                   <linearGradient id="erpStockGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#0ea469" stopOpacity="0.3" />

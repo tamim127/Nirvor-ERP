@@ -24,7 +24,12 @@ interface SiteHeaderProps {
   activePage?: 'home' | 'modules';
 }
 
-export function SiteHeader({ lang, onToggleLanguage, onOpenModal, activePage = 'home' }: SiteHeaderProps) {
+export function SiteHeader({
+  lang,
+  onToggleLanguage,
+  onOpenModal,
+  activePage = 'home',
+}: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<DropdownKey | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -100,7 +105,7 @@ export function SiteHeader({ lang, onToggleLanguage, onOpenModal, activePage = '
             );
           })}
 
-          <Link href="/#cta-banner" className="nav-link-plain">
+          <Link href="/pricing" className="nav-link-plain">
             {copy.nav.pricing}
           </Link>
 
@@ -144,7 +149,7 @@ export function SiteHeader({ lang, onToggleLanguage, onOpenModal, activePage = '
             <ChevronDownIcon className="icon-xs" />
           </button>
 
-          <Link href="/workspace" className="btn-signin desktop-only-btn">
+          <Link href="/sign-in" className="btn-signin desktop-only-btn">
             {copy.nav.signIn}
           </Link>
 
@@ -176,25 +181,49 @@ export function SiteHeader({ lang, onToggleLanguage, onOpenModal, activePage = '
               <span>{copy.mobileBar.home}</span>
               <ArrowRightIcon className="icon-sm" />
             </Link>
-            <Link href="/modules" className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
+            <Link
+              href="/modules"
+              className="mobile-drawer-link"
+              onClick={() => setMobileMenuOpen(false)}
+            >
               <span>{copy.nav.product}</span>
               <ArrowRightIcon className="icon-sm" />
             </Link>
-            <Link href="/#industries" className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
+            <Link
+              href="/solutions"
+              className="mobile-drawer-link"
+              onClick={() => setMobileMenuOpen(false)}
+            >
               <span>{copy.nav.industries}</span>
               <ArrowRightIcon className="icon-sm" />
             </Link>
-            <Link href="/workspace" className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
-              <span>{copy.nav.workspacePreview}</span>
+            <Link
+              href="/pricing"
+              className="mobile-drawer-link"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <span>{copy.nav.pricing}</span>
               <ArrowRightIcon className="icon-sm" />
             </Link>
-            <Link href="/design-system" className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
-              <span>{copy.nav.resources}</span>
+            <Link
+              href="/erp"
+              className="mobile-drawer-link"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <span>ERP Dashboard</span>
+              <ArrowRightIcon className="icon-sm" />
+            </Link>
+            <Link
+              href="/contact"
+              className="mobile-drawer-link"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <span>{copy.cta.bookDemo}</span>
               <ArrowRightIcon className="icon-sm" />
             </Link>
           </div>
           <div className="mobile-drawer-actions">
-            <Link href="/workspace" className="btn-signin mobile-full">
+            <Link href="/sign-in" className="btn-signin mobile-full">
               {copy.nav.signIn}
             </Link>
             <button
@@ -293,7 +322,10 @@ export function MobileAppBar({
         <NirvorLogoMark className="mobile-bar-icon" />
         <span>{copy.mobileBar.home}</span>
       </Link>
-      <Link href="/modules" className={`mobile-bar-link ${activePage === 'modules' ? 'is-active' : ''}`}>
+      <Link
+        href="/modules"
+        className={`mobile-bar-link ${activePage === 'modules' ? 'is-active' : ''}`}
+      >
         <LayersIcon className="mobile-bar-icon" />
         <span>{copy.mobileBar.modules}</span>
       </Link>
@@ -356,8 +388,18 @@ export function SiteActionModal({
           {modalKind === 'demo' && copy.modal.demoDesc}
         </p>
         <div className="home-modal-actions">
-          <Link href="/workspace" className="btn-primary-pill" onClick={onClose}>
-            <span>{copy.modal.openWorkspace}</span>
+          <Link
+            href={modalKind === 'trial' ? '/sign-up' : modalKind === 'demo' ? '/contact' : '/erp'}
+            className="btn-primary-pill"
+            onClick={onClose}
+          >
+            <span>
+              {modalKind === 'trial'
+                ? copy.nav.startTrial
+                : modalKind === 'demo'
+                  ? copy.cta.bookDemo
+                  : 'Open Live ERP Demo'}
+            </span>
             <ArrowRightIcon className="icon-sm" />
           </Link>
           <button type="button" className="btn-secondary-pill" onClick={onClose}>

@@ -1,5 +1,5 @@
-import { SolutionsPage } from "./solutions-page";
+import { SolutionsPage } from './solutions-page';
 
 export default function Page() {
-	return <SolutionsPage />;
+  return <SolutionsPage />;
 }

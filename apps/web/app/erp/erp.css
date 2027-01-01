@@ -165,7 +165,9 @@
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .erp-nav-link:hover {
@@ -616,8 +618,7 @@
 }
 
 .erp-kpi-card {
-  background:
-    linear-gradient(180deg, #ffffff 62%, #f4fbf8 100%);
+  background: linear-gradient(180deg, #ffffff 62%, #f4fbf8 100%);
   border: 1px solid var(--erp-line);
   border-radius: 15px;
   padding: 15px 16px;
@@ -1126,7 +1127,9 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .erp-kanban-card:hover {

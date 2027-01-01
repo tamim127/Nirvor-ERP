@@ -43,7 +43,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '25%',
     expectedClose: 'Dec 22, 2026',
     activities: [
-      { title: 'Inbound inquiry received', detail: 'Requested manufacturing & inventory demo.', time: 'Today, 09:40 AM' },
+      {
+        title: 'Inbound inquiry received',
+        detail: 'Requested manufacturing & inventory demo.',
+        time: 'Today, 09:40 AM',
+      },
     ],
   },
   {
@@ -62,7 +66,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '30%',
     expectedClose: 'Dec 28, 2026',
     activities: [
-      { title: 'Discovery call scheduled', detail: 'Chattogram depot integration review.', time: 'Yesterday' },
+      {
+        title: 'Discovery call scheduled',
+        detail: 'Chattogram depot integration review.',
+        time: 'Yesterday',
+      },
     ],
   },
   {
@@ -81,7 +89,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '35%',
     expectedClose: 'Jan 05, 2027',
     activities: [
-      { title: 'Initial scope sent', detail: 'POS + multi-branch inventory checklist.', time: 'Nov 26, 2026' },
+      {
+        title: 'Initial scope sent',
+        detail: 'POS + multi-branch inventory checklist.',
+        time: 'Nov 26, 2026',
+      },
     ],
   },
   {
@@ -100,7 +112,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '50%',
     expectedClose: 'Dec 18, 2026',
     activities: [
-      { title: 'Requirements workshop', detail: 'Validated 4 warehouse locations.', time: 'Today, 10:15 AM' },
+      {
+        title: 'Requirements workshop',
+        detail: 'Validated 4 warehouse locations.',
+        time: 'Today, 10:15 AM',
+      },
     ],
   },
   {
@@ -119,7 +135,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '55%',
     expectedClose: 'Dec 19, 2026',
     activities: [
-      { title: 'VAT compliance walkthrough', detail: 'Mushak 6.3 & batch tracking verified.', time: 'Nov 28, 2026' },
+      {
+        title: 'VAT compliance walkthrough',
+        detail: 'Mushak 6.3 & batch tracking verified.',
+        time: 'Nov 28, 2026',
+      },
     ],
   },
   {
@@ -138,7 +158,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '60%',
     expectedClose: 'Dec 21, 2026',
     activities: [
-      { title: 'Factory visit completed', detail: 'Gazipur plant BOM mapping.', time: 'Nov 27, 2026' },
+      {
+        title: 'Factory visit completed',
+        detail: 'Gazipur plant BOM mapping.',
+        time: 'Nov 27, 2026',
+      },
     ],
   },
   {
@@ -157,8 +181,16 @@ const INITIAL_DEALS: Deal[] = [
     probability: '70%',
     expectedClose: 'Dec 10, 2026',
     activities: [
-      { title: 'Call with Faisal Karim', detail: 'Discussed proposal and pricing.', time: 'Today, 11:20 AM' },
-      { title: 'Proposal Sent', detail: 'ERP implementation proposal (v2) shared.', time: 'Nov 28, 2026' },
+      {
+        title: 'Call with Faisal Karim',
+        detail: 'Discussed proposal and pricing.',
+        time: 'Today, 11:20 AM',
+      },
+      {
+        title: 'Proposal Sent',
+        detail: 'ERP implementation proposal (v2) shared.',
+        time: 'Nov 28, 2026',
+      },
       { title: 'Meeting', detail: 'Requirement review with their IT team.', time: 'Nov 26, 2026' },
     ],
   },
@@ -178,7 +210,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '75%',
     expectedClose: 'Dec 14, 2026',
     activities: [
-      { title: 'POS hardware quote sent', detail: '12 outlets barcode & receipt printers.', time: 'Yesterday' },
+      {
+        title: 'POS hardware quote sent',
+        detail: '12 outlets barcode & receipt printers.',
+        time: 'Yesterday',
+      },
     ],
   },
   {
@@ -197,7 +233,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '70%',
     expectedClose: 'Dec 15, 2026',
     activities: [
-      { title: 'Commercial terms review', detail: 'Annual subscription & SLA.', time: 'Nov 27, 2026' },
+      {
+        title: 'Commercial terms review',
+        detail: 'Annual subscription & SLA.',
+        time: 'Nov 27, 2026',
+      },
     ],
   },
   {
@@ -216,7 +256,11 @@ const INITIAL_DEALS: Deal[] = [
     probability: '100%',
     expectedClose: 'Nov 29, 2026',
     activities: [
-      { title: 'Contract signed', detail: 'Onboarding kickoff scheduled Dec 02.', time: 'Yesterday' },
+      {
+        title: 'Contract signed',
+        detail: 'Onboarding kickoff scheduled Dec 02.',
+        time: 'Yesterday',
+      },
     ],
   },
   {
@@ -277,8 +321,12 @@ export default function CrmPipelinePage() {
   const [search, setSearch] = useState('');
   const [ownerFilter, setOwnerFilter] = useState('All');
   const [selectedDealId, setSelectedDealId] = useState('d7');
-  const [drawerTab, setDrawerTab] = useState<'Overview' | 'Activities' | 'Notes' | 'Files'>('Overview');
-  const [subTab, setSubTab] = useState<'Pipeline' | 'Leads' | 'Customers' | 'Activities' | 'Reports'>('Pipeline');
+  const [drawerTab, setDrawerTab] = useState<'Overview' | 'Activities' | 'Notes' | 'Files'>(
+    'Overview',
+  );
+  const [subTab, setSubTab] = useState<
+    'Pipeline' | 'Leads' | 'Customers' | 'Activities' | 'Reports'
+  >('Pipeline');
   const [toast, setToast] = useState<string | null>(null);
 
   const filteredDeals = useMemo(() => {
@@ -295,6 +343,9 @@ export default function CrmPipelinePage() {
   }, [deals, search, ownerFilter]);
 
   const selectedDeal = deals.find((d) => d.id === selectedDealId) ?? filteredDeals[0] ?? deals[0];
+  if (!selectedDeal) {
+    return null;
+  }
 
   const updateStage = (dealId: string, nextStage: DealStage) => {
     setDeals((prev) => prev.map((d) => (d.id === dealId ? { ...d, stage: nextStage } : d)));
@@ -303,7 +354,10 @@ export default function CrmPipelinePage() {
   };
 
   return (
-    <ErpShell searchPlaceholder="Search lead, customer, deal, activity..." onSearchChange={setSearch}>
+    <ErpShell
+      searchPlaceholder="Search lead, customer, deal, activity..."
+      onSearchChange={setSearch}
+    >
       <div className="erp-breadcrumb">
         <Link href="/erp">Sales &amp; CRM</Link>
         <span>›</span>
@@ -313,7 +367,9 @@ export default function CrmPipelinePage() {
       <div className="erp-page-header">
         <div>
           <h1 className="erp-page-title">CRM Dashboard</h1>
-          <p className="erp-page-sub">Track leads, manage opportunities and grow customer relationships.</p>
+          <p className="erp-page-sub">
+            Track leads, manage opportunities and grow customer relationships.
+          </p>
         </div>
 
         <div className="erp-header-actions">
@@ -337,7 +393,9 @@ export default function CrmPipelinePage() {
       {/* 4 CRM KPI Cards */}
       <section className="erp-kpi-grid-4" aria-label="CRM KPIs">
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">◉</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ◉
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Total Leads</div>
             <div className="erp-kpi-value">248</div>
@@ -345,7 +403,9 @@ export default function CrmPipelinePage() {
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">◫</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ◫
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Open Opportunities</div>
             <div className="erp-kpi-value">64</div>
@@ -353,14 +413,18 @@ export default function CrmPipelinePage() {
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">৳</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ৳
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Pipeline Value</div>
             <div className="erp-kpi-value">BDT 76,40,000</div>
           </div>
         </article>
         <article className="erp-kpi-card">
-          <div className="erp-kpi-icon" aria-hidden="true">★</div>
+          <div className="erp-kpi-icon" aria-hidden="true">
+            ★
+          </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">Won This Month</div>
             <div className="erp-kpi-value">BDT 24,80,000</div>
@@ -390,10 +454,14 @@ export default function CrmPipelinePage() {
           <div className="erp-filter-bar">
             <div>
               <h2 className="erp-card-title">Opportunity Pipeline</h2>
-              <div className="erp-list-sub">Select any deal card to inspect or update its stage.</div>
+              <div className="erp-list-sub">
+                Select any deal card to inspect or update its stage.
+              </div>
             </div>
             <div className="erp-filter-search">
-              <span className="erp-search-icon" aria-hidden="true">⌕</span>
+              <span className="erp-search-icon" aria-hidden="true">
+                ⌕
+              </span>
               <input
                 type="search"
                 className="erp-input"
@@ -424,14 +492,18 @@ export default function CrmPipelinePage() {
               return (
                 <div key={stage} className="erp-kanban-col">
                   <div className="erp-kanban-head">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
                       <strong style={{ fontSize: '13.5px' }}>
                         {stage} ({stageDeals.length})
                       </strong>
                     </div>
-                    <span className="erp-list-sub">
-                      BDT {total.toLocaleString('en-IN')}
-                    </span>
+                    <span className="erp-list-sub">BDT {total.toLocaleString('en-IN')}</span>
                   </div>
 
                   {stageDeals.map((deal) => {
@@ -444,7 +516,10 @@ export default function CrmPipelinePage() {
                         onClick={() => setSelectedDealId(deal.id)}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span className="erp-avatar" style={{ width: '28px', height: '28px', fontSize: '11px' }}>
+                          <span
+                            className="erp-avatar"
+                            style={{ width: '28px', height: '28px', fontSize: '11px' }}
+                          >
                             {deal.initials}
                           </span>
                           <div style={{ minWidth: 0 }}>
@@ -452,11 +527,25 @@ export default function CrmPipelinePage() {
                             <div className="erp-list-sub">{deal.title}</div>
                           </div>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: '12.5px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            width: '100%',
+                            fontSize: '12.5px',
+                          }}
+                        >
                           <strong>{deal.amountFormatted}</strong>
                           <span className="erp-list-sub">{deal.age}</span>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            width: '100%',
+                            alignItems: 'center',
+                          }}
+                        >
                           <span className="erp-list-sub">{deal.owner}</span>
                           <span className={stageBadgeClass(deal.stage)}>{deal.stage}</span>
                         </div>
@@ -496,10 +585,22 @@ export default function CrmPipelinePage() {
 
           <div className="erp-list-stack">
             <div className="erp-kv-list">
-              <div className="erp-kv-row"><span>Company</span><strong>{selectedDeal.company}</strong></div>
-              <div className="erp-kv-row"><span>Contact Person</span><strong>{selectedDeal.contact}</strong></div>
-              <div className="erp-kv-row"><span>Email</span><strong>{selectedDeal.email}</strong></div>
-              <div className="erp-kv-row"><span>Phone</span><strong>{selectedDeal.phone}</strong></div>
+              <div className="erp-kv-row">
+                <span>Company</span>
+                <strong>{selectedDeal.company}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Contact Person</span>
+                <strong>{selectedDeal.contact}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Email</span>
+                <strong>{selectedDeal.email}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Phone</span>
+                <strong>{selectedDeal.phone}</strong>
+              </div>
             </div>
 
             <div className="erp-list-row" style={{ justifyContent: 'space-between' }}>
@@ -543,7 +644,9 @@ export default function CrmPipelinePage() {
             </div>
 
             <div>
-              <div className="erp-list-title" style={{ marginBottom: '6px' }}>Recent Activities</div>
+              <div className="erp-list-title" style={{ marginBottom: '6px' }}>
+                Recent Activities
+              </div>
               <div className="erp-list-stack">
                 {selectedDeal.activities.map((act) => (
                   <div key={act.title} className="erp-list-row">
@@ -574,7 +677,8 @@ export default function CrmPipelinePage() {
                 style={{ flex: 1 }}
                 onClick={() => {
                   const nextIdx = (STAGES.indexOf(selectedDeal.stage) + 1) % STAGES.length;
-                  updateStage(selectedDeal.id, STAGES[nextIdx]);
+                  const nextStage = STAGES[nextIdx] ?? 'New Lead';
+                  updateStage(selectedDeal.id, nextStage);
                 }}
               >
                 Advance Stage →

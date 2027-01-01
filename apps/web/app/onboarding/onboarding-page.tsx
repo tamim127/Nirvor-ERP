@@ -248,7 +248,13 @@ export function OnboardingPage() {
   const [fiscalStart, setFiscalStart] = useState('January');
   const [branches, setBranches] = useState<BranchItem[]>([
     { id: 'b1', name: 'Head Office', location: 'Dhaka', type: 'Main', status: 'Active' },
-    { id: 'b2', name: 'Chattogram Branch', location: 'Chattogram', type: 'Branch', status: 'Active' },
+    {
+      id: 'b2',
+      name: 'Chattogram Branch',
+      location: 'Chattogram',
+      type: 'Branch',
+      status: 'Active',
+    },
   ]);
   const [showBranchForm, setShowBranchForm] = useState(false);
   const [newBranchName, setNewBranchName] = useState('');
@@ -610,7 +616,14 @@ export function OnboardingPage() {
                     {branches.map((branch) => (
                       <tr key={branch.id}>
                         <td>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 600 }}>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 7,
+                              fontWeight: 600,
+                            }}
+                          >
                             <BuildingIcon width={15} height={15} />
                             {branch.name}
                           </span>
@@ -799,11 +812,7 @@ export function OnboardingPage() {
               </div>
 
               <div className="onb-actions-bar">
-                <button
-                  type="button"
-                  className="auth-btn-secondary"
-                  onClick={() => setStep(1)}
-                >
+                <button type="button" className="auth-btn-secondary" onClick={() => setStep(1)}>
                   <ArrowLeftIcon width={16} height={16} />
                   <span>Back</span>
                 </button>
@@ -918,11 +927,7 @@ export function OnboardingPage() {
               </div>
 
               <div className="onb-actions-bar">
-                <button
-                  type="button"
-                  className="auth-btn-secondary"
-                  onClick={() => setStep(2)}
-                >
+                <button type="button" className="auth-btn-secondary" onClick={() => setStep(2)}>
                   <ArrowLeftIcon width={16} height={16} />
                   <span>Back</span>
                 </button>
@@ -939,21 +944,30 @@ export function OnboardingPage() {
           ) : null}
 
           {step === 4 ? (
-            <section aria-labelledby="step4-heading" style={{ textAlign: 'center', padding: '16px 0' }}>
+            <section
+              aria-labelledby="step4-heading"
+              style={{ textAlign: 'center', padding: '16px 0' }}
+            >
               <div className="auth-success-badge" aria-hidden="true">
                 <CheckIcon width={28} height={28} />
               </div>
               <h2 id="step4-heading" className="auth-card-title">
                 Your Nirvor ERP Workspace Is Ready
               </h2>
-              <p className="auth-card-subtitle" style={{ maxWidth: '48ch', margin: '8px auto 20px' }}>
+              <p
+                className="auth-card-subtitle"
+                style={{ maxWidth: '48ch', margin: '8px auto 20px' }}
+              >
                 <strong>{orgName || 'ABC Trading Ltd.'}</strong> is configured with{' '}
                 {branches.length} {branches.length === 1 ? 'branch' : 'branches'},{' '}
                 {selectedModules.length} modules, and {teamMembers.length} team{' '}
                 {teamMembers.length === 1 ? 'member' : 'members'}.
               </p>
 
-              <div className="auth-banner auth-banner-info" style={{ textAlign: 'left', marginBottom: 20 }}>
+              <div
+                className="auth-banner auth-banner-info"
+                style={{ textAlign: 'left', marginBottom: 20 }}
+              >
                 <ShieldCheckIcon width={20} height={20} />
                 <span>
                   Currency set to <strong>{currency}</strong> &middot; Timezone{' '}
@@ -963,11 +977,7 @@ export function OnboardingPage() {
               </div>
 
               <div className="onb-actions-bar">
-                <button
-                  type="button"
-                  className="auth-btn-secondary"
-                  onClick={() => setStep(2)}
-                >
+                <button type="button" className="auth-btn-secondary" onClick={() => setStep(2)}>
                   <ArrowLeftIcon width={16} height={16} />
                   <span>Review Modules</span>
                 </button>
@@ -1026,7 +1036,10 @@ export function OnboardingPage() {
                 <ul className="onb-selected-list">
                   {selectedModuleDefs.map((mod) => (
                     <li key={mod.id} className="onb-selected-item">
-                      <span className="onb-module-check" style={{ background: '#076c52', borderColor: '#076c52' }}>
+                      <span
+                        className="onb-module-check"
+                        style={{ background: '#076c52', borderColor: '#076c52' }}
+                      >
                         <CheckIcon width={11} height={11} />
                       </span>
                       <span>{mod.name}</span>
