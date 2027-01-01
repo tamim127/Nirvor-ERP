@@ -1,0 +1,68 @@
+/* Stage 5 Complete ERP Platform — Fulfillment, Contracts, Period Close & Payroll Loans */
+.erp-s5-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.erp-s5-three-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.erp-s5-check-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--erp-line);
+  background: #f8fbfa;
+}
+
+.erp-s5-check-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.erp-s5-check-btn {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--erp-line);
+  background: #ffffff;
+  color: var(--erp-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.erp-s5-check-btn.is-done {
+  background: var(--erp-emerald-soft);
+  border-color: var(--erp-emerald);
+  color: var(--erp-emerald-dark);
+}
+
+.erp-s5-challan-box {
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #fbfdfc;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+@media (min-width: 768px) {
+  .erp-s5-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .erp-s5-three-col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

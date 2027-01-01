@@ -1,0 +1,42 @@
+/* Stage 5 Complete ERP Platform Styles */
+.s5-preview-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.s5-widget-tile {
+  border: 1px dashed #b9d5ca;
+  border-radius: 13px;
+  padding: 14px;
+  background: #f8fcfb;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.s5-funnel-list {
+  display: grid;
+  gap: 10px;
+}
+
+.s5-funnel-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 70px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  .s5-preview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .s5-preview-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,23 @@
+/* Stage 5 Complete ERP Platform Styles */
+
+.erp-addon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.erp-addon-card {
+  border: 1px solid var(--erp-line);
+  border-radius: 14px;
+  padding: 15px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.erp-addon-card-active {
+  border-color: var(--erp-emerald);
+  background: #f5fbf8;
+}

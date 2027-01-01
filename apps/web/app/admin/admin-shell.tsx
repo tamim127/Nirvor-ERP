@@ -21,6 +21,7 @@ interface AdminShellProps {
 const ADMIN_NAV = [
   { label: 'Platform Overview', href: '/admin', match: '/admin' },
   { label: 'Tenants', href: '/admin/tenants', match: '/admin/tenants' },
+  { label: 'Tenant Lifecycle & Features', href: '/admin/lifecycle', match: '/admin/lifecycle' },
   { label: 'Modules & Usage', href: '/admin/modules', match: '/admin/modules' },
   { label: 'Plans, Billing & Features', href: '/admin/billing', match: '/admin/billing' },
   { label: 'Users, Roles & Health', href: '/admin/users', match: '/admin/users' },
@@ -29,6 +30,7 @@ const ADMIN_NAV = [
 const QUICK_JUMPS = [
   { label: 'Platform Overview', tag: 'Admin', href: '/admin' },
   { label: 'Tenant Administration', tag: 'Admin', href: '/admin/tenants' },
+  { label: 'Tenant Lifecycle & Features', tag: 'Admin', href: '/admin/lifecycle' },
   { label: 'Module Catalog & Usage Metering', tag: 'Admin', href: '/admin/modules' },
   { label: 'Plan Catalog, Entitlements & Billing', tag: 'Admin', href: '/admin/billing' },
   { label: 'Platform Users, Roles & Incidents', tag: 'Admin', href: '/admin/users' },

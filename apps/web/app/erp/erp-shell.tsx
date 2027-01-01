@@ -36,7 +36,16 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', href: '/erp', icon: 'dashboard', matchPaths: ['/erp'] },
+  {
+    label: 'Dashboard',
+    href: '/erp',
+    icon: 'dashboard',
+    matchPaths: ['/erp', '/erp/dashboard/customize'],
+    children: [
+      { label: 'Dashboard Overview', href: '/erp' },
+      { label: 'Customize & Widgets', href: '/erp/dashboard/customize' },
+    ],
+  },
   {
     label: 'Sales & CRM',
     href: '/erp/sales',
@@ -47,12 +56,14 @@ const NAV_ITEMS: NavItem[] = [
       '/erp/sales/quotations',
       '/erp/crm/customers',
       '/erp/sales/targets',
+      '/erp/sales/returns',
     ],
     children: [
       { label: 'CRM Dashboard', href: '/erp/crm' },
       { label: 'Leads & Customers', href: '/erp/crm/customers' },
       { label: 'Sales Orders', href: '/erp/sales' },
       { label: 'Quotations & Invoices', href: '/erp/sales/quotations' },
+      { label: 'Fulfillment, Returns & Credits', href: '/erp/sales/returns' },
       { label: 'Targets & Commissions', href: '/erp/sales/targets' },
     ],
   },
@@ -70,16 +81,21 @@ const NAV_ITEMS: NavItem[] = [
     label: 'E-commerce',
     href: '/erp/ecommerce',
     icon: 'pos',
-    matchPaths: ['/erp/ecommerce'],
+    matchPaths: ['/erp/ecommerce', '/erp/ecommerce/analytics'],
+    children: [
+      { label: 'Online Store & Orders', href: '/erp/ecommerce' },
+      { label: 'Analytics & Courier', href: '/erp/ecommerce/analytics' },
+    ],
   },
   {
     label: 'Purchase',
     href: '/erp/procurement',
     icon: 'purchase',
-    matchPaths: ['/erp/procurement', '/erp/procurement/suppliers'],
+    matchPaths: ['/erp/procurement', '/erp/procurement/suppliers', '/erp/procurement/contracts'],
     children: [
       { label: 'Purchase Orders', href: '/erp/procurement' },
       { label: 'Suppliers, PR & RFQ', href: '/erp/procurement/suppliers' },
+      { label: 'Contracts, Returns & Reports', href: '/erp/procurement/contracts' },
     ],
   },
   {
@@ -108,12 +124,14 @@ const NAV_ITEMS: NavItem[] = [
       '/erp/finance/accounts',
       '/erp/finance/expenses',
       '/erp/finance/banking',
+      '/erp/finance/close',
     ],
     children: [
       { label: 'Finance Overview', href: '/erp/finance' },
       { label: 'Accounts & Statements', href: '/erp/finance/accounts' },
       { label: 'Banking, Assets & Budgets', href: '/erp/finance/banking' },
       { label: 'Expenses & VAT', href: '/erp/finance/expenses' },
+      { label: 'Period Close & Cash Flow', href: '/erp/finance/close' },
     ],
   },
   {
@@ -126,6 +144,7 @@ const NAV_ITEMS: NavItem[] = [
       '/erp/hr/performance',
       '/erp/payroll',
       '/erp/payroll/rules',
+      '/erp/payroll/loans',
     ],
     children: [
       { label: 'HR Directory', href: '/erp/hr' },
@@ -133,26 +152,29 @@ const NAV_ITEMS: NavItem[] = [
       { label: 'Performance & Training', href: '/erp/hr/performance' },
       { label: 'Payroll Runs', href: '/erp/payroll' },
       { label: 'Salary Rules & Bank Export', href: '/erp/payroll/rules' },
+      { label: 'Loans, Approval & History', href: '/erp/payroll/loans' },
     ],
   },
   {
     label: 'Projects',
     href: '/erp/projects',
     icon: 'reports',
-    matchPaths: ['/erp/projects', '/erp/projects/timesheets'],
+    matchPaths: ['/erp/projects', '/erp/projects/timesheets', '/erp/projects/templates'],
     children: [
       { label: 'Projects & Kanban', href: '/erp/projects' },
       { label: 'Timesheets & Billing', href: '/erp/projects/timesheets' },
+      { label: 'Templates, SLAs & Reports', href: '/erp/projects/templates' },
     ],
   },
   {
     label: 'Manufacturing',
     href: '/erp/manufacturing',
     icon: 'inventory',
-    matchPaths: ['/erp/manufacturing', '/erp/manufacturing/bom'],
+    matchPaths: ['/erp/manufacturing', '/erp/manufacturing/bom', '/erp/manufacturing/execution'],
     children: [
       { label: 'Work Orders', href: '/erp/manufacturing' },
       { label: 'BOM, Quality & Routing', href: '/erp/manufacturing/bom' },
+      { label: 'Shop-Floor & Costing', href: '/erp/manufacturing/execution' },
     ],
   },
   {
@@ -194,6 +216,7 @@ const NAV_ITEMS: NavItem[] = [
       '/erp/organization/users',
       '/erp/organization/access',
       '/erp/organization/subscription',
+      '/erp/organization/billing',
       '/erp/workflows',
       '/erp/workflows/inbox',
       '/erp/integrations',
@@ -214,6 +237,7 @@ const NAV_ITEMS: NavItem[] = [
       { label: 'Integrations & API', href: '/erp/integrations' },
       { label: 'API Keys & Webhook Logs', href: '/erp/integrations/logs' },
       { label: 'Subscription & Billing', href: '/erp/organization/subscription' },
+      { label: 'Add-ons, Invoices & Retry', href: '/erp/organization/billing' },
       { label: 'Organization Settings', href: '/erp/organization/settings' },
       { label: 'Branding, Fields & Backup', href: '/erp/settings/advanced' },
     ],
@@ -225,6 +249,46 @@ const NAV_ITEMS: NavItem[] = [
 
 const QUICK_JUMPS = [
   { label: 'Dashboard Overview', module: 'Core ERP', href: '/erp' },
+  {
+    label: 'Dashboard Customization & Widgets',
+    module: 'Core ERP',
+    href: '/erp/dashboard/customize',
+  },
+  {
+    label: 'Sales Fulfillment, Returns & Credits',
+    module: 'Sales & CRM',
+    href: '/erp/sales/returns',
+  },
+  {
+    label: 'E-commerce Analytics & BD Couriers',
+    module: 'E-commerce',
+    href: '/erp/ecommerce/analytics',
+  },
+  {
+    label: 'Procurement Contracts & Amendments',
+    module: 'Purchase',
+    href: '/erp/procurement/contracts',
+  },
+  { label: 'Period Close, Cash Flow & Receipts', module: 'Finance', href: '/erp/finance/close' },
+  { label: 'Employee Loans, Approval & History', module: 'Payroll', href: '/erp/payroll/loans' },
+  {
+    label: 'Production Execution & Costing',
+    module: 'Manufacturing',
+    href: '/erp/manufacturing/execution',
+  },
+  {
+    label: 'Project Templates, SLAs & Reports',
+    module: 'Projects',
+    href: '/erp/projects/templates',
+  },
+  {
+    label: 'Billing Add-ons, Invoices & Retry',
+    module: 'Organization',
+    href: '/erp/organization/billing',
+  },
+  { label: 'Admin Tenant Lifecycle & Features', module: 'Super Admin', href: '/admin/lifecycle' },
+  { label: 'Public Integrations Directory', module: 'Website', href: '/integrations' },
+  { label: 'Public System Status & Uptime', module: 'Website', href: '/status' },
   { label: 'Sales Management & Orders', module: 'Sales & CRM', href: '/erp/sales' },
   {
     label: 'Sales Targets, Pricing & Commissions',
