@@ -21,18 +21,15 @@ interface AdminShellProps {
 const ADMIN_NAV = [
   { label: 'Platform Overview', href: '/admin', match: '/admin' },
   { label: 'Tenants', href: '/admin/tenants', match: '/admin/tenants' },
-  { label: 'Subscriptions', href: '/admin' },
-  { label: 'Plans & Pricing', href: '/admin' },
-  { label: 'Usage & Billing', href: '/admin' },
-  { label: 'Platform Users', href: '/admin' },
-  { label: 'Modules & Features', href: '/admin' },
-  { label: 'System Health', href: '/admin' },
-  { label: 'Events & Logs', href: '/admin' },
+  { label: 'Plans, Billing & Features', href: '/admin/billing', match: '/admin/billing' },
+  { label: 'Users, Roles & Health', href: '/admin/users', match: '/admin/users' },
 ];
 
 const QUICK_JUMPS = [
   { label: 'Platform Overview', tag: 'Admin', href: '/admin' },
   { label: 'Tenant Administration', tag: 'Admin', href: '/admin/tenants' },
+  { label: 'Plan Catalog, Entitlements & Billing', tag: 'Admin', href: '/admin/billing' },
+  { label: 'Platform Users, Roles & Incidents', tag: 'Admin', href: '/admin/users' },
   { label: 'Tenant ERP Workspace', tag: 'ERP', href: '/erp' },
   { label: 'Organization Settings', tag: 'Org', href: '/erp/organization/settings' },
 ];

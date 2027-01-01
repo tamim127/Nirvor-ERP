@@ -229,9 +229,9 @@ export const HOME_COPY = {
         {
           heading: 'Company',
           links: [
-            { label: 'About Us', href: '/#value-props' },
+            { label: 'About Us', href: '/about' },
+            { label: 'Blog & Resources', href: '/blog' },
             { label: 'Contact', href: '/contact' },
-            { label: 'ERP Demo', href: '/erp' },
           ],
         },
       ],

@@ -1,0 +1,131 @@
+/* Stage 3 Business ERP v1.0 Operations Styles */
+.s3-gantt-list {
+  display: grid;
+  gap: 12px;
+}
+
+.s3-gantt-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--erp-line);
+  background: #f9fcfb;
+}
+
+.s3-gantt-track {
+  position: relative;
+  height: 24px;
+  border-radius: 999px;
+  background: #e6efeb;
+  overflow: hidden;
+}
+
+.s3-gantt-bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--erp-emerald) 0%, var(--erp-emerald-bright) 100%);
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.s3-tpl-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.s3-tpl-card {
+  border: 1px solid var(--erp-line);
+  border-radius: 15px;
+  padding: 16px;
+  background: var(--erp-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--erp-shadow);
+}
+
+.s3-tpl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.s3-notif-list {
+  display: grid;
+  gap: 10px;
+}
+
+.s3-notif-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-height: 54px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--erp-line);
+  background: #ffffff;
+  color: var(--erp-ink);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.s3-notif-btn:hover {
+  border-color: var(--erp-emerald);
+}
+
+.s3-notif-btn.is-unread {
+  border-left: 4px solid var(--erp-emerald-dark);
+  background: #f2fbf7;
+}
+
+.s3-notif-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.s3-announcement-card {
+  border: 1px solid #cce5da;
+  border-radius: 14px;
+  padding: 15px;
+  background: linear-gradient(135deg, #f4fbf8 0%, #ffffff 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (min-width: 768px) {
+  .s3-gantt-row {
+    grid-template-columns: 220px 1fr;
+    align-items: center;
+  }
+
+  .s3-tpl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .s3-tpl-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

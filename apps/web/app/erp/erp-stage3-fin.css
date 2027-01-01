@@ -1,0 +1,107 @@
+/* Stage 3 Business ERP v1.0 — Banking, Suppliers, POS Registers & Report Builder Styles */
+.erp-s3-grid-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.erp-s3-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.erp-s3-three-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Bank Account & Register Cards */
+.erp-s3-bank-card {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--erp-line);
+  background: linear-gradient(180deg, #ffffff 60%, #f3faf7 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.erp-s3-bank-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.erp-s3-bank-balance {
+  font-family: var(--erp-font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--erp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Receipt Print Preview */
+.erp-s3-receipt-box {
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #fbfdfc;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.erp-s3-receipt-center {
+  text-align: center;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #cbd5e1;
+}
+
+/* Report Builder Column Chips */
+.erp-s3-col-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.erp-s3-col-chip {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--erp-line);
+  background: #ffffff;
+  color: var(--erp-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.erp-s3-col-chip.is-selected {
+  background: var(--erp-emerald);
+  border-color: var(--erp-emerald);
+  color: #ffffff;
+}
+
+@media (min-width: 768px) {
+  .erp-s3-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .erp-s3-three-col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .erp-s3-grid-main {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}
