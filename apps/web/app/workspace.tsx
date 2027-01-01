@@ -203,7 +203,7 @@ export function Workspace({ view }: { view: View }) {
   };
   const text = copy[language];
   const navigation = [
-    { href: '/', label: text.home, key: 'home', icon: 'home' },
+    { href: '/workspace', label: text.home, key: 'home', icon: 'home' },
     { href: '/preferences', label: text.preferences, key: 'preferences', icon: 'settings' },
     { href: '/design-system', label: text.components, key: 'components', icon: 'grid' },
   ] as const;

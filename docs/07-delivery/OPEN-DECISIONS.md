@@ -1,6 +1,6 @@
 # Open Decisions Register
 
-Updated: 2026-11-14. Record unresolved decisions here; never silently invent answers. General authorization to start phased work is not approval of every decision. Approved requirements and their limits are recorded in the [owner baseline](../00-product/OWNER-REQUIREMENTS-BASELINE.md).
+Updated: 2026-11-27. Record unresolved decisions here; never silently invent answers. General authorization to start phased work is not approval of every decision. Approved requirements and their limits are recorded in the [owner baseline](../00-product/OWNER-REQUIREMENTS-BASELINE.md).
 
 | ID | Decision | Owner | Status | Evidence or next action / blocking milestone |
 |---|---|---|---|---|
@@ -31,5 +31,6 @@ Updated: 2026-11-14. Record unresolved decisions here; never silently invent ans
 | D-025 | Phase 1 implementation plan | Product owner | Approved | Product owner explicitly instructed implementation and Phase 1 completion on 2026-11-13; [plan and acceptance criteria](PHASE-1-IMPLEMENTATION-PLAN.md); local evidence recorded 2026-11-14 |
 | D-026 | Phase 0 validation experiments | Product owner + engineering | Proposed | The RLS/migration subset was executed under the approved Phase 1 plan and passed locally; remaining [proof matrix](../01-architecture/PHASE-0-VALIDATION-PLAN.md) scope still needs approval |
 | D-027 | Observability and audit policy | Engineering + security reviewer | Open | Redaction, audit durability/access/retention, trace/log tools, metrics cardinality, alerts and runbook ownership; Phase 0 |
+| D-028 | First Phase 6 advanced-module increment | Product owner | Approved | On 2026-11-27 the owner approved the recommended Projects and Tasks increment. Manufacturing, supply chain, automation and advanced reporting require separate scheduling and domain approval. |
 
 Statuses: Open, Proposed, Approved, Rejected, Deferred. Approved entries require the decision, approver, date, evidence and applicable ADR. Deferred entries require rationale, owner and a mandatory revisit trigger. ADR status uses Accepted only after explicit approval. The D-003 approval resolves cardinality only, not the entire tenant security model or Phase 0 exit.

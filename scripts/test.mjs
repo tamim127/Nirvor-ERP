@@ -18,6 +18,7 @@ for (const workspace of [
   'packages/crm',
   'packages/database',
   'packages/modules',
+  'packages/projects',
   'packages/saas',
   'apps/api',
 ])

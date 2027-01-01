@@ -1,4 +1,5 @@
-import { Workspace } from './workspace';
+import { HomePage } from './home/home-page';
+
 export default function Page() {
-  return <Workspace view="home" />;
+  return <HomePage />;
 }

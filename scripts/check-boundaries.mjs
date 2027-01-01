@@ -7,6 +7,7 @@ const roots = {
   '@nirvor/crm': 'packages/crm',
   '@nirvor/database': 'packages/database',
   '@nirvor/modules': 'packages/modules',
+  '@nirvor/projects': 'packages/projects',
   '@nirvor/saas': 'packages/saas',
   '@nirvor/ui': 'packages/ui',
   '@nirvor/api': 'apps/api',
@@ -17,6 +18,7 @@ const allowed = {
   '@nirvor/crm': [],
   '@nirvor/database': ['@nirvor/contracts'],
   '@nirvor/modules': [],
+  '@nirvor/projects': [],
   '@nirvor/saas': [],
   '@nirvor/ui': [],
   '@nirvor/api': [
@@ -24,6 +26,7 @@ const allowed = {
     '@nirvor/crm',
     '@nirvor/database',
     '@nirvor/modules',
+    '@nirvor/projects',
     '@nirvor/saas',
   ],
   '@nirvor/web': ['@nirvor/ui'],

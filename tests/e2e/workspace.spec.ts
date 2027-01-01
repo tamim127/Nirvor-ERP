@@ -1,12 +1,58 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+test('homepage renders Nirvor ERP landing experience with WCAG 2.2 AA compliance', async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'Run, Grow & Scale Your Business',
+  );
+  await expect(page.getByText('All Your Business Operations in')).toBeVisible();
+  await expect(page.getByText('Built for')).toBeVisible();
+
+  // Interactive dashboard preview tab switch
+  await page.getByRole('tab', { name: 'Sales' }).click();
+  await expect(page.getByText('142 Orders')).toBeVisible();
+
+  // Language toggle EN -> BN -> EN
+  await page.getByRole('button', { name: 'Switch language to Bangla' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'আপনার ব্যবসা পরিচালনা ও প্রসার করুন',
+  );
+  await page.getByRole('button', { name: 'Switch language to English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+
+  await page.screenshot({
+    path: `artifacts/${testInfo.project.name}-homepage.png`,
+    fullPage: true,
+  });
+
+  expect(errors).toEqual([]);
+});
+
 test('workspace navigation, language persistence and accessible layouts', async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/workspace');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'A fresh start for your business.',
   );
