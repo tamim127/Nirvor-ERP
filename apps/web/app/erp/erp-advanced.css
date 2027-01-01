@@ -1,0 +1,862 @@
+/* Advanced ERP & Automation Pages Styles (Manufacturing, Projects, Workflows, Integrations) */
+
+.adv-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.adv-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adv-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--erp-muted);
+}
+
+.adv-breadcrumb a {
+  color: var(--erp-muted);
+  text-decoration: none;
+}
+
+.adv-breadcrumb a:hover {
+  color: var(--erp-emerald-dark);
+}
+
+.adv-title {
+  margin: 4px 0 0;
+  font-family: var(--erp-font-heading);
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--erp-ink);
+}
+
+.adv-subtitle {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--erp-muted);
+}
+
+.adv-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.adv-select-pill {
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  background: var(--erp-surface);
+  color: var(--erp-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.adv-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--erp-emerald-bright) 0%, var(--erp-emerald-dark) 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(6, 109, 69, 0.22);
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
+}
+
+.adv-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.adv-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid var(--erp-line);
+  border-radius: 10px;
+  background: var(--erp-surface);
+  color: var(--erp-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.adv-btn-secondary:hover {
+  border-color: var(--erp-emerald);
+  background: #f4fbf8;
+}
+
+/* KPI Row */
+.adv-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.adv-kpi-card {
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-line);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--erp-shadow);
+}
+
+.adv-kpi-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--erp-muted);
+}
+
+.adv-kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--erp-emerald-soft);
+  color: var(--erp-emerald-dark);
+  flex-shrink: 0;
+}
+
+.adv-kpi-icon.tone-amber {
+  background: var(--erp-amber-bg);
+  color: var(--erp-amber-ink);
+}
+
+.adv-kpi-icon.tone-red {
+  background: var(--erp-red-bg);
+  color: var(--erp-red-ink);
+}
+
+.adv-kpi-value {
+  font-family: var(--erp-font-heading);
+  font-size: 1.45rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--erp-ink);
+  line-height: 1.15;
+}
+
+.adv-kpi-delta {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--erp-emerald-dark);
+}
+
+.adv-kpi-delta.tone-amber {
+  color: var(--erp-amber-ink);
+}
+
+.adv-kpi-delta.tone-red {
+  color: var(--erp-red-ink);
+}
+
+/* Sub-tabs */
+.adv-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adv-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  background: var(--erp-surface);
+  color: var(--erp-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.adv-tab-btn.is-active {
+  border-color: var(--erp-emerald-dark);
+  background: var(--erp-emerald-dark);
+  color: #ffffff;
+}
+
+/* Two-Column Workspace Split */
+.adv-main-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  min-width: 0;
+}
+
+.adv-left-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adv-right-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adv-card {
+  min-width: 0;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--erp-shadow);
+}
+
+.adv-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.adv-card-title {
+  margin: 0;
+  font-family: var(--erp-font-heading);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--erp-ink);
+}
+
+.adv-card-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--erp-muted);
+}
+
+/* Filter Toolbar */
+.adv-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.adv-search-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  background: #f9fbfa;
+  color: var(--erp-ink);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.adv-search-input:focus {
+  outline: none;
+  border-color: var(--erp-emerald);
+  background: #ffffff;
+}
+
+/* Tables */
+.adv-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--erp-line);
+  border-radius: 12px;
+}
+
+.adv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.adv-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #f6faf8;
+  color: var(--erp-muted);
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--erp-line);
+  white-space: nowrap;
+}
+
+.adv-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #edf3f0;
+  color: var(--erp-ink);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.adv-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.adv-row-btn {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--erp-emerald-dark);
+  cursor: pointer;
+  text-align: left;
+}
+
+.adv-row-btn:hover {
+  text-decoration: underline;
+}
+
+/* Progress Bar */
+.adv-progress-track {
+  width: 100%;
+  min-width: 72px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e5efeb;
+  overflow: hidden;
+}
+
+.adv-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--erp-emerald) 0%, var(--erp-emerald-bright) 100%);
+  transition: width 0.3s ease;
+}
+
+/* Status Pills */
+.adv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adv-pill-green {
+  background: var(--erp-emerald-soft);
+  color: var(--erp-emerald-dark);
+}
+
+.adv-pill-blue {
+  background: var(--erp-blue-bg);
+  color: var(--erp-blue-ink);
+}
+
+.adv-pill-amber {
+  background: var(--erp-amber-bg);
+  color: var(--erp-amber-ink);
+}
+
+.adv-pill-red {
+  background: var(--erp-red-bg);
+  color: var(--erp-red-ink);
+}
+
+.adv-pill-neutral {
+  background: #eef3f1;
+  color: var(--erp-muted);
+}
+
+/* Stepper inside Drawer */
+.adv-stage-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.adv-stage-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--erp-muted);
+}
+
+.adv-stage-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid #cbd9d3;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.adv-stage-node.is-done .adv-stage-dot {
+  border-color: var(--erp-emerald);
+  background: var(--erp-emerald);
+  color: #ffffff;
+}
+
+/* Meta Grid */
+.adv-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fbfa;
+  border: 1px solid #e6efeb;
+  font-size: 12.5px;
+}
+
+.adv-meta-label {
+  display: block;
+  font-size: 11px;
+  color: var(--erp-muted);
+}
+
+.adv-meta-val {
+  font-weight: 700;
+  color: var(--erp-ink);
+}
+
+/* Donut Chart Row */
+.adv-donut-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.adv-legend-list {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+}
+
+.adv-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adv-legend-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.adv-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* Quality Checkpoints */
+.adv-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.adv-check-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  background: #ffffff;
+  color: var(--erp-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.adv-check-btn:hover {
+  border-color: var(--erp-emerald);
+  background: #f6fcf9;
+}
+
+/* Kanban Board (Projects) */
+.adv-kanban-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.adv-kanban-col {
+  background: #f6faf8;
+  border: 1px solid #e2ece8;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adv-kanban-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--erp-ink);
+}
+
+.adv-task-card {
+  background: #ffffff;
+  border: 1px solid #e1ece8;
+  border-radius: 11px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: 0 2px 6px rgba(8, 42, 33, 0.04);
+}
+
+.adv-task-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--erp-ink);
+}
+
+.adv-task-project {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--erp-muted);
+}
+
+.adv-task-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--erp-muted);
+}
+
+.adv-task-move-btn {
+  border: 1px solid #d5e5df;
+  background: #f4fbf8;
+  color: var(--erp-emerald-dark);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Workflow Canvas */
+.adv-wf-canvas {
+  background: radial-gradient(#cfe0d9 1px, transparent 1px), #f9fcfb;
+  background-size: 18px 18px;
+  border: 1px solid var(--erp-line);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.adv-wf-branch-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.adv-wf-branch-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.adv-wf-node-btn {
+  width: 100%;
+  max-width: 260px;
+  min-height: 54px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  border: 1.5px solid #c6ddd4;
+  background: #ffffff;
+  color: var(--erp-ink);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(8, 42, 33, 0.06);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.adv-wf-node-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--erp-emerald);
+}
+
+.adv-wf-node-btn.is-selected {
+  border-color: var(--erp-emerald-dark);
+  box-shadow: 0 0 0 3px rgba(10, 143, 91, 0.18);
+}
+
+.adv-wf-node-kind {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--erp-emerald-dark);
+}
+
+.adv-wf-node-label {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.adv-wf-connector {
+  width: 2px;
+  height: 16px;
+  background: #8fb8a9;
+}
+
+/* Integrations Marketplace */
+.adv-int-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.adv-cat-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adv-cat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  background: var(--erp-surface);
+  color: var(--erp-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.adv-cat-btn.is-active {
+  background: var(--erp-emerald-dark);
+  border-color: var(--erp-emerald-dark);
+  color: #ffffff;
+}
+
+.adv-market-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.adv-app-card {
+  border: 1px solid var(--erp-line);
+  border-radius: 13px;
+  padding: 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adv-app-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adv-app-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.adv-cred-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  background: #f8fbfa;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+/* Modal */
+.adv-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(3, 28, 22, 0.52);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.adv-modal-card {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--erp-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adv-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.adv-form-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--erp-ink);
+}
+
+.adv-form-input {
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  background: #ffffff;
+  color: var(--erp-ink);
+  font-size: 13.5px;
+  font-family: inherit;
+}
+
+@media (min-width: 640px) {
+  .adv-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .adv-kanban-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adv-wf-branch-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adv-market-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .adv-main-split {
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+    align-items: start;
+  }
+
+  .adv-kanban-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .adv-int-layout {
+    grid-template-columns: 220px 1fr;
+    align-items: start;
+  }
+
+  .adv-cat-list {
+    flex-direction: column;
+  }
+
+  .adv-market-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

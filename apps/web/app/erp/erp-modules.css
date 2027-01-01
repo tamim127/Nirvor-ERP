@@ -1,0 +1,310 @@
+/* Core Operational ERP Modules Shared Styles */
+.erp-mod-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.erp-mod-grid-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.erp-mod-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Progress Bars (Procurement GRN) */
+.erp-progress-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+}
+
+.erp-progress-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--erp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e2ede8;
+  overflow: hidden;
+}
+
+.erp-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--erp-emerald);
+  transition: width 0.3s ease;
+}
+
+/* Supplier / Employee Avatar Chip */
+.erp-entity-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.erp-entity-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--erp-emerald-soft);
+  color: var(--erp-emerald-dark);
+  font-size: 11.5px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.erp-entity-avatar-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0b8757 0%, #054736 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.erp-entity-meta {
+  min-width: 0;
+}
+
+.erp-entity-meta strong {
+  display: block;
+  font-size: 13px;
+  color: var(--erp-ink);
+}
+
+.erp-entity-meta small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--erp-muted);
+}
+
+/* Finance Charts & Quick Actions */
+.erp-finance-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.erp-quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.erp-quick-action-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  background: #f8fbfa;
+  color: var(--erp-ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.erp-quick-action-btn:hover {
+  background: var(--erp-emerald-soft);
+  border-color: var(--erp-emerald);
+  color: var(--erp-emerald-dark);
+}
+
+.erp-bank-total-row {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--erp-emerald-soft);
+  color: var(--erp-emerald-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* HR Leave Request Actions */
+.erp-leave-card {
+  padding: 10px;
+  border-radius: 11px;
+  border: 1px solid #e6efeb;
+  background: #f8fbfa;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.erp-leave-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.erp-leave-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Analytics Bottom Grids */
+.erp-analytics-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.erp-report-cat-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid #e6efeb;
+  background: #f8fbfa;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.erp-report-cat-btn:hover,
+.erp-report-cat-btn.is-active {
+  background: var(--erp-emerald-soft);
+  border-color: var(--erp-emerald);
+}
+
+/* Modal Form Overlay */
+.erp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.erp-modal-scrim {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  background: rgba(2, 24, 19, 0.52);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+
+.erp-modal-box {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  border-radius: 18px;
+  border: 1px solid var(--erp-line);
+  background: #ffffff;
+  padding: 20px;
+  box-shadow: var(--erp-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.erp-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.erp-modal-head h2 {
+  margin: 0;
+  font-family: var(--erp-font-heading);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.erp-form-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.erp-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--erp-ink);
+}
+
+.erp-form-field input,
+.erp-form-field select {
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--erp-line);
+  font-size: 13px;
+  color: var(--erp-ink);
+  background: #ffffff;
+}
+
+.erp-toast-banner {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--erp-emerald-soft);
+  border: 1px solid #b7dfd0;
+  color: var(--erp-emerald-dark);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .erp-finance-charts {
+    grid-template-columns: 1.25fr 1fr;
+  }
+
+  .erp-analytics-bottom {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}
+
+@media (min-width: 1120px) {
+  .erp-mod-grid-main {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
