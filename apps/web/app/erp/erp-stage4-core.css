@@ -1,0 +1,90 @@
+/* Stage 4 Advanced Enterprise — Sales Targets, HR Performance, Payroll Rules & Inventory Tracking */
+.erp-s4-grid-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.erp-s4-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.erp-s4-three-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.erp-s4-metric-card {
+  padding: 15px;
+  border-radius: 14px;
+  border: 1px solid var(--erp-line);
+  background: linear-gradient(180deg, #ffffff 60%, #f3faf7 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.erp-s4-score-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--erp-emerald-soft);
+  color: var(--erp-emerald-dark);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-s4-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--erp-line);
+  background: #f8fbfa;
+}
+
+.erp-s4-radio-card {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--erp-line);
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.erp-s4-radio-card.is-selected {
+  border-color: var(--erp-emerald);
+  background: #f2fbf7;
+}
+
+@media (min-width: 768px) {
+  .erp-s4-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .erp-s4-three-col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .erp-s4-grid-main {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}

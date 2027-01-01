@@ -1,0 +1,62 @@
+/* Stage 4 Advanced Enterprise Styles */
+.s4-code-block {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0b241d;
+  color: #d1fae5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+.s4-toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--erp-line);
+  background: #ffffff;
+  color: var(--erp-ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.s4-toggle-chip.is-on {
+  border-color: var(--erp-emerald-dark);
+  background: var(--erp-emerald-soft);
+  color: var(--erp-emerald-dark);
+}
+
+.s4-catalog-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.s4-catalog-card {
+  border: 1px solid var(--erp-line);
+  border-radius: 13px;
+  padding: 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (min-width: 768px) {
+  .s4-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .s4-catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
