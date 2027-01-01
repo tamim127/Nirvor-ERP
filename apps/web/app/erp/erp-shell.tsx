@@ -1,8 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  clearAuthSession,
+  DEFAULT_DEMO_SESSION,
+  getAuthSession,
+  type NirvorUserSession,
+  saveAuthSession,
+} from '../lib/auth-session';
 import './erp.css';
 
 interface ErpShellProps {
@@ -54,6 +61,14 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Settings', href: '/erp', icon: 'settings' },
 ];
 
+const QUICK_JUMPS = [
+  { label: 'Dashboard Overview', module: 'Core ERP', href: '/erp' },
+  { label: 'Sales Management & Orders', module: 'Sales & CRM', href: '/erp/sales' },
+  { label: 'CRM Opportunity Pipeline', module: 'Sales & CRM', href: '/erp/crm' },
+  { label: 'Point of Sale (POS)', module: 'Retail & Billing', href: '/erp/pos' },
+  { label: 'Inventory & Warehouses', module: 'Inventory', href: '/erp/inventory' },
+];
+
 const BOTTOM_TABS: { label: string; href: string; icon: NavItem['icon'] }[] = [
   { label: 'Dashboard', href: '/erp', icon: 'dashboard' },
   { label: 'Sales', href: '/erp/sales', icon: 'sales' },
@@ -75,6 +90,13 @@ const NOTIFICATIONS = [
   },
   { id: 'n3', title: 'Approval pending: PR-2026-1184', time: 'Yesterday • BDT 3,50,000' },
 ];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 0) return 'AR';
+  if (parts.length === 1) return (parts[0]?.slice(0, 2) ?? 'AR').toUpperCase();
+  return `${parts[0]?.[0] ?? 'A'}${parts[parts.length - 1]?.[0] ?? 'R'}`.toUpperCase();
+}
 
 function NavIcon({ name }: { name: NavItem['icon'] }) {
   switch (name) {
@@ -233,26 +255,127 @@ export function ErpShell({
   onSearchChange,
 }: ErpShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [hydrated, setHydrated] = useState(false);
+  const [session, setSession] = useState<NirvorUserSession | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setSession(getAuthSession());
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         searchInputRef.current?.focus();
+        setSearchOpen(true);
+      } else if (event.key === 'Escape') {
+        setSearchOpen(false);
+        setNotifOpen(false);
+        setProfileOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  const quickJumpResults = useMemo(() => {
+    const q = searchValue.trim().toLowerCase();
+    if (!q) return QUICK_JUMPS;
+    return QUICK_JUMPS.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.module.toLowerCase().includes(q) ||
+        item.href.toLowerCase().includes(q),
+    );
+  }, [searchValue]);
+
   const handleSearch = (val: string) => {
     setSearchValue(val);
+    setSearchOpen(true);
     onSearchChange?.(val);
   };
+
+  const handleDemoContinue = () => {
+    const saved = saveAuthSession(DEFAULT_DEMO_SESSION);
+    setSession(saved);
+  };
+
+  const handleSignOut = () => {
+    clearAuthSession();
+    setSession(null);
+    router.push('/sign-in');
+  };
+
+  if (!hydrated) {
+    return (
+      <div className="erp-root">
+        <div className="erp-auth-gate">
+          <div className="erp-auth-card">
+            <div className="erp-auth-logo">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                aria-hidden="true"
+              >
+                <path d="M4 18V6l8 6 8-6v12" />
+              </svg>
+            </div>
+            <h1 className="erp-auth-title">Loading Nirvor ERP…</h1>
+            <p className="erp-auth-sub">Verifying workspace session for ABC Trading Ltd.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="erp-root">
+        <div className="erp-auth-gate">
+          <section className="erp-auth-card" aria-label="Sign in required">
+            <div className="erp-auth-logo">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                aria-hidden="true"
+              >
+                <path d="M4 18V6l8 6 8-6v12" />
+              </svg>
+            </div>
+            <h1 className="erp-auth-title">Sign In Required</h1>
+            <p className="erp-auth-sub">
+              Your Nirvor ERP workspace is protected. Sign in with your company account or launch
+              the interactive demo workspace as <strong>Ahmed Rahman</strong>.
+            </p>
+            <div className="erp-auth-actions">
+              <Link href="/sign-in" className="erp-btn erp-btn-primary erp-btn-full">
+                Sign In to Workspace
+              </Link>
+              <button type="button" className="erp-btn erp-btn-full" onClick={handleDemoContinue}>
+                Continue as Demo Admin
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="erp-root">
@@ -314,8 +437,8 @@ export function ErpShell({
               </svg>
             </span>
             <span className="erp-org-meta">
-              <span className="erp-org-name">ABC Trading Ltd.</span>
-              <span className="erp-org-sub">Head Office, Dhaka</span>
+              <span className="erp-org-name">{session.organizationName}</span>
+              <span className="erp-org-sub">{session.branchName}</span>
             </span>
             <svg
               width="15"
@@ -390,7 +513,7 @@ export function ErpShell({
                   <path d="M5 16 3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z" />
                 </svg>
               </span>
-              <span>Professional Plan</span>
+              <span>{session.planName}</span>
             </div>
             <div className="erp-plan-usage">12 of 50 users used</div>
             <div className="erp-plan-bar" aria-hidden="true">
@@ -423,6 +546,7 @@ export function ErpShell({
                   <path d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               </button>
+
               <div className="erp-search-box">
                 <span className="erp-search-icon">
                   <svg
@@ -443,11 +567,47 @@ export function ErpShell({
                   type="search"
                   className="erp-search-input"
                   value={searchValue}
+                  onFocus={() => setSearchOpen(true)}
                   onChange={(e) => handleSearch(e.target.value)}
                   placeholder={searchPlaceholder}
                   aria-label="Global ERP search"
                 />
                 <span className="erp-kbd">Ctrl K</span>
+
+                {searchOpen ? (
+                  <section className="erp-search-dropdown" aria-label="Quick jump search results">
+                    <div
+                      className="erp-notif-title"
+                      style={{ marginBottom: '2px', padding: '0 4px' }}
+                    >
+                      <span>Quick Jump</span>
+                      <button
+                        type="button"
+                        className="erp-row-trigger"
+                        onClick={() => setSearchOpen(false)}
+                      >
+                        Esc
+                      </button>
+                    </div>
+                    {quickJumpResults.length === 0 ? (
+                      <div className="erp-list-sub" style={{ padding: '6px 10px' }}>
+                        No matching modules.
+                      </div>
+                    ) : (
+                      quickJumpResults.map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className="erp-search-result"
+                          onClick={() => setSearchOpen(false)}
+                        >
+                          <span>{item.label}</span>
+                          <span className="erp-badge erp-badge-neutral">{item.module}</span>
+                        </Link>
+                      ))
+                    )}
+                  </section>
+                ) : null}
               </div>
             </div>
 
@@ -456,7 +616,10 @@ export function ErpShell({
                 type="button"
                 className="erp-icon-btn"
                 aria-label="Notifications"
-                onClick={() => setNotifOpen((prev) => !prev)}
+                onClick={() => {
+                  setNotifOpen((prev) => !prev);
+                  setProfileOpen(false);
+                }}
               >
                 <svg
                   width="18"
@@ -492,12 +655,16 @@ export function ErpShell({
               <button
                 type="button"
                 className="erp-profile-chip"
-                aria-label="User profile Ahmed Rahman"
+                aria-label={`User profile ${session.fullName}`}
+                onClick={() => {
+                  setProfileOpen((prev) => !prev);
+                  setNotifOpen(false);
+                }}
               >
-                <span className="erp-avatar">AR</span>
+                <span className="erp-avatar">{getInitials(session.fullName)}</span>
                 <span className="erp-profile-text">
-                  <span className="erp-profile-name">Ahmed Rahman</span>
-                  <span className="erp-profile-role">System Admin</span>
+                  <span className="erp-profile-name">{session.fullName}</span>
+                  <span className="erp-profile-role">{session.role}</span>
                 </span>
                 <svg
                   width="14"
@@ -530,6 +697,31 @@ export function ErpShell({
                       <span>{item.time}</span>
                     </div>
                   ))}
+                </section>
+              ) : null}
+
+              {profileOpen ? (
+                <section className="erp-notif-popover" aria-label="Account menu">
+                  <div className="erp-notif-title">
+                    <span>{session.fullName}</span>
+                    <button
+                      type="button"
+                      className="erp-row-trigger"
+                      onClick={() => setProfileOpen(false)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <div className="erp-list-sub" style={{ marginBottom: '10px' }}>
+                    {session.email} • {session.organizationName}
+                  </div>
+                  <button
+                    type="button"
+                    className="erp-btn erp-btn-sm erp-btn-danger erp-btn-full"
+                    onClick={handleSignOut}
+                  >
+                    Sign Out
+                  </button>
                 </section>
               ) : null}
             </div>

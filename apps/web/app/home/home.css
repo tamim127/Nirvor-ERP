@@ -402,6 +402,19 @@ html[lang='bn'] .section-subtitle {
   color: var(--home-brand);
 }
 
+.hero-title,
+.section-title,
+.industries-heading,
+.cta-title {
+  font-family:
+    'Outfit', 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+}
+
+.mockup-kpi-value,
+.mockup-tooltip strong {
+  font-variant-numeric: tabular-nums;
+}
+
 .hero-title {
   margin: 0 0 14px;
   font-size: clamp(30px, 7.6vw, 52px);

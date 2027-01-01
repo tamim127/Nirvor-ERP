@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { type HomeLanguage } from '../home/home-copy';
+import type { HomeLanguage } from '../home/home-copy';
 import {
   ArrowRightIcon,
   BangladeshSkylineBackdrop,
@@ -27,13 +28,17 @@ import {
 import '../home/home.css';
 import './modules.css';
 
-type CategoryId = 'all' | 'core' | 'finance' | 'growth' | 'industry' | 'platform';
+type CategoryId = 'core' | 'finance' | 'growth' | 'industry' | 'platform';
 
 const CATEGORIES: { id: CategoryId; labelEn: string; labelBn: string }[] = [
   { id: 'core', labelEn: 'Core Operations', labelBn: 'কোর অপারেশনস' },
   { id: 'finance', labelEn: 'Finance & HR', labelBn: 'ফাইন্যান্স ও HR' },
   { id: 'growth', labelEn: 'Growth & Service', labelBn: 'গ্রোথ ও সার্ভিস' },
-  { id: 'industry', labelEn: 'Industry Extensions', labelBn: 'ইন্ডাস্ট্রি এক্সটেনশন' },
+  {
+    id: 'industry',
+    labelEn: 'Industry Extensions',
+    labelBn: 'ইন্ডাস্ট্রি এক্সটেনশন',
+  },
   { id: 'platform', labelEn: 'Platform & Admin', labelBn: 'প্ল্যাটফর্ম ও অ্যাডমিন' },
 ];
 
@@ -48,10 +53,101 @@ const HUB_NODES = [
   { id: 'hr', label: 'HR & Payroll', pos: 'top-left' },
 ] as const;
 
+type ModuleKey = 'sales' | 'inventory' | 'purchase' | 'accounting' | 'hr' | 'projects' | 'reports';
+
+const MODULE_CATEGORIES: Record<ModuleKey, CategoryId[]> = {
+  sales: ['core', 'growth'],
+  inventory: ['core', 'industry'],
+  purchase: ['core', 'industry'],
+  accounting: ['finance', 'platform'],
+  hr: ['finance', 'platform'],
+  projects: ['growth', 'industry'],
+  reports: ['finance', 'growth', 'platform'],
+};
+
+interface WorkflowStepInfo {
+  id: string;
+  labelEn: string;
+  labelBn: string;
+  descEn: string;
+  descBn: string;
+}
+
+const SALES_FLOW_STEPS: WorkflowStepInfo[] = [
+  {
+    id: 'lead',
+    labelEn: 'Lead',
+    labelBn: 'লিড',
+    descEn: 'Capture inquiries, assign sales reps, and qualify opportunities in CRM.',
+    descBn: 'CRM-এ লিড সংগ্রহ করুন, সেলস টিম অ্যাসাইন করুন এবং ফলো-আপ করুন।',
+  },
+  {
+    id: 'order',
+    labelEn: 'Sales Order',
+    labelBn: 'সেলস অর্ডার',
+    descEn: 'Convert approved quotes into confirmed sales orders with customer credit checks.',
+    descBn: 'অনুমোদিত কোটেশন থেকে ক্রেডিট লিমিট যাচাই করে সেলস অর্ডার তৈরি করুন।',
+  },
+  {
+    id: 'alloc',
+    labelEn: 'Inventory Allocation',
+    labelBn: 'ইনভেন্টরি বরাদ্দ',
+    descEn: 'Reserve stock across Dhaka & Chattogram warehouses automatically.',
+    descBn: 'ঢাকা ও চট্টগ্রাম ওয়্যারহাউস থেকে স্বয়ংক্রিয়ভাবে স্টক রিজার্ভ করুন।',
+  },
+  {
+    id: 'invoice',
+    labelEn: 'Invoice',
+    labelBn: 'ইনভয়েস',
+    descEn: 'Generate Mushak-ready BDT invoices with automatic ledger posting.',
+    descBn: 'স্বয়ংক্রিয় লেজার পোস্টিংসহ ভ্যাট-সক্ষম BDT ইনভয়েস তৈরি করুন।',
+  },
+  {
+    id: 'payment',
+    labelEn: 'Payment',
+    labelBn: 'পেমেন্ট',
+    descEn: 'Reconcile bank, cash, and MFS collections directly against open receivables.',
+    descBn: 'ব্যাংক, ক্যাশ ও MFS পেমেন্ট সরাসরি বকেয়া রিসিভেবলের সাথে সমন্বয় করুন।',
+  },
+];
+
+const PROCUREMENT_FLOW_STEPS: WorkflowStepInfo[] = [
+  {
+    id: 'pr',
+    labelEn: 'Purchase Request',
+    labelBn: 'পারচেজ রিকোয়েস্ট',
+    descEn: 'Collect department or warehouse replenishment requests with budget checks.',
+    descBn: 'বাজেট যাচাইসহ বিভাগ বা ওয়্যারহাউস থেকে ক্রয় অনুরোধ সংগ্রহ করুন।',
+  },
+  {
+    id: 'po',
+    labelEn: 'Purchase Order',
+    labelBn: 'পারচেজ অর্ডার',
+    descEn: 'Issue approved POs to local or import suppliers with delivery schedules.',
+    descBn: 'ডেলিভারি শিডিউলসহ অনুমোদিত সাপ্লায়ারদের পারচেজ অর্ডার পাঠান।',
+  },
+  {
+    id: 'grn',
+    labelEn: 'Goods Receipt',
+    labelBn: 'গুডস রিসিপ্ট',
+    descEn: 'Verify received quantities, batch numbers, and warehouse bin locations.',
+    descBn: 'প্রাপ্ত পণ্যের পরিমাণ, ব্যাচ নম্বর এবং ওয়্যারহাউস বিন যাচাই করুন।',
+  },
+  {
+    id: 'bill',
+    labelEn: 'Supplier Bill',
+    labelBn: 'সাপ্লায়ার বিল',
+    descEn: 'Match 3-way GRN & PO totals before scheduling vendor payouts.',
+    descBn: 'পেমেন্টের আগে GRN ও PO মিলিয়ে সাপ্লায়ার বিল অনুমোদন করুন।',
+  },
+];
+
 export function ModulesPage() {
   const [lang, setLang] = useState<HomeLanguage>('en');
-  const [activeCategory, setActiveCategory] = useState<CategoryId>('core');
+  const [activeCategory, setActiveCategory] = useState<CategoryId | 'all'>('all');
   const [activeNode, setActiveNode] = useState<string>('sales');
+  const [activeSalesStep, setActiveSalesStep] = useState<string>('alloc');
+  const [activeProcStep, setActiveProcStep] = useState<string>('po');
   const [modalKind, setModalKind] = useState<ModalKind>(null);
 
   useEffect(() => {
@@ -79,8 +175,23 @@ export function ModulesPage() {
 
   const isBn = lang === 'bn';
 
+  const isVisible = (key: ModuleKey) =>
+    activeCategory === 'all' || MODULE_CATEGORIES[key].includes(activeCategory);
+
+  const visibleCount = (Object.keys(MODULE_CATEGORIES) as ModuleKey[]).filter(isVisible).length;
+  const activeCatObj = CATEGORIES.find((c) => c.id === activeCategory);
+
+  const selectedSalesInfo =
+    SALES_FLOW_STEPS.find((s) => s.id === activeSalesStep) ?? SALES_FLOW_STEPS[0];
+  const selectedProcInfo =
+    PROCUREMENT_FLOW_STEPS.find((s) => s.id === activeProcStep) ?? PROCUREMENT_FLOW_STEPS[0];
+
+  const handleCategoryClick = (catId: CategoryId) => {
+    setActiveCategory((prev) => (prev === catId ? 'all' : catId));
+  };
+
   return (
-    <div className="home-root">
+    <div className="home-root modules-page-root">
       <a className="home-skip-link" href="#main">
         {isBn ? 'মূল অংশে যান' : 'Skip to content'}
       </a>
@@ -117,14 +228,10 @@ export function ModulesPage() {
               </p>
 
               <div className="hero-cta-row animate-in delay-3">
-                <button
-                  type="button"
-                  className="btn-primary-pill hero-cta-btn"
-                  onClick={() => setModalKind('trial')}
-                >
+                <Link href="/sign-up" className="btn-primary-pill hero-cta-btn">
                   <span>{isBn ? 'ফ্রি ট্রায়াল শুরু করুন' : 'Start Free Trial'}</span>
                   <ArrowRightIcon className="icon-sm arrow-slide" />
-                </button>
+                </Link>
                 <button
                   type="button"
                   className="btn-secondary-pill hero-cta-btn"
@@ -184,11 +291,32 @@ export function ModulesPage() {
                   role="tab"
                   aria-selected={activeCategory === cat.id}
                   className={`category-tab ${activeCategory === cat.id ? 'is-active' : ''}`}
-                  onClick={() => setActiveCategory(cat.id)}
+                  onClick={() => handleCategoryClick(cat.id)}
                 >
                   {isBn ? cat.labelBn : cat.labelEn}
                 </button>
               ))}
+            </div>
+
+            <div className="category-status-bar" aria-live="polite">
+              <span>
+                {activeCategory === 'all'
+                  ? isBn
+                    ? `সব ${visibleCount}টি মডিউল দেখানো হচ্ছে`
+                    : `Showing all ${visibleCount} modules`
+                  : isBn
+                    ? `${activeCatObj?.labelBn ?? ''} — ${visibleCount}টি মডিউল পাওয়া গেছে`
+                    : `Filtered by ${activeCatObj?.labelEn ?? ''} — ${visibleCount} modules`}
+              </span>
+              {activeCategory !== 'all' && (
+                <button
+                  type="button"
+                  className="category-reset-btn"
+                  onClick={() => setActiveCategory('all')}
+                >
+                  {isBn ? 'সব মডিউল দেখুন (৭)' : 'Show all (7)'}
+                </button>
+              )}
             </div>
           </div>
         </section>
@@ -217,240 +345,256 @@ export function ModulesPage() {
 
             <div className="modules-detail-grid">
               {/* 1. Sales & CRM */}
-              <article className="module-detail-card">
-                <div className="mdc-head">
-                  <div className="suite-icon-box tone-green">
-                    <BarChartIcon className="module-svg" />
-                  </div>
-                  <div>
-                    <h3>Sales &amp; CRM</h3>
-                    <p>Manage leads, customers, quotations, sales orders and invoices.</p>
-                  </div>
-                </div>
-                <div className="mdc-preview">
-                  <div className="mdc-preview-top">
-                    <span>Sales Overview</span>
-                    <span className="mdc-pill">This Month</span>
-                  </div>
-                  <div className="mdc-metric-row">
-                    <div>
-                      <span className="mdc-label">Total Sales</span>
-                      <strong className="mdc-val">BDT 12,46,000</strong>
-                      <span className="mdc-delta">▲ +12.5%</span>
+              {isVisible('sales') && (
+                <article className="module-detail-card">
+                  <div className="mdc-head">
+                    <div className="suite-icon-box tone-green">
+                      <BarChartIcon className="module-svg" />
                     </div>
-                    <svg viewBox="0 0 110 38" className="mdc-spark" aria-hidden="true">
-                      <path
-                        d="M4 32 C22 24, 34 28, 52 19 C70 11, 86 16, 106 5"
-                        fill="none"
-                        stroke="#08735e"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                      />
-                    </svg>
+                    <div>
+                      <h3>Sales &amp; CRM</h3>
+                      <p>Manage leads, customers, quotations, sales orders and invoices.</p>
+                    </div>
                   </div>
-                </div>
-              </article>
+                  <div className="mdc-preview">
+                    <div className="mdc-preview-top">
+                      <span>Sales Overview</span>
+                      <span className="mdc-pill">This Month</span>
+                    </div>
+                    <div className="mdc-metric-row">
+                      <div>
+                        <span className="mdc-label">Total Sales</span>
+                        <strong className="mdc-val">BDT 12,46,000</strong>
+                        <span className="mdc-delta">▲ +12.5%</span>
+                      </div>
+                      <svg viewBox="0 0 110 38" className="mdc-spark" aria-hidden="true">
+                        <path
+                          d="M4 32 C22 24, 34 28, 52 19 C70 11, 86 16, 106 5"
+                          fill="none"
+                          stroke="#08735e"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                </article>
+              )}
 
               {/* 2. Inventory */}
-              <article className="module-detail-card">
-                <div className="mdc-head">
-                  <div className="suite-icon-box tone-orange">
-                    <BoxIcon className="module-svg" />
-                  </div>
-                  <div>
-                    <h3>Inventory</h3>
-                    <p>Track stock, warehouses and movements in real time.</p>
-                  </div>
-                </div>
-                <div className="mdc-preview">
-                  <div className="mdc-preview-top">
-                    <span>Stock Status</span>
-                  </div>
-                  <div className="mdc-bars">
-                    <div className="mdc-bar-row">
-                      <span>Raw Material</span>
-                      <div className="mdc-bar-track">
-                        <div className="mdc-bar-fill w80" />
-                      </div>
-                      <strong>4,260</strong>
+              {isVisible('inventory') && (
+                <article className="module-detail-card">
+                  <div className="mdc-head">
+                    <div className="suite-icon-box tone-orange">
+                      <BoxIcon className="module-svg" />
                     </div>
-                    <div className="mdc-bar-row">
-                      <span>Finished Goods</span>
-                      <div className="mdc-bar-track">
-                        <div className="mdc-bar-fill w52" />
-                      </div>
-                      <strong>1,320</strong>
-                    </div>
-                    <div className="mdc-bar-row">
-                      <span>In Transit</span>
-                      <div className="mdc-bar-track">
-                        <div className="mdc-bar-fill w28" />
-                      </div>
-                      <strong>480</strong>
+                    <div>
+                      <h3>Inventory</h3>
+                      <p>Track stock, warehouses and movements in real time.</p>
                     </div>
                   </div>
-                </div>
-              </article>
+                  <div className="mdc-preview">
+                    <div className="mdc-preview-top">
+                      <span>Stock Status</span>
+                    </div>
+                    <div className="mdc-bars">
+                      <div className="mdc-bar-row">
+                        <span>Raw Material</span>
+                        <div className="mdc-bar-track">
+                          <div className="mdc-bar-fill w80" />
+                        </div>
+                        <strong>4,260</strong>
+                      </div>
+                      <div className="mdc-bar-row">
+                        <span>Finished Goods</span>
+                        <div className="mdc-bar-track">
+                          <div className="mdc-bar-fill w52" />
+                        </div>
+                        <strong>1,320</strong>
+                      </div>
+                      <div className="mdc-bar-row">
+                        <span>In Transit</span>
+                        <div className="mdc-bar-track">
+                          <div className="mdc-bar-fill w28" />
+                        </div>
+                        <strong>480</strong>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              )}
 
               {/* 3. Purchase */}
-              <article className="module-detail-card">
-                <div className="mdc-head">
-                  <div className="suite-icon-box tone-purple">
-                    <CartIcon className="module-svg" />
-                  </div>
-                  <div>
-                    <h3>Purchase</h3>
-                    <p>Handle purchase requests, orders and supplier management.</p>
-                  </div>
-                </div>
-                <div className="mdc-preview">
-                  <div className="mdc-preview-top">
-                    <span>Recent Purchases</span>
-                    <span className="mdc-link-text">View All</span>
-                  </div>
-                  <div className="mdc-po-list">
-                    <div className="mdc-po-row">
-                      <span>PO-0258</span>
-                      <strong>BDT 3,20,000</strong>
-                      <span className="mdc-status ok">Received</span>
+              {isVisible('purchase') && (
+                <article className="module-detail-card">
+                  <div className="mdc-head">
+                    <div className="suite-icon-box tone-purple">
+                      <CartIcon className="module-svg" />
                     </div>
-                    <div className="mdc-po-row">
-                      <span>PO-0257</span>
-                      <strong>BDT 2,50,000</strong>
-                      <span className="mdc-status warn">In Transit</span>
+                    <div>
+                      <h3>Purchase</h3>
+                      <p>Handle purchase requests, orders and supplier management.</p>
                     </div>
                   </div>
-                </div>
-              </article>
+                  <div className="mdc-preview">
+                    <div className="mdc-preview-top">
+                      <span>Recent Purchases</span>
+                      <span className="mdc-link-text">View All</span>
+                    </div>
+                    <div className="mdc-po-list">
+                      <div className="mdc-po-row">
+                        <span>PO-0258</span>
+                        <strong>BDT 3,20,000</strong>
+                        <span className="mdc-status ok">Received</span>
+                      </div>
+                      <div className="mdc-po-row">
+                        <span>PO-0257</span>
+                        <strong>BDT 2,50,000</strong>
+                        <span className="mdc-status warn">In Transit</span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              )}
 
               {/* 4. Accounting */}
-              <article className="module-detail-card">
-                <div className="mdc-head">
-                  <div className="suite-icon-box tone-amber">
-                    <CoinsIcon className="module-svg" />
-                  </div>
-                  <div>
-                    <h3>Accounting</h3>
-                    <p>Complete financial management with ledgers, journals and reports.</p>
-                  </div>
-                </div>
-                <div className="mdc-preview">
-                  <div className="mdc-preview-top">
-                    <span>Financial Summary</span>
-                    <span className="mdc-pill">This Month</span>
-                  </div>
-                  <div className="mdc-fin-grid">
-                    <div>
-                      <span className="mdc-label">Total Income</span>
-                      <strong className="mdc-val green">BDT 8,20,500</strong>
+              {isVisible('accounting') && (
+                <article className="module-detail-card">
+                  <div className="mdc-head">
+                    <div className="suite-icon-box tone-amber">
+                      <CoinsIcon className="module-svg" />
                     </div>
                     <div>
-                      <span className="mdc-label">Total Expense</span>
-                      <strong className="mdc-val red">BDT 6,40,000</strong>
+                      <h3>Accounting</h3>
+                      <p>Complete financial management with ledgers, journals and reports.</p>
                     </div>
                   </div>
-                  <div className="mdc-net-row">
-                    <span>Net Profit</span>
-                    <strong>BDT 1,80,500</strong>
-                  </div>
-                </div>
-              </article>
-
-              {/* 5. HR & Payroll */}
-              <article className="module-detail-card">
-                <div className="mdc-head">
-                  <div className="suite-icon-box tone-blue">
-                    <UsersIcon className="module-svg" />
-                  </div>
-                  <div>
-                    <h3>HR &amp; Payroll</h3>
-                    <p>Manage employees, attendance, leave and payroll — all in one place.</p>
-                  </div>
-                </div>
-                <div className="mdc-preview">
-                  <div className="mdc-preview-top">
-                    <span>Payroll - Jun 2025</span>
-                    <span className="mdc-status ok">Processed</span>
-                  </div>
-                  <div className="mdc-fin-grid">
-                    <div>
-                      <span className="mdc-label">Total Employees</span>
-                      <strong className="mdc-val">148</strong>
+                  <div className="mdc-preview">
+                    <div className="mdc-preview-top">
+                      <span>Financial Summary</span>
+                      <span className="mdc-pill">This Month</span>
                     </div>
-                    <div>
-                      <span className="mdc-label">Payroll Amount</span>
-                      <strong className="mdc-val">BDT 24,80,000</strong>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              {/* 6. Projects */}
-              <article className="module-detail-card">
-                <div className="mdc-head">
-                  <div className="suite-icon-box tone-purple">
-                    <LayersIcon className="module-svg" />
-                  </div>
-                  <div>
-                    <h3>Projects</h3>
-                    <p>Plan, assign and track projects, tasks and progress.</p>
-                  </div>
-                </div>
-                <div className="mdc-preview">
-                  <div className="mdc-preview-top">
-                    <span>Project Progress</span>
-                  </div>
-                  <div className="mdc-bars">
-                    <div className="mdc-bar-row">
-                      <span>ERP Implementation</span>
-                      <div className="mdc-bar-track">
-                        <div className="mdc-bar-fill w76" />
+                    <div className="mdc-fin-grid">
+                      <div>
+                        <span className="mdc-label">Total Income</span>
+                        <strong className="mdc-val green">BDT 8,20,500</strong>
                       </div>
-                      <strong>76%</strong>
-                    </div>
-                    <div className="mdc-bar-row">
-                      <span>Warehouse Setup</span>
-                      <div className="mdc-bar-track">
-                        <div className="mdc-bar-fill w52" />
+                      <div>
+                        <span className="mdc-label">Total Expense</span>
+                        <strong className="mdc-val red">BDT 6,40,000</strong>
                       </div>
-                      <strong>52%</strong>
                     </div>
-                  </div>
-                </div>
-              </article>
-
-              {/* 7. Reports */}
-              <article className="module-detail-card">
-                <div className="mdc-head">
-                  <div className="suite-icon-box tone-green">
-                    <BarChartIcon className="module-svg" />
-                  </div>
-                  <div>
-                    <h3>Reports</h3>
-                    <p>Get real-time business insights with customizable reports and dashboards.</p>
-                  </div>
-                </div>
-                <div className="mdc-preview">
-                  <div className="mdc-preview-top">
-                    <span>Business Summary</span>
-                    <span className="mdc-pill">This Month</span>
-                  </div>
-                  <div className="mdc-summary-3">
-                    <div>
-                      <span className="mdc-label">Sales</span>
-                      <strong>BDT 12,46,000</strong>
-                    </div>
-                    <div>
-                      <span className="mdc-label">Purchase</span>
-                      <strong>BDT 8,20,500</strong>
-                    </div>
-                    <div>
-                      <span className="mdc-label">Profit</span>
+                    <div className="mdc-net-row">
+                      <span>Net Profit</span>
                       <strong>BDT 1,80,500</strong>
                     </div>
                   </div>
-                </div>
-              </article>
+                </article>
+              )}
+
+              {/* 5. HR & Payroll */}
+              {isVisible('hr') && (
+                <article className="module-detail-card">
+                  <div className="mdc-head">
+                    <div className="suite-icon-box tone-blue">
+                      <UsersIcon className="module-svg" />
+                    </div>
+                    <div>
+                      <h3>HR &amp; Payroll</h3>
+                      <p>Manage employees, attendance, leave and payroll — all in one place.</p>
+                    </div>
+                  </div>
+                  <div className="mdc-preview">
+                    <div className="mdc-preview-top">
+                      <span>Payroll - Jun 2025</span>
+                      <span className="mdc-status ok">Processed</span>
+                    </div>
+                    <div className="mdc-fin-grid">
+                      <div>
+                        <span className="mdc-label">Total Employees</span>
+                        <strong className="mdc-val">148</strong>
+                      </div>
+                      <div>
+                        <span className="mdc-label">Payroll Amount</span>
+                        <strong className="mdc-val">BDT 24,80,000</strong>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              )}
+
+              {/* 6. Projects */}
+              {isVisible('projects') && (
+                <article className="module-detail-card">
+                  <div className="mdc-head">
+                    <div className="suite-icon-box tone-purple">
+                      <LayersIcon className="module-svg" />
+                    </div>
+                    <div>
+                      <h3>Projects</h3>
+                      <p>Plan, assign and track projects, tasks and progress.</p>
+                    </div>
+                  </div>
+                  <div className="mdc-preview">
+                    <div className="mdc-preview-top">
+                      <span>Project Progress</span>
+                    </div>
+                    <div className="mdc-bars">
+                      <div className="mdc-bar-row">
+                        <span>ERP Implementation</span>
+                        <div className="mdc-bar-track">
+                          <div className="mdc-bar-fill w76" />
+                        </div>
+                        <strong>76%</strong>
+                      </div>
+                      <div className="mdc-bar-row">
+                        <span>Warehouse Setup</span>
+                        <div className="mdc-bar-track">
+                          <div className="mdc-bar-fill w52" />
+                        </div>
+                        <strong>52%</strong>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              )}
+
+              {/* 7. Reports */}
+              {isVisible('reports') && (
+                <article className="module-detail-card">
+                  <div className="mdc-head">
+                    <div className="suite-icon-box tone-green">
+                      <BarChartIcon className="module-svg" />
+                    </div>
+                    <div>
+                      <h3>Reports</h3>
+                      <p>
+                        Get real-time business insights with customizable reports and dashboards.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mdc-preview">
+                    <div className="mdc-preview-top">
+                      <span>Business Summary</span>
+                      <span className="mdc-pill">This Month</span>
+                    </div>
+                    <div className="mdc-summary-3">
+                      <div>
+                        <span className="mdc-label">Sales</span>
+                        <strong>BDT 12,46,000</strong>
+                      </div>
+                      <div>
+                        <span className="mdc-label">Purchase</span>
+                        <strong>BDT 8,20,500</strong>
+                      </div>
+                      <div>
+                        <span className="mdc-label">Profit</span>
+                        <strong>BDT 1,80,500</strong>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              )}
             </div>
           </div>
         </section>
@@ -474,37 +618,61 @@ export function ModulesPage() {
 
             <div className="workflows-rows">
               <div className="workflow-row-card">
-                <div className="wf-badge">
-                  <CartIcon className="icon-sm" />
-                  <span>Sales to Payment Flow</span>
-                </div>
-                <div className="wf-steps">
-                  {['Lead', 'Sales Order', 'Inventory Allocation', 'Invoice', 'Payment'].map(
-                    (step, idx, arr) => (
-                      <div key={step} className="wf-step-group">
-                        <span className="wf-step-chip">{step}</span>
+                <div className="wf-row-top">
+                  <div className="wf-badge">
+                    <CartIcon className="icon-sm" />
+                    <span>{isBn ? 'সেলস থেকে পেমেন্ট ফ্লো' : 'Sales to Payment Flow'}</span>
+                  </div>
+                  <div className="wf-steps">
+                    {SALES_FLOW_STEPS.map((step, idx, arr) => (
+                      <div key={step.id} className="wf-step-group">
+                        <button
+                          type="button"
+                          className={`wf-step-chip ${activeSalesStep === step.id ? 'is-active' : ''}`}
+                          onClick={() => setActiveSalesStep(step.id)}
+                        >
+                          {isBn ? step.labelBn : step.labelEn}
+                        </button>
                         {idx < arr.length - 1 && <ArrowRightIcon className="wf-arrow" />}
                       </div>
-                    ),
-                  )}
+                    ))}
+                  </div>
                 </div>
+                {selectedSalesInfo && (
+                  <p className="wf-step-detail">
+                    <strong>{isBn ? selectedSalesInfo.labelBn : selectedSalesInfo.labelEn}:</strong>{' '}
+                    {isBn ? selectedSalesInfo.descBn : selectedSalesInfo.descEn}
+                  </p>
+                )}
               </div>
 
               <div className="workflow-row-card">
-                <div className="wf-badge">
-                  <BoxIcon className="icon-sm" />
-                  <span>Procurement Flow</span>
-                </div>
-                <div className="wf-steps">
-                  {['Purchase Request', 'Purchase Order', 'Goods Receipt', 'Supplier Bill'].map(
-                    (step, idx, arr) => (
-                      <div key={step} className="wf-step-group">
-                        <span className="wf-step-chip">{step}</span>
+                <div className="wf-row-top">
+                  <div className="wf-badge">
+                    <BoxIcon className="icon-sm" />
+                    <span>{isBn ? 'প্রকিউরমেন্ট ফ্লো' : 'Procurement Flow'}</span>
+                  </div>
+                  <div className="wf-steps">
+                    {PROCUREMENT_FLOW_STEPS.map((step, idx, arr) => (
+                      <div key={step.id} className="wf-step-group">
+                        <button
+                          type="button"
+                          className={`wf-step-chip ${activeProcStep === step.id ? 'is-active' : ''}`}
+                          onClick={() => setActiveProcStep(step.id)}
+                        >
+                          {isBn ? step.labelBn : step.labelEn}
+                        </button>
                         {idx < arr.length - 1 && <ArrowRightIcon className="wf-arrow" />}
                       </div>
-                    ),
-                  )}
+                    ))}
+                  </div>
                 </div>
+                {selectedProcInfo && (
+                  <p className="wf-step-detail">
+                    <strong>{isBn ? selectedProcInfo.labelBn : selectedProcInfo.labelEn}:</strong>{' '}
+                    {isBn ? selectedProcInfo.descBn : selectedProcInfo.descEn}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -591,21 +759,13 @@ export function ModulesPage() {
               </div>
 
               <div className="cta-banner-actions">
-                <button
-                  type="button"
-                  className="btn-banner-white"
-                  onClick={() => setModalKind('demo')}
-                >
+                <Link href="/contact" className="btn-banner-white">
                   {isBn ? 'ডেমো বুক করুন' : 'Book a Demo'}
-                </button>
-                <button
-                  type="button"
-                  className="btn-banner-cta"
-                  onClick={() => setModalKind('trial')}
-                >
+                </Link>
+                <Link href="/sign-up" className="btn-banner-cta">
                   <span>{isBn ? 'ফ্রি ট্রায়াল শুরু করুন' : 'Start Free Trial'}</span>
                   <ArrowRightIcon className="icon-sm arrow-slide" />
-                </button>
+                </Link>
               </div>
             </div>
           </div>

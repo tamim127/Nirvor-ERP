@@ -1,4 +1,14 @@
 /* Modules & Workflows Page Styles */
+.modules-page-root h1,
+.modules-page-root h2,
+.modules-page-root h3 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+}
+
+html[lang='bn'] .modules-page-root {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+}
+
 .modules-hero {
   padding-bottom: 48px;
 }
@@ -156,7 +166,7 @@
 }
 
 .category-tab {
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 16px;
   border-radius: 12px;
   border: 0;
@@ -168,13 +178,38 @@
   cursor: pointer;
   transition:
     background 0.2s ease,
-    color 0.2s ease;
+    color 0.2s ease,
+    transform 0.15s ease;
 }
 
 .category-tab.is-active {
   background: #08735e;
   color: #ffffff;
   box-shadow: 0 6px 16px rgba(8, 115, 94, 0.22);
+}
+
+.category-status-bar {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4b5e6b;
+}
+
+.category-reset-btn {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #b7dfd0;
+  background: #e6f5ef;
+  color: #065a49;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .modules-grid-section {
@@ -438,11 +473,17 @@
   background: #ffffff;
   border: 1px solid #d9eae2;
   border-radius: 16px;
-  padding: 14px 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 6px 18px rgba(12, 46, 39, 0.05);
+}
+
+.wf-row-top {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 6px 18px rgba(12, 46, 39, 0.05);
 }
 
 .wf-badge {
@@ -472,6 +513,7 @@
 }
 
 .wf-step-chip {
+  min-height: 38px;
   padding: 6px 12px;
   border-radius: 10px;
   border: 1px solid #dce5e9;
@@ -479,6 +521,31 @@
   font-size: 12px;
   font-weight: 600;
   color: #122634;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.15s ease;
+}
+
+.wf-step-chip:hover {
+  border-color: #08735e;
+}
+
+.wf-step-chip.is-active {
+  background: #08735e;
+  border-color: #08735e;
+  color: #ffffff;
+}
+
+.wf-step-detail {
+  margin: 2px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f4fbf8;
+  border: 1px solid #dceee6;
+  font-size: 12.5px;
+  color: #2f4653;
 }
 
 .wf-arrow {
@@ -492,7 +559,7 @@
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .workflow-row-card {
+  .wf-row-top {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -512,4 +579,12 @@
   .category-tabs-bar {
     justify-content: space-between;
   }
+}
+
+.mdc-val,
+.mdc-bar-row strong,
+.mdc-po-row strong,
+.mdc-net-row strong,
+.mdc-summary-3 strong {
+  font-variant-numeric: tabular-nums;
 }

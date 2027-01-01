@@ -12,6 +12,7 @@ import {
   NirvorLogoMark,
   ShieldCheckIcon,
 } from '../home/icons';
+import { saveAuthSession } from '../lib/auth-session';
 import {
   AuthLanguageToggle,
   AuthMiniDashboardPreview,
@@ -90,11 +91,15 @@ export function SignUpPage() {
       return;
     }
     setErrorMessage('');
+    saveAuthSession({
+      fullName: fullName.trim(),
+      email: email.trim(),
+    });
     router.push('/onboarding');
   }
 
   return (
-    <div className="auth-root">
+    <div className="auth-root" lang={lang}>
       <a className="auth-skip-link" href="#signup-form">
         Skip to Account Creation Form
       </a>

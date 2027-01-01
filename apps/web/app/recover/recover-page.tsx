@@ -145,7 +145,7 @@ export function RecoverPage() {
   }
 
   return (
-    <div className="auth-root">
+    <div className="auth-root" lang={lang}>
       <a className="auth-skip-link" href="#recover-form">
         Skip to Account Recovery
       </a>
@@ -308,7 +308,8 @@ export function RecoverPage() {
                   <div>
                     <h3 className="auth-section-heading">Check Your Email</h3>
                     <p className="auth-section-sub">
-                      We&apos;ve sent a 6-digit verification code to <strong>{email}</strong>.
+                      We&apos;ve sent a 6-digit verification code to <strong>{email}</strong>. Demo
+                      code: <strong>482719</strong>.
                     </p>
                   </div>
 

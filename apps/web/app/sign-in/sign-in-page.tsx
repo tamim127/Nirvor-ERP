@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import {
   ArrowRightIcon,
   BangladeshSkylineBackdrop,
@@ -11,6 +11,12 @@ import {
   NirvorLogoMark,
   ShieldCheckIcon,
 } from '../home/icons';
+import {
+  DEFAULT_DEMO_SESSION,
+  getAuthSession,
+  type NirvorUserSession,
+  saveAuthSession,
+} from '../lib/auth-session';
 import {
   AuthLanguageToggle,
   AuthMiniDashboardPreview,
@@ -24,6 +30,16 @@ import {
 } from './auth-shared';
 import '../auth-pages.css';
 
+function deriveNameFromEmail(emailAddress: string): string {
+  const local = emailAddress.split('@')[0]?.trim() ?? '';
+  if (!local) return DEFAULT_DEMO_SESSION.fullName;
+  return local
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 export function SignInPage() {
   const router = useRouter();
   const [lang, setLang] = useState<'en' | 'bn'>('en');
@@ -32,12 +48,15 @@ export function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
-  const [ssoNotice, setSsoNotice] = useState('');
+  const [existingSession, setExistingSession] = useState<NirvorUserSession | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setExistingSession(getAuthSession());
+  }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSsoNotice('');
     if (!email.trim() || !email.includes('@')) {
       setErrorMessage('Please enter a valid work email address.');
       return;
@@ -48,18 +67,32 @@ export function SignInPage() {
     }
     setErrorMessage('');
     setSubmitting(true);
-    router.push('/onboarding');
+    saveAuthSession({
+      email: email.trim(),
+      fullName: deriveNameFromEmail(email),
+    });
+    router.push('/erp');
+  }
+
+  function handleDemoSignIn() {
+    setErrorMessage('');
+    setSubmitting(true);
+    saveAuthSession(DEFAULT_DEMO_SESSION);
+    router.push('/erp');
   }
 
   function handleSso(provider: 'Google' | 'Microsoft') {
     setErrorMessage('');
-    setSsoNotice(
-      `${provider} SSO workspace sign-in is ready to connect once OAuth credentials are configured.`,
-    );
+    setSubmitting(true);
+    saveAuthSession({
+      fullName: DEFAULT_DEMO_SESSION.fullName,
+      email: provider === 'Google' ? 'ahmed.google@abctrading.com' : 'ahmed.ms@abctrading.com',
+    });
+    router.push('/erp');
   }
 
   return (
-    <div className="auth-root">
+    <div className="auth-root" lang={lang}>
       <a className="auth-skip-link" href="#signin-form">
         Skip to Sign In Form
       </a>
@@ -134,17 +167,23 @@ export function SignInPage() {
               </p>
 
               <form className="auth-form" onSubmit={handleSubmit} noValidate>
+                {existingSession ? (
+                  <div className="auth-banner auth-banner-info" role="status">
+                    <InfoIcon width={18} height={18} />
+                    <span>
+                      Signed in as <strong>{existingSession.fullName}</strong> (
+                      {existingSession.organizationName}).{' '}
+                      <Link href="/erp" className="auth-link">
+                        Continue to Nirvor ERP &rarr;
+                      </Link>
+                    </span>
+                  </div>
+                ) : null}
+
                 {errorMessage ? (
                   <div className="auth-banner auth-banner-error" role="alert">
                     <InfoIcon width={18} height={18} />
                     <span>{errorMessage}</span>
-                  </div>
-                ) : null}
-
-                {ssoNotice ? (
-                  <div className="auth-banner auth-banner-info" role="status">
-                    <InfoIcon width={18} height={18} />
-                    <span>{ssoNotice}</span>
                   </div>
                 ) : null}
 
@@ -220,6 +259,17 @@ export function SignInPage() {
                 <button type="submit" className="auth-btn-primary" disabled={submitting}>
                   <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
                   <ArrowRightIcon width={18} height={18} />
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-btn-secondary"
+                  style={{ width: '100%' }}
+                  onClick={handleDemoSignIn}
+                  disabled={submitting}
+                >
+                  <BoltIcon width={17} height={17} />
+                  <span>Quick Demo Sign-In (Ahmed Rahman)</span>
                 </button>
 
                 <div className="auth-divider">or continue with</div>

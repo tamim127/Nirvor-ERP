@@ -34,7 +34,7 @@ interface ApprovalItem {
   title: string;
   code: string;
   value: string;
-  status: 'Awaiting' | 'Pending' | 'Approved';
+  status: 'Awaiting' | 'Pending' | 'Approved' | 'Rejected';
 }
 
 const INITIAL_APPROVALS: ApprovalItem[] = [
@@ -100,11 +100,11 @@ export default function ErpOverviewPage() {
     .join(' ');
   const areaPath = `${linePath} L ${xCoords[series.length - 1] ?? 504} 176 L ${xCoords[0] ?? 44} 176 Z`;
 
-  const approveItem = (id: string, code: string) => {
+  const handleApproval = (id: string, code: string, decision: 'Approved' | 'Rejected') => {
     setApprovals((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: 'Approved' } : item)),
+      prev.map((item) => (item.id === id ? { ...item, status: decision } : item)),
     );
-    setToast(`Approved ${code}`);
+    setToast(`${decision} ${code}`);
     setTimeout(() => setToast(null), 2600);
   };
 
@@ -477,7 +477,8 @@ export default function ErpOverviewPage() {
         <article className="erp-card">
           <div className="erp-card-head">
             <h2 className="erp-card-title">
-              Pending Approvals ({approvals.filter((a) => a.status !== 'Approved').length})
+              Pending Approvals (
+              {approvals.filter((a) => a.status === 'Awaiting' || a.status === 'Pending').length})
             </h2>
             <Link href="/erp/sales" className="erp-row-trigger">
               View All →
@@ -500,16 +501,25 @@ export default function ErpOverviewPage() {
                 </div>
                 {item.status === 'Approved' ? (
                   <span className="erp-badge erp-badge-success">Approved</span>
+                ) : item.status === 'Rejected' ? (
+                  <span className="erp-badge erp-badge-danger">Rejected</span>
                 ) : (
-                  <button
-                    type="button"
-                    className={`erp-badge ${item.status === 'Awaiting' ? 'erp-badge-warning' : 'erp-badge-info'}`}
-                    style={{ border: 0, cursor: 'pointer' }}
-                    onClick={() => approveItem(item.id, item.code)}
-                    title="Click to approve"
-                  >
-                    {item.status}
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      className="erp-btn erp-btn-sm erp-btn-primary"
+                      onClick={() => handleApproval(item.id, item.code, 'Approved')}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      className="erp-btn erp-btn-sm erp-btn-danger"
+                      onClick={() => handleApproval(item.id, item.code, 'Rejected')}
+                    >
+                      Reject
+                    </button>
+                  </div>
                 )}
               </div>
             ))}

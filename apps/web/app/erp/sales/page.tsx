@@ -212,6 +212,7 @@ function statusBadgeClass(status: OrderStatus): string {
 }
 
 export default function SalesManagementPage() {
+  const [orders, setOrders] = useState<SalesOrder[]>(SALES_ORDERS);
   const [search, setSearch] = useState('');
   const [branchFilter, setBranchFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -224,10 +225,17 @@ export default function SalesManagementPage() {
   const [subTab, setSubTab] = useState<
     'Sales Orders' | 'Invoices' | 'Customers' | 'Products' | 'Reports'
   >('Sales Orders');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newCustomer, setNewCustomer] = useState('Bengal Traders Ltd.');
+  const [newBranch, setNewBranch] = useState('Head Office (Dhaka)');
+  const [newProduct, setNewProduct] = useState('Laptop (i5, 16GB, 512GB)');
+  const [newQty, setNewQty] = useState(5);
+  const [newPrice, setNewPrice] = useState(75000);
+  const [toast, setToast] = useState<string | null>(null);
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return SALES_ORDERS.filter((o) => {
+    return orders.filter((o) => {
       const matchesQuery =
         !q ||
         o.id.toLowerCase().includes(q) ||
@@ -237,13 +245,49 @@ export default function SalesManagementPage() {
       const matchesStatus = statusFilter === 'All' || o.status === statusFilter;
       return matchesQuery && matchesBranch && matchesStatus;
     });
-  }, [search, branchFilter, statusFilter]);
+  }, [orders, search, branchFilter, statusFilter]);
 
   const selectedOrder =
-    SALES_ORDERS.find((o) => o.id === selectedOrderId) ?? filteredOrders[0] ?? SALES_ORDERS[0];
+    orders.find((o) => o.id === selectedOrderId) ?? filteredOrders[0] ?? orders[0];
   if (!selectedOrder) {
     return null;
   }
+
+  const handleCreateOrder = (event: React.FormEvent) => {
+    event.preventDefault();
+    const total = Math.max(1, newQty) * Math.max(1, newPrice);
+    const nextNum = 149 + (orders.length - SALES_ORDERS.length);
+    const nextId = `SO-2026-0${nextNum}`;
+    const created: SalesOrder = {
+      id: nextId,
+      customer: newCustomer.trim() || 'New Customer',
+      customerType: 'Corporate Customer',
+      branch: newBranch,
+      orderDate: 'Nov 30, 2026',
+      deliveryDate: 'Dec 05, 2026',
+      paymentTerms: 'Net 15 Days',
+      salesperson: 'Tanvir Hasan',
+      contactName: 'Operations Desk',
+      phone: '+880 1711 000 111',
+      email: 'orders@client.com.bd',
+      address: 'Dhaka, Bangladesh',
+      amount: `BDT ${total.toLocaleString('en-IN')}`,
+      status: 'Pending',
+      items: [
+        {
+          name: newProduct,
+          qty: Math.max(1, newQty),
+          unitPrice: `BDT ${Math.max(1, newPrice).toLocaleString('en-IN')}`,
+          amount: `BDT ${total.toLocaleString('en-IN')}`,
+        },
+      ],
+    };
+    setOrders((prev) => [created, ...prev]);
+    setSelectedOrderId(nextId);
+    setCreateOpen(false);
+    setToast(`Created ${nextId} (${created.amount})`);
+    setTimeout(() => setToast(null), 2600);
+  };
 
   return (
     <ErpShell
@@ -271,9 +315,13 @@ export default function SalesManagementPage() {
           <button type="button" className="erp-btn">
             Export
           </button>
-          <Link href="/erp/pos" className="erp-btn erp-btn-primary">
+          <button
+            type="button"
+            className="erp-btn erp-btn-primary"
+            onClick={() => setCreateOpen(true)}
+          >
             + Create Sales Order
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -584,6 +632,102 @@ export default function SalesManagementPage() {
           </div>
         </aside>
       </div>
+
+      {createOpen ? (
+        <div className="erp-modal-backdrop">
+          <section className="erp-modal" aria-label="Create Sales Order">
+            <div className="erp-card-head" style={{ marginBottom: 0 }}>
+              <h2 className="erp-card-title">Create Sales Order</h2>
+              <button
+                type="button"
+                className="erp-btn erp-btn-sm"
+                onClick={() => setCreateOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            <form onSubmit={handleCreateOrder} className="erp-form-grid">
+              <label className="erp-form-field erp-form-field-full">
+                <span>Customer Name</span>
+                <input
+                  type="text"
+                  className="erp-input"
+                  value={newCustomer}
+                  onChange={(e) => setNewCustomer(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="erp-form-field">
+                <span>Branch</span>
+                <select
+                  className="erp-select"
+                  value={newBranch}
+                  onChange={(e) => setNewBranch(e.target.value)}
+                >
+                  <option>Head Office (Dhaka)</option>
+                  <option>Dhaka Branch</option>
+                  <option>Uttara Branch</option>
+                  <option>Chattogram Branch</option>
+                </select>
+              </label>
+              <label className="erp-form-field">
+                <span>Product</span>
+                <input
+                  type="text"
+                  className="erp-input"
+                  value={newProduct}
+                  onChange={(e) => setNewProduct(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="erp-form-field">
+                <span>Quantity</span>
+                <input
+                  type="number"
+                  min={1}
+                  className="erp-input"
+                  value={newQty}
+                  onChange={(e) => setNewQty(Number(e.target.value) || 1)}
+                  required
+                />
+              </label>
+              <label className="erp-form-field">
+                <span>Unit Price (BDT)</span>
+                <input
+                  type="number"
+                  min={1}
+                  className="erp-input"
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(Number(e.target.value) || 1)}
+                  required
+                />
+              </label>
+              <div
+                className="erp-form-field-full"
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  justifyContent: 'flex-end',
+                  marginTop: '6px',
+                }}
+              >
+                <button type="button" className="erp-btn" onClick={() => setCreateOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="erp-btn erp-btn-primary">
+                  Save Sales Order
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
+
+      {toast ? (
+        <div className="erp-toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      ) : null}
     </ErpShell>
   );
 }

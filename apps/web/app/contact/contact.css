@@ -1,4 +1,14 @@
 /* Contact & Demo Page Styles */
+.contact-page-root h1,
+.contact-page-root h2,
+.contact-page-root h3 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+}
+
+html[lang='bn'] .contact-page-root {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+}
+
 .contact-hero-section {
   position: relative;
   overflow: hidden;
@@ -423,7 +433,7 @@
 }
 
 .demo-mod-chip {
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid #dce5e9;
@@ -639,4 +649,10 @@
   .contact-trust-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+.laptop-kpi strong,
+.demo-char-count,
+.reach-card strong {
+  font-variant-numeric: tabular-nums;
 }

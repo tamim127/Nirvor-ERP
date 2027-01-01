@@ -288,7 +288,7 @@ export function PricingPage() {
   }, 0);
 
   return (
-    <div className="home-root">
+    <div className="home-root pricing-page-root">
       <a className="home-skip-link" href="#main">
         {isBn ? 'মূল অংশে যান' : 'Skip to content'}
       </a>
@@ -320,14 +320,10 @@ export function PricingPage() {
               </p>
 
               <div className="hero-cta-row animate-in delay-3">
-                <button
-                  type="button"
-                  className="btn-primary-pill"
-                  onClick={() => setModalKind('trial')}
-                >
+                <Link href="/sign-up" className="btn-primary-pill">
                   <span>{isBn ? 'ফ্রি ট্রায়াল শুরু করুন' : 'Start Free Trial'}</span>
                   <ArrowRightIcon className="icon-sm arrow-slide" />
-                </button>
+                </Link>
                 <Link href="/contact" className="btn-secondary-pill">
                   <PlayCircleIcon className="icon-sm text-brand" />
                   <span>{isBn ? 'ডেমো বুক করুন' : 'Book a Demo'}</span>
@@ -493,14 +489,13 @@ export function PricingPage() {
                   <em className="illustrative-tag">{isBn ? 'আনুমানিক' : 'Illustrative'}</em>
                 </div>
 
-                <button
-                  type="button"
+                <Link
+                  href={`/sign-up?plan=starter&billing=${billing}`}
                   className="plan-outline-cta"
-                  onClick={() => setModalKind('trial')}
                 >
                   <span>{isBn ? 'ফ্রি ট্রায়াল শুরু করুন' : 'Start Free Trial'}</span>
                   <ArrowRightIcon className="icon-sm" />
-                </button>
+                </Link>
 
                 <ul className="plan-features-list">
                   <li>
@@ -551,14 +546,10 @@ export function PricingPage() {
                   <em className="illustrative-tag">{isBn ? 'আনুমানিক' : 'Illustrative'}</em>
                 </div>
 
-                <button
-                  type="button"
-                  className="plan-solid-cta"
-                  onClick={() => setModalKind('trial')}
-                >
+                <Link href={`/sign-up?plan=growth&billing=${billing}`} className="plan-solid-cta">
                   <span>{isBn ? 'ফ্রি ট্রায়াল শুরু করুন' : 'Start Free Trial'}</span>
                   <ArrowRightIcon className="icon-sm" />
-                </button>
+                </Link>
 
                 <ul className="plan-features-list">
                   <li>
@@ -691,14 +682,13 @@ export function PricingPage() {
                   ? `${selectedModules.length}টি নির্বাচিত মডিউলের ভিত্তিতে`
                   : `Based on ${selectedModules.length} selected module${selectedModules.length === 1 ? '' : 's'}`}
               </p>
-              <button
-                type="button"
+              <Link
+                href={`/sign-up?plan=custom&billing=${billing}&modules=${encodeURIComponent(selectedModules.join(','))}`}
                 className="plan-solid-cta builder-cta"
-                onClick={() => setModalKind('trial')}
               >
                 <span>{isBn ? 'এই প্ল্যান তৈরি করুন' : 'Create This Plan'}</span>
                 <ArrowRightIcon className="icon-sm" />
-              </button>
+              </Link>
             </div>
           </div>
         </section>

@@ -108,6 +108,15 @@ export default function PosPage() {
   const [discountPct, setDiscountPct] = useState(10);
   const [note, setNote] = useState('Walk-in customer');
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{
+    invoiceNo: string;
+    customer: string;
+    itemsCount: number;
+    subtotal: number;
+    discount: number;
+    vat: number;
+    total: number;
+  } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [cart, setCart] = useState<CartItem[]>(() =>
     POS_PRODUCTS.slice(0, 3).map((product, idx) => ({
@@ -156,7 +165,17 @@ export default function PosPage() {
 
   const handleReceivePayment = () => {
     if (cart.length === 0) return;
-    setToast(`Payment received: ${formatBdt(totalPayable)} (${customer})`);
+    const invoiceNo = `INV-2026-${String(Math.floor(1000 + Math.random() * 8999))}`;
+    setReceipt({
+      invoiceNo,
+      customer,
+      itemsCount: totalItems,
+      subtotal,
+      discount: discountAmount,
+      vat: vatAmount,
+      total: totalPayable,
+    });
+    setToast(`Payment received: ${formatBdt(totalPayable)} (${invoiceNo})`);
     setCart([]);
     setTimeout(() => setToast(null), 3000);
   };
@@ -445,6 +464,57 @@ export default function PosPage() {
           </div>
         </aside>
       </div>
+
+      {receipt ? (
+        <div className="erp-modal-backdrop">
+          <section className="erp-modal" aria-label="Payment receipt">
+            <div className="erp-card-head" style={{ marginBottom: 0 }}>
+              <div>
+                <h2 className="erp-card-title">Payment Received</h2>
+                <div className="erp-list-sub">
+                  {receipt.invoiceNo} • {outlet}
+                </div>
+              </div>
+              <span className="erp-badge erp-badge-success">Paid</span>
+            </div>
+            <div className="erp-kv-list">
+              <div className="erp-kv-row">
+                <span>Customer</span>
+                <strong>{receipt.customer}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Items Sold</span>
+                <strong>{receipt.itemsCount}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Subtotal</span>
+                <strong>{formatBdt(receipt.subtotal)}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>Discount</span>
+                <strong>- {formatBdt(receipt.discount)}</strong>
+              </div>
+              <div className="erp-kv-row">
+                <span>VAT (15%)</span>
+                <strong>{formatBdt(receipt.vat)}</strong>
+              </div>
+            </div>
+            <div className="erp-list-row" style={{ background: '#e6f6ef', borderColor: '#bfe6d4' }}>
+              <strong style={{ color: '#066d45' }}>Total Paid</strong>
+              <strong className="erp-tabular" style={{ fontSize: '18px', color: '#066d45' }}>
+                {formatBdt(receipt.total)}
+              </strong>
+            </div>
+            <button
+              type="button"
+              className="erp-btn erp-btn-primary erp-btn-full"
+              onClick={() => setReceipt(null)}
+            >
+              Done &amp; Start Next Sale
+            </button>
+          </section>
+        </div>
+      ) : null}
 
       {toast ? (
         <div className="erp-toast" role="status" aria-live="polite">

@@ -22,16 +22,78 @@
   --erp-red-bg: #fdebec;
   --erp-red-ink: #b4232c;
   --erp-shadow: 0 2px 10px rgba(8, 42, 33, 0.04);
-  --erp-shadow-lg: 0 14px 34px rgba(8, 42, 33, 0.1);
+  --erp-shadow-lg: 0 14px 34px rgba(8, 42, 33, 0.12);
+  --erp-font-body:
+    'Plus Jakarta Sans', var(--font-sans), 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  --erp-font-heading:
+    'Outfit', 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
   min-height: 100dvh;
   background: var(--erp-bg);
   color: var(--erp-ink);
-  font-family: var(--font-sans), 'Plus Jakarta Sans', Arial, sans-serif;
+  font-family: var(--erp-font-body);
+  overflow-x: hidden;
 }
 
 .erp-layout {
   display: flex;
   min-height: 100dvh;
+}
+
+/* Auth Gate */
+.erp-auth-gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(14, 164, 105, 0.16), transparent 44%),
+    linear-gradient(160deg, #04382c 0%, #02261e 100%);
+}
+
+.erp-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 28px 24px;
+  box-shadow: 0 24px 54px rgba(2, 24, 19, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+
+.erp-auth-logo {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #16b877 0%, #066d45 100%);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.erp-auth-title {
+  margin: 0;
+  font-family: var(--erp-font-heading);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--erp-ink);
+}
+
+.erp-auth-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--erp-muted);
+}
+
+.erp-auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
 }
 
 /* Sidebar */
@@ -51,10 +113,6 @@
   overflow-y: auto;
 }
 
-.erp-sidebar-backdrop {
-  display: none;
-}
-
 .erp-brand-row {
   display: flex;
   align-items: center;
@@ -68,6 +126,7 @@
   gap: 10px;
   text-decoration: none;
   color: #ffffff;
+  font-family: var(--erp-font-heading);
   font-weight: 800;
   font-size: 19px;
   letter-spacing: -0.02em;
@@ -89,8 +148,8 @@
   background: rgba(255, 255, 255, 0.1);
   border: 0;
   color: #ffffff;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
   cursor: pointer;
   align-items: center;
@@ -159,6 +218,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 42px;
   padding: 9px 11px;
   border-radius: 10px;
   color: var(--erp-sidebar-text);
@@ -205,6 +265,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 36px;
   padding: 6px 10px;
   border-radius: 8px;
   color: var(--erp-sidebar-muted);
@@ -273,6 +334,7 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
+  min-height: 36px;
   padding: 7px 10px;
   border-radius: 8px;
   border: 0;
@@ -310,20 +372,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .erp-topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex: 1;
+  min-width: 0;
   max-width: 520px;
 }
 
 .erp-menu-trigger {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 1px solid var(--erp-line);
   background: var(--erp-surface);
@@ -338,6 +401,7 @@
 .erp-search-box {
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
 }
@@ -352,7 +416,7 @@
 
 .erp-search-input {
   width: 100%;
-  height: 38px;
+  height: 40px;
   padding: 0 64px 0 36px;
   border-radius: 10px;
   border: 1px solid var(--erp-line);
@@ -378,17 +442,52 @@
   pointer-events: none;
 }
 
+.erp-search-dropdown {
+  position: absolute;
+  top: 46px;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid var(--erp-line);
+  border-radius: 14px;
+  box-shadow: var(--erp-shadow-lg);
+  padding: 8px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.erp-search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--erp-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.erp-search-result:hover {
+  background: var(--erp-emerald-soft);
+  color: var(--erp-emerald-dark);
+}
+
 .erp-topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   position: relative;
+  flex-shrink: 0;
 }
 
 .erp-icon-btn {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 1px solid var(--erp-line);
   background: var(--erp-surface);
@@ -406,8 +505,8 @@
 
 .erp-notif-dot {
   position: absolute;
-  top: 7px;
-  right: 8px;
+  top: 9px;
+  right: 10px;
   width: 7px;
   height: 7px;
   border-radius: 999px;
@@ -419,7 +518,8 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 10px 4px 5px;
+  min-height: 44px;
+  padding: 4px 10px 4px 6px;
   border-radius: 12px;
   border: 1px solid var(--erp-line);
   background: var(--erp-surface);
@@ -459,15 +559,16 @@
 
 .erp-notif-popover {
   position: absolute;
-  top: 48px;
+  top: 52px;
   right: 0;
   width: 310px;
+  max-width: calc(100vw - 28px);
   background: #ffffff;
   border: 1px solid var(--erp-line);
   border-radius: 14px;
   box-shadow: var(--erp-shadow-lg);
   padding: 12px;
-  z-index: 50;
+  z-index: 55;
 }
 
 .erp-notif-title {
@@ -501,6 +602,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
 }
 
 /* Page Header & Breadcrumbs */
@@ -532,7 +634,8 @@
 
 .erp-page-title {
   margin: 0;
-  font-size: 24px;
+  font-family: var(--erp-font-heading);
+  font-size: 25px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--erp-ink);
@@ -554,7 +657,7 @@
 
 /* Buttons */
 .erp-btn {
-  height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
   border: 1px solid var(--erp-line);
@@ -569,10 +672,17 @@
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease;
 }
 
 .erp-btn:hover {
   background: #f5f9f7;
+}
+
+.erp-btn:active {
+  transform: scale(0.98);
 }
 
 .erp-btn-primary {
@@ -585,8 +695,18 @@
   background: var(--erp-emerald-dark);
 }
 
+.erp-btn-danger {
+  background: var(--erp-red-bg);
+  border-color: #f3c4c7;
+  color: var(--erp-red-ink);
+}
+
+.erp-btn-danger:hover {
+  background: #fbd9dc;
+}
+
 .erp-btn-sm {
-  height: 32px;
+  min-height: 36px;
   padding: 0 11px;
   font-size: 12px;
   border-radius: 8px;
@@ -603,6 +723,7 @@
   border-radius: 16px;
   padding: 18px;
   box-shadow: var(--erp-shadow);
+  min-width: 0;
 }
 
 .erp-kpi-grid-4 {
@@ -626,6 +747,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  min-width: 0;
 }
 
 .erp-kpi-card-warn {
@@ -667,10 +789,16 @@
 
 .erp-kpi-value {
   margin-top: 3px;
+  font-family: var(--erp-font-heading);
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--erp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 .erp-kpi-trend {
@@ -690,7 +818,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 700;
@@ -731,7 +859,7 @@
 }
 
 .erp-subtab {
-  height: 36px;
+  min-height: 40px;
   padding: 0 14px;
   border-radius: 10px;
   border: 1px solid transparent;
@@ -783,12 +911,13 @@
 
 .erp-card-title {
   margin: 0;
-  font-size: 15.5px;
+  font-family: var(--erp-font-heading);
+  font-size: 16px;
   font-weight: 700;
 }
 
 .erp-select {
-  height: 34px;
+  height: 40px;
   padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--erp-line);
@@ -799,7 +928,7 @@
 }
 
 .erp-input {
-  height: 36px;
+  height: 40px;
   padding: 0 12px;
   border-radius: 9px;
   border: 1px solid var(--erp-line);
@@ -821,13 +950,6 @@
   display: block;
 }
 
-.erp-chart-point-btn {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-}
-
 .erp-donut-wrap {
   display: flex;
   align-items: center;
@@ -841,7 +963,7 @@
   flex-direction: column;
   gap: 12px;
   flex: 1;
-  min-width: 170px;
+  min-width: 160px;
 }
 
 .erp-legend-row {
@@ -922,7 +1044,7 @@
   border: 1px solid #ebf2ef;
 }
 
-/* Split Master-Detail Workspace (Sales, CRM, Inventory) */
+/* Split Master-Detail Workspace */
 .erp-split-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -947,7 +1069,7 @@
 
 .erp-filter-search {
   flex: 1;
-  min-width: 200px;
+  min-width: 180px;
   position: relative;
   display: flex;
   align-items: center;
@@ -968,11 +1090,12 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .erp-table th {
   text-align: left;
-  padding: 10px 10px;
+  padding: 10px;
   font-size: 12px;
   font-weight: 700;
   color: var(--erp-muted);
@@ -1005,7 +1128,7 @@
   text-decoration: underline;
 }
 
-/* Mobile Card List (replaces table on small screens) */
+/* Mobile Card List */
 .erp-mobile-cards {
   display: none;
   flex-direction: column;
@@ -1014,6 +1137,7 @@
 
 .erp-mobile-card-btn {
   width: 100%;
+  min-height: 44px;
   text-align: left;
   padding: 13px;
   border-radius: 12px;
@@ -1039,10 +1163,7 @@
   box-shadow: var(--erp-shadow);
   position: sticky;
   top: 80px;
-}
-
-.erp-drawer-backdrop {
-  display: none;
+  min-width: 0;
 }
 
 .erp-drawer-tabs {
@@ -1053,6 +1174,7 @@
 }
 
 .erp-drawer-tab {
+  min-height: 36px;
   padding: 0 2px 9px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -1087,6 +1209,7 @@
 
 .erp-kv-row strong {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* CRM Kanban */
@@ -1150,6 +1273,7 @@
 }
 
 .erp-stage-step {
+  min-height: 36px;
   padding: 7px 4px;
   border-radius: 8px;
   border: 1px solid var(--erp-line);
@@ -1193,6 +1317,7 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
+  min-height: 40px;
   padding: 9px 11px;
   border-radius: 10px;
   border: 0;
@@ -1251,8 +1376,8 @@
 }
 
 .erp-qty-btn {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   border: 0;
   background: #f5f9f7;
   color: var(--erp-ink);
@@ -1261,10 +1386,55 @@
 }
 
 .erp-qty-val {
-  min-width: 24px;
+  min-width: 26px;
   text-align: center;
   font-size: 12.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Modal Dialog */
+.erp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(2, 24, 19, 0.52);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.erp-modal {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--erp-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.erp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.erp-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--erp-ink);
+}
+
+.erp-form-field-full {
+  grid-column: 1 / -1;
 }
 
 /* Mobile Bottom Nav */
@@ -1277,7 +1447,7 @@
   position: fixed;
   bottom: 22px;
   right: 22px;
-  z-index: 70;
+  z-index: 90;
   background: #04382c;
   color: #ffffff;
   padding: 11px 16px;
@@ -1341,7 +1511,7 @@
 
   .erp-main-wrap {
     margin-left: 0;
-    padding-bottom: 70px;
+    padding-bottom: 72px;
   }
 
   .erp-kpi-grid-4,
@@ -1361,7 +1531,7 @@
     position: fixed;
     inset: auto 0 0 0;
     z-index: 35;
-    height: 62px;
+    height: 64px;
     background: #ffffff;
     border-top: 1px solid var(--erp-line);
     padding: 4px 6px;
@@ -1373,6 +1543,7 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
+    min-height: 44px;
     text-decoration: none;
     color: var(--erp-muted);
     font-size: 11px;
@@ -1388,11 +1559,11 @@
 
 @media (max-width: 680px) {
   .erp-topbar {
-    padding: 0 14px;
+    padding: 0 12px;
   }
 
   .erp-content {
-    padding: 16px 14px 28px;
+    padding: 14px 12px 28px;
   }
 
   .erp-profile-text,
@@ -1401,7 +1572,8 @@
   }
 
   .erp-kpi-grid-4,
-  .erp-kpi-grid-5 {
+  .erp-kpi-grid-5,
+  .erp-form-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1414,8 +1586,8 @@
   }
 
   .erp-toast {
-    bottom: 74px;
-    left: 14px;
-    right: 14px;
+    bottom: 76px;
+    left: 12px;
+    right: 12px;
   }
 }

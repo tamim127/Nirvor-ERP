@@ -132,6 +132,14 @@ export function ContactPage() {
       );
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMsg(
+        lang === 'bn'
+          ? 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।'
+          : 'Please enter a valid email address.',
+      );
+      return;
+    }
     if (selectedModules.length === 0) {
       setErrorMsg(
         lang === 'bn'
@@ -160,7 +168,7 @@ export function ContactPage() {
   const isBn = lang === 'bn';
 
   return (
-    <div className="home-root">
+    <div className="home-root contact-page-root">
       <a className="home-skip-link" href="#main">
         {isBn ? 'মূল অংশে যান' : 'Skip to content'}
       </a>
@@ -430,12 +438,13 @@ export function ContactPage() {
                     </div>
                   </div>
                   <div className="confirm-actions">
-                    <button type="button" className="btn-primary-pill" onClick={resetForm}>
+                    <Link href="/erp" className="btn-primary-pill">
+                      <span>{isBn ? 'ERP ওয়ার্কস্পেস দেখুন' : 'Open ERP Workspace'}</span>
+                      <ArrowRightIcon className="icon-sm" />
+                    </Link>
+                    <button type="button" className="btn-secondary-pill" onClick={resetForm}>
                       <span>{isBn ? 'আরেকটি ডেমো বুক করুন' : 'Book Another Demo'}</span>
                     </button>
-                    <Link href="/solutions" className="btn-secondary-pill">
-                      <span>{isBn ? 'সলিউশন দেখুন' : 'Explore Solutions'}</span>
-                    </Link>
                   </div>
                 </div>
               ) : (

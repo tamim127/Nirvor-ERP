@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import {
   ArrowRightIcon,
   BangladeshSkylineBackdrop,
@@ -19,6 +20,7 @@ import {
   ShieldCheckIcon,
   UsersIcon,
 } from '../home/icons';
+import { getAuthSession, saveAuthSession } from '../lib/auth-session';
 import {
   ArrowLeftIcon,
   AuthLanguageToggle,
@@ -236,6 +238,7 @@ function ModuleCardIcon({ id }: { id: string }) {
 }
 
 export function OnboardingPage() {
+  const router = useRouter();
   const [lang, setLang] = useState<'en' | 'bn'>('en');
   const [step, setStep] = useState<OnboardingStep>(1);
 
@@ -278,6 +281,46 @@ export function OnboardingPage() {
   const [memberName, setMemberName] = useState('');
   const [memberEmail, setMemberEmail] = useState('');
   const [memberRole, setMemberRole] = useState('Manager');
+
+  useEffect(() => {
+    const session = getAuthSession();
+    if (!session) return;
+    if (session.organizationName) {
+      setOrgName(session.organizationName);
+    }
+    if (session.selectedModules.length > 0) {
+      setSelectedModules(session.selectedModules);
+    }
+  }, []);
+
+  const primaryBranch = branches[0];
+  const primaryBranchLabel = primaryBranch
+    ? `${primaryBranch.name}, ${primaryBranch.location}`
+    : 'Head Office, Dhaka';
+
+  function handleSaveStep1() {
+    saveAuthSession({
+      organizationName: orgName.trim() || 'ABC Trading Ltd.',
+      branchName: primaryBranchLabel,
+    });
+    setStep(2);
+  }
+
+  function handleSaveStep2() {
+    saveAuthSession({
+      selectedModules,
+    });
+    setStep(3);
+  }
+
+  function handleLaunchErp() {
+    saveAuthSession({
+      organizationName: orgName.trim() || 'ABC Trading Ltd.',
+      branchName: primaryBranchLabel,
+      selectedModules,
+    });
+    router.push('/erp');
+  }
 
   const selectedModuleDefs = ALL_MODULES.filter((mod) => selectedModules.includes(mod.id));
   const monthlyEstimate = selectedModules.length * MONTHLY_RATE_BDT;
@@ -341,7 +384,7 @@ export function OnboardingPage() {
   const visibleTemplates = showAllTemplates ? INDUSTRY_TEMPLATES : INDUSTRY_TEMPLATES;
 
   return (
-    <div className="auth-root onb-shell">
+    <div className="auth-root onb-shell" lang={lang}>
       <a className="auth-skip-link" href="#onboarding-main">
         Skip to Organization Setup
       </a>
@@ -671,7 +714,7 @@ export function OnboardingPage() {
                 <button
                   type="button"
                   className="auth-btn-primary auth-btn-inline"
-                  onClick={() => setStep(2)}
+                  onClick={handleSaveStep1}
                 >
                   <span>Save &amp; Continue</span>
                   <ArrowRightIcon width={18} height={18} />
@@ -819,7 +862,7 @@ export function OnboardingPage() {
                 <button
                   type="button"
                   className="auth-btn-primary auth-btn-inline"
-                  onClick={() => setStep(3)}
+                  onClick={handleSaveStep2}
                 >
                   <span>Continue to Create Users</span>
                   <ArrowRightIcon width={18} height={18} />
@@ -982,10 +1025,14 @@ export function OnboardingPage() {
                   <span>Review Modules</span>
                 </button>
 
-                <Link href="/erp" className="auth-btn-primary auth-btn-inline">
+                <button
+                  type="button"
+                  className="auth-btn-primary auth-btn-inline"
+                  onClick={handleLaunchErp}
+                >
                   <span>Launch Nirvor ERP</span>
                   <ArrowRightIcon width={18} height={18} />
-                </Link>
+                </button>
               </div>
             </section>
           ) : null}

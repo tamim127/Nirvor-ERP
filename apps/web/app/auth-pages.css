@@ -1,4 +1,11 @@
 /* Mobile-First Shared Styles for Nirvor ERP Auth & Onboarding Pages */
+.auth-root,
+.auth-root *,
+.auth-root *::before,
+.auth-root *::after {
+  box-sizing: border-box;
+}
+
 .auth-root {
   --auth-bg: #f3fbf8;
   --auth-surface: #ffffff;
@@ -14,8 +21,9 @@
   --auth-shadow-card: 0 24px 60px rgba(7, 56, 43, 0.1);
   --auth-shadow-btn: 0 10px 24px rgba(7, 108, 82, 0.24);
   --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --auth-font-display: 'Outfit', var(--font-sans), 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
 
-  font-family: var(--font-sans), var(--font-bangla), system-ui, sans-serif;
+  font-family: var(--font-sans), 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
   min-height: 100dvh;
   background:
     radial-gradient(circle at 88% 12%, rgba(52, 211, 153, 0.16), transparent 36%),
@@ -23,6 +31,10 @@
     linear-gradient(160deg, #f8fcfb 0%, #eaf7f2 100%);
   color: var(--auth-ink);
   overflow-x: clip;
+}
+
+.auth-root[lang='bn'] {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', var(--font-bangla), sans-serif;
 }
 
 .auth-skip-link {
@@ -128,6 +140,7 @@
 
 .auth-hero-title {
   margin: 0;
+  font-family: var(--auth-font-display);
   font-size: clamp(1.7rem, 4vw, 2.65rem);
   font-weight: 800;
   line-height: 1.12;
@@ -353,6 +366,7 @@
   font-size: 0.64rem;
   font-weight: 800;
   color: #102430;
+  font-variant-numeric: tabular-nums;
 }
 
 .auth-mini-kpi-delta {
@@ -445,8 +459,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--auth-border);
   background: rgba(255, 255, 255, 0.9);
@@ -498,6 +512,7 @@
 
 .auth-card-title {
   margin: 0;
+  font-family: var(--auth-font-display);
   font-size: clamp(1.45rem, 3vw, 1.85rem);
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -583,7 +598,7 @@
 }
 
 .auth-step-label {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
   color: var(--auth-muted);
   line-height: 1.25;
@@ -604,6 +619,7 @@
 
 .auth-section-heading {
   margin: 0;
+  font-family: var(--auth-font-display);
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--auth-ink);
@@ -738,6 +754,7 @@
   color: var(--auth-ink);
   font-size: 0.92rem;
   font-family: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 .auth-phone-input:focus {
@@ -1020,12 +1037,15 @@
 .auth-otp-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   margin: 8px 0;
+  border: 0;
+  padding: 0;
 }
 
 .auth-otp-input {
   width: 100%;
+  min-width: 0;
   height: 48px;
   border-radius: 11px;
   border: 1px solid #c9dbd5;
@@ -1033,6 +1053,7 @@
   text-align: center;
   font-size: 1.2rem;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   color: var(--auth-ink);
   font-family: inherit;
 }
@@ -1045,9 +1066,12 @@
 }
 
 .auth-text-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   border: 0;
   background: transparent;
-  padding: 0;
+  padding: 0 4px;
   color: var(--auth-brand);
   font-weight: 700;
   font-size: inherit;
@@ -1184,6 +1208,7 @@
 
 /* Center Onboarding Card */
 .onb-main-card {
+  min-width: 0;
   background: var(--auth-surface);
   border: 1px solid rgba(217, 231, 226, 0.9);
   border-radius: 22px;
@@ -1215,8 +1240,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 13px;
+  min-height: 44px;
+  padding: 8px 14px;
   border-radius: 9px;
   border: 1px solid var(--auth-brand);
   background: #f2fbf7;
@@ -1462,12 +1487,14 @@
 
 /* Right Onboarding Rail */
 .onb-right-rail {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
 .onb-side-card {
+  min-width: 0;
   background: var(--auth-surface);
   border: 1px solid #dce9e4;
   border-radius: 18px;
@@ -1480,6 +1507,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
+  font-family: var(--auth-font-display);
   font-size: 0.96rem;
   font-weight: 800;
   color: var(--auth-ink);
@@ -1530,6 +1558,7 @@
 
 .onb-cost-value {
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   color: var(--auth-brand-dark);
 }
 

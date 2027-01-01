@@ -1,4 +1,14 @@
 /* Industry Solutions Page Styles */
+.solutions-page-root h1,
+.solutions-page-root h2,
+.solutions-page-root h3 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+}
+
+html[lang='bn'] .solutions-page-root {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+}
+
 .solutions-hero {
   position: relative;
   overflow: hidden;
@@ -616,6 +626,7 @@
 
 .connected-step-card {
   width: 100%;
+  min-height: 44px;
   padding: 12px;
   border-radius: 14px;
   border: 1px solid #dce5e9;
@@ -884,4 +895,10 @@
   .more-industries-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+}
+
+.hero-prod-foot strong,
+.dash-kpi-box strong,
+.dash-legend-list strong {
+  font-variant-numeric: tabular-nums;
 }

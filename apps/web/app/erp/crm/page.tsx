@@ -327,6 +327,12 @@ export default function CrmPipelinePage() {
   const [subTab, setSubTab] = useState<
     'Pipeline' | 'Leads' | 'Customers' | 'Activities' | 'Reports'
   >('Pipeline');
+  const [addLeadOpen, setAddLeadOpen] = useState(false);
+  const [leadCompany, setLeadCompany] = useState('Apex Footwear Ltd.');
+  const [leadTitle, setLeadTitle] = useState('Retail POS + ERP');
+  const [leadAmount, setLeadAmount] = useState(450000);
+  const [leadContact, setLeadContact] = useState('Nabil Chowdhury');
+  const [leadOwner, setLeadOwner] = useState('Tanvir H.');
   const [toast, setToast] = useState<string | null>(null);
 
   const filteredDeals = useMemo(() => {
@@ -350,6 +356,40 @@ export default function CrmPipelinePage() {
   const updateStage = (dealId: string, nextStage: DealStage) => {
     setDeals((prev) => prev.map((d) => (d.id === dealId ? { ...d, stage: nextStage } : d)));
     setToast(`Moved deal to ${nextStage}`);
+    setTimeout(() => setToast(null), 2400);
+  };
+
+  const handleAddLead = (event: React.FormEvent) => {
+    event.preventDefault();
+    const company = leadCompany.trim() || 'New Company';
+    const words = company.split(/\s+/);
+    const initials =
+      `${words[0]?.[0] ?? 'N'}${words[1]?.[0] ?? words[0]?.[1] ?? 'L'}`.toUpperCase();
+    const val = Math.max(1000, leadAmount);
+    const id = `d${Date.now()}`;
+    const created: Deal = {
+      id,
+      company,
+      initials,
+      title: leadTitle.trim() || 'ERP Inquiry',
+      amount: val,
+      amountFormatted: `BDT ${val.toLocaleString('en-IN')}`,
+      age: 'Just now',
+      owner: leadOwner,
+      stage: 'New Lead',
+      contact: leadContact.trim() || 'Primary Contact',
+      email: 'contact@lead.com.bd',
+      phone: '+880 1711 556 677',
+      probability: '25%',
+      expectedClose: 'Dec 30, 2026',
+      activities: [
+        { title: 'Lead created', detail: 'Added from CRM Dashboard.', time: 'Just now' },
+      ],
+    };
+    setDeals((prev) => [created, ...prev]);
+    setSelectedDealId(id);
+    setAddLeadOpen(false);
+    setToast(`Added lead: ${company}`);
     setTimeout(() => setToast(null), 2400);
   };
 
@@ -380,10 +420,7 @@ export default function CrmPipelinePage() {
           <button
             type="button"
             className="erp-btn erp-btn-primary"
-            onClick={() => {
-              setToast('New lead form ready');
-              setTimeout(() => setToast(null), 2200);
-            }}
+            onClick={() => setAddLeadOpen(true)}
           >
             + Add Lead
           </button>
@@ -687,6 +724,95 @@ export default function CrmPipelinePage() {
           </div>
         </aside>
       </div>
+
+      {addLeadOpen ? (
+        <div className="erp-modal-backdrop">
+          <section className="erp-modal" aria-label="Add CRM Lead">
+            <div className="erp-card-head" style={{ marginBottom: 0 }}>
+              <h2 className="erp-card-title">Add New Lead</h2>
+              <button
+                type="button"
+                className="erp-btn erp-btn-sm"
+                onClick={() => setAddLeadOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            <form onSubmit={handleAddLead} className="erp-form-grid">
+              <label className="erp-form-field erp-form-field-full">
+                <span>Company Name</span>
+                <input
+                  type="text"
+                  className="erp-input"
+                  value={leadCompany}
+                  onChange={(e) => setLeadCompany(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="erp-form-field erp-form-field-full">
+                <span>Opportunity Title</span>
+                <input
+                  type="text"
+                  className="erp-input"
+                  value={leadTitle}
+                  onChange={(e) => setLeadTitle(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="erp-form-field">
+                <span>Deal Value (BDT)</span>
+                <input
+                  type="number"
+                  min={1000}
+                  className="erp-input"
+                  value={leadAmount}
+                  onChange={(e) => setLeadAmount(Number(e.target.value) || 1000)}
+                  required
+                />
+              </label>
+              <label className="erp-form-field">
+                <span>Owner</span>
+                <select
+                  className="erp-select"
+                  value={leadOwner}
+                  onChange={(e) => setLeadOwner(e.target.value)}
+                >
+                  <option>Tanvir H.</option>
+                  <option>Shamima A.</option>
+                  <option>Nusrat I.</option>
+                  <option>Rafiq K.</option>
+                </select>
+              </label>
+              <label className="erp-form-field erp-form-field-full">
+                <span>Contact Person</span>
+                <input
+                  type="text"
+                  className="erp-input"
+                  value={leadContact}
+                  onChange={(e) => setLeadContact(e.target.value)}
+                  required
+                />
+              </label>
+              <div
+                className="erp-form-field-full"
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  justifyContent: 'flex-end',
+                  marginTop: '6px',
+                }}
+              >
+                <button type="button" className="erp-btn" onClick={() => setAddLeadOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="erp-btn erp-btn-primary">
+                  Add to Pipeline
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
 
       {toast ? (
         <div className="erp-toast" role="status" aria-live="polite">

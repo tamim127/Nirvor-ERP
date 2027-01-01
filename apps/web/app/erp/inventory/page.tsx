@@ -211,6 +211,7 @@ function stockBadgeClass(status: StockStatus): string {
 }
 
 export default function InventoryPage() {
+  const [products, setProducts] = useState<InventoryProduct[]>(INVENTORY_PRODUCTS);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -221,24 +222,51 @@ export default function InventoryPage() {
   const [subTab, setSubTab] = useState<
     'Products' | 'Stock Overview' | 'Stock Movements' | 'Reorder Alerts' | 'Warehouses'
   >('Products');
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [adjustDelta, setAdjustDelta] = useState(10);
+  const [adjustMode, setAdjustMode] = useState<'add' | 'remove'>('add');
   const [toast, setToast] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return INVENTORY_PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       const matchesQuery =
         !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
       const matchesCat = categoryFilter === 'All' || p.category === categoryFilter;
       const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
       return matchesQuery && matchesCat && matchesStatus;
     });
-  }, [search, categoryFilter, statusFilter]);
+  }, [products, search, categoryFilter, statusFilter]);
 
-  const selectedProduct =
-    INVENTORY_PRODUCTS.find((p) => p.id === selectedId) ?? filtered[0] ?? INVENTORY_PRODUCTS[0];
+  const selectedProduct = products.find((p) => p.id === selectedId) ?? filtered[0] ?? products[0];
   if (!selectedProduct) {
     return null;
   }
+
+  const handleAdjustStock = (event: React.FormEvent) => {
+    event.preventDefault();
+    const delta = Math.max(1, adjustDelta) * (adjustMode === 'add' ? 1 : -1);
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== selectedProduct.id) return p;
+        const nextStock = Math.max(0, p.stock + delta);
+        const nextStatus: StockStatus =
+          nextStock === 0 ? 'Out of Stock' : nextStock <= p.reorderLevel ? 'Low Stock' : 'In Stock';
+        const nextBreakdown = p.warehouseBreakdown.map((wh, idx) =>
+          idx === 0 ? { ...wh, qty: Math.max(0, wh.qty + delta) } : wh,
+        );
+        return {
+          ...p,
+          stock: nextStock,
+          status: nextStatus,
+          warehouseBreakdown: nextBreakdown,
+        };
+      }),
+    );
+    setAdjustOpen(false);
+    setToast(`Updated stock for ${selectedProduct.sku} (${delta > 0 ? `+${delta}` : delta})`);
+    setTimeout(() => setToast(null), 2400);
+  };
 
   return (
     <ErpShell
@@ -572,10 +600,7 @@ export default function InventoryPage() {
               <button
                 type="button"
                 className="erp-btn erp-btn-sm"
-                onClick={() => {
-                  setToast(`Adjusted stock for ${selectedProduct.sku}`);
-                  setTimeout(() => setToast(null), 2200);
-                }}
+                onClick={() => setAdjustOpen(true)}
               >
                 Adjust Stock
               </button>
@@ -594,6 +619,68 @@ export default function InventoryPage() {
           </div>
         </aside>
       </div>
+
+      {adjustOpen ? (
+        <div className="erp-modal-backdrop">
+          <section className="erp-modal" aria-label="Adjust product stock">
+            <div className="erp-card-head" style={{ marginBottom: 0 }}>
+              <div>
+                <h2 className="erp-card-title">Adjust Stock</h2>
+                <div className="erp-list-sub">
+                  {selectedProduct.name} ({selectedProduct.sku})
+                </div>
+              </div>
+              <button
+                type="button"
+                className="erp-btn erp-btn-sm"
+                onClick={() => setAdjustOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            <form onSubmit={handleAdjustStock} className="erp-form-grid">
+              <label className="erp-form-field">
+                <span>Action</span>
+                <select
+                  className="erp-select"
+                  value={adjustMode}
+                  onChange={(e) => setAdjustMode(e.target.value === 'remove' ? 'remove' : 'add')}
+                >
+                  <option value="add">Add Stock (+)</option>
+                  <option value="remove">Remove Stock (-)</option>
+                </select>
+              </label>
+              <label className="erp-form-field">
+                <span>Quantity ({selectedProduct.unit})</span>
+                <input
+                  type="number"
+                  min={1}
+                  className="erp-input"
+                  value={adjustDelta}
+                  onChange={(e) => setAdjustDelta(Number(e.target.value) || 1)}
+                  required
+                />
+              </label>
+              <div
+                className="erp-form-field-full"
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  justifyContent: 'flex-end',
+                  marginTop: '6px',
+                }}
+              >
+                <button type="button" className="erp-btn" onClick={() => setAdjustOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="erp-btn erp-btn-primary">
+                  Apply Adjustment
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
 
       {toast ? (
         <div className="erp-toast" role="status" aria-live="polite">

@@ -915,7 +915,7 @@ export function SolutionsPage() {
   };
 
   return (
-    <div className="home-root">
+    <div className="home-root solutions-page-root">
       <a className="home-skip-link" href="#main">
         {isBn ? 'মূল অংশে যান' : 'Skip to content'}
       </a>
@@ -948,7 +948,10 @@ export function SolutionsPage() {
               </p>
 
               <div className="solutions-hero-cta animate-in delay-3">
-                <Link href="/contact" className="btn-primary-pill solutions-primary-btn">
+                <Link
+                  href={`/contact?industry=${active.id}`}
+                  className="btn-primary-pill solutions-primary-btn"
+                >
                   <span>{isBn ? 'কনসালটেশন বুক করুন' : 'Book a Consultation'}</span>
                   <ArrowRightIcon className="icon-sm arrow-slide" />
                 </Link>
@@ -1082,15 +1085,11 @@ export function SolutionsPage() {
               </div>
 
               <div className="featured-actions">
-                <button
-                  type="button"
-                  className="btn-primary-pill"
-                  onClick={() => setModalKind('trial')}
-                >
+                <Link href={`/sign-up?industry=${active.id}`} className="btn-primary-pill">
                   <span>{isBn ? active.ctaLabelBn : active.ctaLabelEn}</span>
                   <ArrowRightIcon className="icon-sm arrow-slide" />
-                </button>
-                <Link href="/contact" className="btn-secondary-pill">
+                </Link>
+                <Link href={`/contact?industry=${active.id}`} className="btn-secondary-pill">
                   <span>{isBn ? 'এক্সপার্টের সাথে কথা বলুন' : 'Talk to an Expert'}</span>
                 </Link>
               </div>
