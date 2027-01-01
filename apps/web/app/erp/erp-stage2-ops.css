@@ -1,0 +1,145 @@
+/* Stage 2 Commercial Operations Styles */
+
+@keyframes erpFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.erp-animate-in {
+  animation: erpFadeSlide 0.2s ease-out;
+}
+
+.erp-bin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.erp-bin-card {
+  padding: 10px;
+  border-radius: 10px;
+  background: #f6faf8;
+  border: 1px solid var(--erp-line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* Visual Org Chart */
+.erp-orgchart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 4px;
+}
+
+.erp-org-root-card {
+  min-width: 240px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #064435 0%, #04382c 100%);
+  color: #ffffff;
+  text-align: center;
+  box-shadow: var(--erp-shadow);
+}
+
+.erp-org-branches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+
+.erp-org-dept-card {
+  background: #f8fbfa;
+  border: 1px solid var(--erp-line);
+  border-top: 3px solid var(--erp-emerald);
+  border-radius: 13px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.erp-org-member {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e7efec;
+  font-size: 12px;
+}
+
+/* Coupons & Storefront */
+.erp-coupon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.erp-coupon-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed #82cbb0;
+  background: #f5fbf8;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.erp-coupon-code {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--erp-emerald);
+  color: #ffffff;
+  font-family: var(--erp-font-heading);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.erp-toggle-btn {
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  border: 0;
+  padding: 3px;
+  background: #cfdcd7;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.erp-toggle-btn-on {
+  background: var(--erp-emerald);
+  justify-content: flex-end;
+}
+
+.erp-toggle-knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+@media (max-width: 1024px) {
+  .erp-org-branches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .erp-org-branches,
+  .erp-bin-grid {
+    grid-template-columns: 1fr;
+  }
+}

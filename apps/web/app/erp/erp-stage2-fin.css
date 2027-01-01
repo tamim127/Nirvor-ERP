@@ -1,0 +1,167 @@
+/* Stage 2 Commercial MVP — Payroll, Finance Sub-modules & Security Styles */
+.erp-s2-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.erp-s2-grid-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.erp-s2-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.erp-s2-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.erp-s2-three-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Smooth Drawer & Modal Entrance */
+.erp-s2-drawer-enter {
+  animation: s2SlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes s2SlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Payslip Preview Card */
+.erp-payslip-sheet {
+  border: 1px solid #d5e5de;
+  border-radius: 14px;
+  background: #fbfdfc;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.erp-payslip-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #cbd5e1;
+}
+
+.erp-payslip-net {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--erp-emerald-soft);
+  color: var(--erp-emerald-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Aging Buckets & VAT Center */
+.erp-aging-bucket {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--erp-line);
+  background: #f8fbfa;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.erp-aging-bucket small {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--erp-muted);
+}
+
+.erp-aging-bucket strong {
+  font-family: var(--erp-font-heading);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--erp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-vat-box {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #b7dfd0;
+  background: linear-gradient(180deg, #f3fbf8 0%, #e7f6f0 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Financial Statement Summary Rows */
+.erp-stmt-total-row {
+  background: #f2fbf7;
+  font-weight: 800;
+}
+
+/* Security Session Card */
+.erp-session-card {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--erp-line);
+  background: #f8fbfa;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.erp-session-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.erp-code-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #edf2f0;
+  color: #112420;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  .erp-s2-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .erp-s2-three-col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .erp-s2-grid-main {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}
