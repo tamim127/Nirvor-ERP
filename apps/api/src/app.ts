@@ -12,6 +12,7 @@ import {
   Injectable,
   Module,
   Post,
+  Query,
   Req,
   Res,
   ServiceUnavailableException,
@@ -34,6 +35,7 @@ import {
   inventoryAdjustRequestSchema,
   journalEntryCreateRequestSchema,
   loginRequestSchema,
+  paginationQuerySchema,
   payrollRunCreateRequestSchema,
   posSaleCreateRequestSchema,
   projectTaskTransitionRequestSchema,
@@ -51,6 +53,8 @@ import {
   type HealthResponse,
   type InventoryAdjustRequest,
   type JournalEntryCreateRequest,
+  type PaginatedResult,
+  type PaginationQuery,
   type PayrollRunCreateRequest,
   type PermissionCode,
   type PosSaleCreateRequest,
@@ -90,6 +94,14 @@ export const projectTaskTransitionToken = Symbol('project.task.transition.port')
 export const posSaleCreateToken = Symbol('pos.sale.create.port');
 export const ecommerceOrderCreateToken = Symbol('ecommerce.order.create.port');
 export const workOrderCreateToken = Symbol('manufacturing.wo.create.port');
+export const salesOrdersListToken = Symbol('sales.order.read.port');
+export const inventoryProductsListToken = Symbol('inventory.stock.read.port');
+export const crmLeadsListToken = Symbol('crm.lead.read.port');
+export const purchaseOrdersListToken = Symbol('procurement.po.read.port');
+export const journalEntriesListToken = Symbol('finance.journal.read.port');
+export const employeesListToken = Symbol('hr.employee.read.port');
+export const payrollRunsListToken = Symbol('payroll.run.read.port');
+export const projectTasksListToken = Symbol('project.task.read.port');
 
 export const PRODUCTION_SESSION_COOKIE = '__Host-nirvor_session';
 export const DEV_SESSION_COOKIE = 'nirvor_session';
@@ -111,6 +123,14 @@ export interface ErpPorts {
   readonly posSaleCreate?: PosSaleCreatePort;
   readonly ecommerceOrderCreate?: EcommerceOrderCreatePort;
   readonly workOrderCreate?: WorkOrderCreatePort;
+  readonly salesOrdersList?: PaginatedListPort;
+  readonly inventoryProductsList?: PaginatedListPort;
+  readonly crmLeadsList?: PaginatedListPort;
+  readonly purchaseOrdersList?: PaginatedListPort;
+  readonly journalEntriesList?: PaginatedListPort;
+  readonly employeesList?: PaginatedListPort;
+  readonly payrollRunsList?: PaginatedListPort;
+  readonly projectTasksList?: PaginatedListPort;
 }
 
 export interface CreateAppOptions {
@@ -267,6 +287,17 @@ export interface WorkOrderCreateInput {
 
 export interface WorkOrderCreatePort {
   create(input: WorkOrderCreateInput): Promise<unknown>;
+}
+
+export interface PaginatedListInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly query: PaginationQuery;
+}
+
+export interface PaginatedListPort<TItem = unknown> {
+  list(input: PaginatedListInput): Promise<PaginatedResult<TItem>>;
 }
 
 type AuthenticatedSession = {
@@ -605,7 +636,24 @@ class CrmLeadController {
   constructor(
     @Inject(crmLeadTransitionToken)
     private readonly crmLeadTransition: CrmLeadTransitionPort | undefined,
+    @Inject(crmLeadsListToken)
+    private readonly crmLeadsList: PaginatedListPort | undefined,
   ) {}
+
+  @Get()
+  @RequirePermission('crm.lead.read')
+  async list(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.crmLeadsList) throw new ServiceUnavailableException();
+    const parsed = paginationQuerySchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    return this.crmLeadsList.list({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      query: parsed.data,
+    });
+  }
 
   @Post('transition')
   @HttpCode(200)
@@ -629,7 +677,24 @@ class SalesOrderController {
   constructor(
     @Inject(salesOrderCreateToken)
     private readonly salesOrderCreate: SalesOrderCreatePort | undefined,
+    @Inject(salesOrdersListToken)
+    private readonly salesOrdersList: PaginatedListPort | undefined,
   ) {}
+
+  @Get()
+  @RequirePermission('sales.order.read')
+  async list(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.salesOrdersList) throw new ServiceUnavailableException();
+    const parsed = paginationQuerySchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    return this.salesOrdersList.list({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      query: parsed.data,
+    });
+  }
 
   @Post()
   @HttpCode(200)
@@ -653,7 +718,24 @@ class InventoryController {
   constructor(
     @Inject(inventoryAdjustToken)
     private readonly inventoryAdjust: InventoryAdjustPort | undefined,
+    @Inject(inventoryProductsListToken)
+    private readonly inventoryProductsList: PaginatedListPort | undefined,
   ) {}
+
+  @Get('products')
+  @RequirePermission('inventory.stock.read')
+  async listProducts(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.inventoryProductsList) throw new ServiceUnavailableException();
+    const parsed = paginationQuerySchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    return this.inventoryProductsList.list({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      query: parsed.data,
+    });
+  }
 
   @Post('adjust')
   @HttpCode(200)
@@ -677,7 +759,24 @@ class ProcurementPurchaseOrderController {
   constructor(
     @Inject(purchaseOrderCreateToken)
     private readonly purchaseOrderCreate: PurchaseOrderCreatePort | undefined,
+    @Inject(purchaseOrdersListToken)
+    private readonly purchaseOrdersList: PaginatedListPort | undefined,
   ) {}
+
+  @Get()
+  @RequirePermission('procurement.po.read')
+  async list(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.purchaseOrdersList) throw new ServiceUnavailableException();
+    const parsed = paginationQuerySchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    return this.purchaseOrdersList.list({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      query: parsed.data,
+    });
+  }
 
   @Post()
   @HttpCode(200)
@@ -701,7 +800,24 @@ class FinanceJournalEntryController {
   constructor(
     @Inject(journalEntryCreateToken)
     private readonly journalEntryCreate: JournalEntryCreatePort | undefined,
+    @Inject(journalEntriesListToken)
+    private readonly journalEntriesList: PaginatedListPort | undefined,
   ) {}
+
+  @Get()
+  @RequirePermission('finance.journal.read')
+  async list(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.journalEntriesList) throw new ServiceUnavailableException();
+    const parsed = paginationQuerySchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    return this.journalEntriesList.list({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      query: parsed.data,
+    });
+  }
 
   @Post()
   @HttpCode(200)
@@ -725,7 +841,24 @@ class HrEmployeeController {
   constructor(
     @Inject(employeeCreateToken)
     private readonly employeeCreate: EmployeeCreatePort | undefined,
+    @Inject(employeesListToken)
+    private readonly employeesList: PaginatedListPort | undefined,
   ) {}
+
+  @Get()
+  @RequirePermission('hr.employee.read')
+  async list(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.employeesList) throw new ServiceUnavailableException();
+    const parsed = paginationQuerySchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    return this.employeesList.list({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      query: parsed.data,
+    });
+  }
 
   @Post()
   @HttpCode(200)
@@ -749,7 +882,24 @@ class PayrollRunController {
   constructor(
     @Inject(payrollRunCreateToken)
     private readonly payrollRunCreate: PayrollRunCreatePort | undefined,
+    @Inject(payrollRunsListToken)
+    private readonly payrollRunsList: PaginatedListPort | undefined,
   ) {}
+
+  @Get()
+  @RequirePermission('payroll.run.read')
+  async list(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.payrollRunsList) throw new ServiceUnavailableException();
+    const parsed = paginationQuerySchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    return this.payrollRunsList.list({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      query: parsed.data,
+    });
+  }
 
   @Post()
   @HttpCode(200)
@@ -773,7 +923,24 @@ class ProjectTaskController {
   constructor(
     @Inject(projectTaskTransitionToken)
     private readonly projectTaskTransition: ProjectTaskTransitionPort | undefined,
+    @Inject(projectTasksListToken)
+    private readonly projectTasksList: PaginatedListPort | undefined,
   ) {}
+
+  @Get()
+  @RequirePermission('project.task.read')
+  async list(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.projectTasksList) throw new ServiceUnavailableException();
+    const parsed = paginationQuerySchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException();
+    return this.projectTasksList.list({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      query: parsed.data,
+    });
+  }
 
   @Post('transition')
   @HttpCode(200)
@@ -917,6 +1084,14 @@ export async function createApp(
       { provide: posSaleCreateToken, useValue: erpPorts.posSaleCreate },
       { provide: ecommerceOrderCreateToken, useValue: erpPorts.ecommerceOrderCreate },
       { provide: workOrderCreateToken, useValue: erpPorts.workOrderCreate },
+      { provide: salesOrdersListToken, useValue: erpPorts.salesOrdersList },
+      { provide: inventoryProductsListToken, useValue: erpPorts.inventoryProductsList },
+      { provide: crmLeadsListToken, useValue: erpPorts.crmLeadsList },
+      { provide: purchaseOrdersListToken, useValue: erpPorts.purchaseOrdersList },
+      { provide: journalEntriesListToken, useValue: erpPorts.journalEntriesList },
+      { provide: employeesListToken, useValue: erpPorts.employeesList },
+      { provide: payrollRunsListToken, useValue: erpPorts.payrollRunsList },
+      { provide: projectTasksListToken, useValue: erpPorts.projectTasksList },
     ],
   })
   class FoundationModule {}

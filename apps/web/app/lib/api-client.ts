@@ -221,6 +221,96 @@ export interface ScopedRequestOptions extends RequestOptions {
   branchId?: string;
 }
 
+export interface PaginationParams extends ScopedRequestOptions {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface SalesOrderRecord {
+  orderId: string;
+  customerId: string;
+  status: string;
+  currency: string;
+  totalMinor?: number;
+  createdAt?: string;
+}
+
+export interface InventoryProductRecord {
+  productId: string;
+  sku: string;
+  name: string;
+  warehouseId?: string;
+  quantity?: number;
+  unitPriceMinor?: number;
+  currency?: string;
+  status?: string;
+}
+
+export interface CrmLeadRecord {
+  leadId: string;
+  state: LeadState;
+  revision: number;
+  contactRef?: string;
+  reasonCode?: string;
+  createdAt?: string;
+}
+
+export interface PurchaseOrderRecord {
+  purchaseOrderId: string;
+  supplierName: string;
+  warehouseName: string;
+  amountMinor: number;
+  currency: string;
+  itemsSummary: string;
+  status: string;
+  createdAt?: string;
+}
+
+export interface JournalEntryRecord {
+  voucherNo: string;
+  particulars: string;
+  accountName: string;
+  entryType: 'debit' | 'credit';
+  amountMinor: number;
+  currency: string;
+  status: string;
+  createdAt?: string;
+}
+
+export interface EmployeeRecord {
+  employeeId: string;
+  fullName: string;
+  email: string;
+  department: string;
+  designation: string;
+  status: string;
+  createdAt?: string;
+}
+
+export interface PayrollRunRecord {
+  payrollRunId: string;
+  period: string;
+  payDate: string;
+  employeeCount: number;
+  status: string;
+  createdAt?: string;
+}
+
+export interface ProjectTaskRecord {
+  taskId: string;
+  projectName: string;
+  status: ProjectTaskState;
+  createdAt?: string;
+}
+
 interface ApiErrorPayload {
   error?: {
     code?: unknown;
@@ -303,6 +393,31 @@ function buildScopeHeaders(options?: ScopedRequestOptions): Record<string, strin
   if (options?.tenantId) headers['x-tenant-id'] = options.tenantId;
   if (options?.branchId) headers['x-branch-id'] = options.branchId;
   return headers;
+}
+
+function buildListQuery(params?: PaginationParams): string {
+  if (!params) return '';
+  const search = new URLSearchParams();
+  if (typeof params.page === 'number' && Number.isFinite(params.page)) {
+    search.set('page', String(params.page));
+  }
+  if (typeof params.pageSize === 'number' && Number.isFinite(params.pageSize)) {
+    search.set('pageSize', String(params.pageSize));
+  }
+  if (typeof params.search === 'string' && params.search.trim().length > 0) {
+    search.set('search', params.search.trim());
+  }
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+}
+
+function listPaginated<T>(path: string, options?: PaginationParams): Promise<PaginatedResponse<T>> {
+  return requestJson<PaginatedResponse<T>>(`${path}${buildListQuery(options)}`, {
+    method: 'GET',
+    headers: buildScopeHeaders(options),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
 }
 
 function isAbortError(error: unknown): boolean {
@@ -705,4 +820,52 @@ export function createWorkOrder(
     signal: options?.signal,
     timeoutMs: options?.timeoutMs,
   });
+}
+
+export function apiListSalesOrders(
+  options?: PaginationParams,
+): Promise<PaginatedResponse<SalesOrderRecord>> {
+  return listPaginated<SalesOrderRecord>('/v1/sales/orders', options);
+}
+
+export function apiListInventoryProducts(
+  options?: PaginationParams,
+): Promise<PaginatedResponse<InventoryProductRecord>> {
+  return listPaginated<InventoryProductRecord>('/v1/inventory/products', options);
+}
+
+export function apiListCrmLeads(
+  options?: PaginationParams,
+): Promise<PaginatedResponse<CrmLeadRecord>> {
+  return listPaginated<CrmLeadRecord>('/v1/crm/leads', options);
+}
+
+export function apiListPurchaseOrders(
+  options?: PaginationParams,
+): Promise<PaginatedResponse<PurchaseOrderRecord>> {
+  return listPaginated<PurchaseOrderRecord>('/v1/procurement/purchase-orders', options);
+}
+
+export function apiListJournalEntries(
+  options?: PaginationParams,
+): Promise<PaginatedResponse<JournalEntryRecord>> {
+  return listPaginated<JournalEntryRecord>('/v1/finance/journal-entries', options);
+}
+
+export function apiListEmployees(
+  options?: PaginationParams,
+): Promise<PaginatedResponse<EmployeeRecord>> {
+  return listPaginated<EmployeeRecord>('/v1/hr/employees', options);
+}
+
+export function apiListPayrollRuns(
+  options?: PaginationParams,
+): Promise<PaginatedResponse<PayrollRunRecord>> {
+  return listPaginated<PayrollRunRecord>('/v1/payroll/runs', options);
+}
+
+export function apiListProjectTasks(
+  options?: PaginationParams,
+): Promise<PaginatedResponse<ProjectTaskRecord>> {
+  return listPaginated<ProjectTaskRecord>('/v1/projects/tasks', options);
 }

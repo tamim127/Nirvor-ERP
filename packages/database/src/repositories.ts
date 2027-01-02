@@ -1278,3 +1278,568 @@ export async function createWorkOrderRecord(
     };
   });
 }
+
+export interface ListQueryOptions {
+  readonly limit?: number;
+  readonly offset?: number;
+}
+
+export interface ListResult<T> {
+  readonly items: readonly T[];
+  readonly limit: number;
+  readonly offset: number;
+}
+
+export interface SalesOrderListItem {
+  readonly id: string;
+  readonly branchId: string | null;
+  readonly customerRef: string;
+  readonly commandId: string;
+  readonly currency: string;
+  readonly subtotalMinor: number;
+  readonly discountMinor: number;
+  readonly taxMinor: number;
+  readonly totalMinor: number;
+  readonly status: string;
+  readonly revision: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface InventoryProductListItem {
+  readonly id: string;
+  readonly sku: string;
+  readonly name: string;
+  readonly unitCode: string;
+  readonly reorderLevel: number;
+  readonly unitPriceMinor: number;
+  readonly currency: string;
+  readonly isActive: boolean;
+  readonly createdAt: string;
+}
+
+export interface CrmLeadListItem {
+  readonly id: string;
+  readonly branchId: string | null;
+  readonly state: string;
+  readonly revision: number;
+  readonly contactRef: string;
+  readonly reasonCode: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface PurchaseOrderListItem {
+  readonly id: string;
+  readonly branchId: string | null;
+  readonly supplierRef: string;
+  readonly commandId: string;
+  readonly currency: string;
+  readonly subtotalMinor: number;
+  readonly discountMinor: number;
+  readonly taxMinor: number;
+  readonly totalMinor: number;
+  readonly status: string;
+  readonly revision: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface JournalEntryListItem {
+  readonly id: string;
+  readonly branchId: string | null;
+  readonly commandId: string;
+  readonly referenceCode: string;
+  readonly postingDate: string;
+  readonly currency: string;
+  readonly memo: string | null;
+  readonly status: string;
+  readonly postedAt: string | null;
+  readonly createdByUserId: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface EmployeeListItem {
+  readonly id: string;
+  readonly branchId: string | null;
+  readonly employeeCode: string;
+  readonly contactRef: string;
+  readonly status: string;
+  readonly hiredOn: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface PayrollRunListItem {
+  readonly id: string;
+  readonly branchId: string | null;
+  readonly commandId: string;
+  readonly currency: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly grossMinor: number;
+  readonly deductionsMinor: number;
+  readonly netMinor: number;
+  readonly status: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface ProjectTaskListItem {
+  readonly id: string;
+  readonly projectId: string;
+  readonly assigneeEmployeeId: string | null;
+  readonly title: string;
+  readonly status: string;
+  readonly dueDate: string | null;
+  readonly revision: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+interface SalesOrderListRow {
+  readonly id: string;
+  readonly branch_id: string | null;
+  readonly customer_ref: string;
+  readonly command_id: string;
+  readonly currency_code: string;
+  readonly subtotal_minor: string | number;
+  readonly discount_minor: string | number;
+  readonly tax_minor: string | number;
+  readonly total_minor: string | number;
+  readonly status: string;
+  readonly revision: string | number;
+  readonly created_at: string | Date;
+  readonly updated_at: string | Date;
+}
+
+interface InventoryProductListRow {
+  readonly id: string;
+  readonly sku: string;
+  readonly name: string;
+  readonly unit_code: string;
+  readonly reorder_level: string | number;
+  readonly unit_price_minor: string | number;
+  readonly currency: string;
+  readonly is_active: boolean;
+  readonly created_at: string | Date;
+}
+
+interface CrmLeadListRow {
+  readonly id: string;
+  readonly branch_id: string | null;
+  readonly state: string;
+  readonly revision: string | number;
+  readonly contact_ref: string;
+  readonly reason_code: string | null;
+  readonly created_at: string | Date;
+  readonly updated_at: string | Date;
+}
+
+interface PurchaseOrderListRow {
+  readonly id: string;
+  readonly branch_id: string | null;
+  readonly supplier_ref: string;
+  readonly command_id: string;
+  readonly currency_code: string;
+  readonly subtotal_minor: string | number;
+  readonly discount_minor: string | number;
+  readonly tax_minor: string | number;
+  readonly total_minor: string | number;
+  readonly status: string;
+  readonly revision: string | number;
+  readonly created_at: string | Date;
+  readonly updated_at: string | Date;
+}
+
+interface JournalEntryListRow {
+  readonly id: string;
+  readonly branch_id: string | null;
+  readonly command_id: string;
+  readonly reference_code: string;
+  readonly entry_date: string | Date;
+  readonly currency_code: string;
+  readonly memo: string | null;
+  readonly status: string;
+  readonly posted_at: string | Date | null;
+  readonly created_by_user_id: string | null;
+  readonly created_at: string | Date;
+  readonly updated_at: string | Date;
+}
+
+interface EmployeeListRow {
+  readonly id: string;
+  readonly branch_id: string | null;
+  readonly employee_code: string;
+  readonly contact_ref: string;
+  readonly status: string;
+  readonly hired_on: string | Date;
+  readonly created_at: string | Date;
+  readonly updated_at: string | Date;
+}
+
+interface PayrollRunListRow {
+  readonly id: string;
+  readonly branch_id: string | null;
+  readonly command_id: string;
+  readonly currency_code: string;
+  readonly period_start: string | Date;
+  readonly period_end: string | Date;
+  readonly gross_minor: string | number;
+  readonly deductions_minor: string | number;
+  readonly net_minor: string | number;
+  readonly status: string;
+  readonly created_at: string | Date;
+  readonly updated_at: string | Date;
+}
+
+interface ProjectTaskListRow {
+  readonly id: string;
+  readonly project_id: string;
+  readonly assignee_employee_id: string | null;
+  readonly title: string;
+  readonly status: string;
+  readonly due_date: string | Date | null;
+  readonly revision: string | number;
+  readonly created_at: string | Date;
+  readonly updated_at: string | Date;
+}
+
+const DEFAULT_LIST_LIMIT = 25;
+const MIN_LIST_LIMIT = 1;
+const MAX_LIST_LIMIT = 100;
+
+function normalizeListOptions(options?: ListQueryOptions): { limit: number; offset: number } {
+  const rawLimit = options?.limit;
+  const limit =
+    typeof rawLimit === 'number' && Number.isFinite(rawLimit)
+      ? Math.min(MAX_LIST_LIMIT, Math.max(MIN_LIST_LIMIT, Math.trunc(rawLimit)))
+      : DEFAULT_LIST_LIMIT;
+
+  const rawOffset = options?.offset;
+  const offset =
+    typeof rawOffset === 'number' && Number.isFinite(rawOffset)
+      ? Math.max(0, Math.trunc(rawOffset))
+      : 0;
+
+  return { limit, offset };
+}
+
+function formatTimestamp(value: string | Date): string {
+  return typeof value === 'string' ? value : value.toISOString();
+}
+
+/**
+ * Lists tenant-scoped sales orders inside RLS with bounded LIMIT/OFFSET pagination.
+ */
+export async function listSalesOrders(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  options?: ListQueryOptions,
+): Promise<ListResult<SalesOrderListItem>> {
+  const { limit, offset } = normalizeListOptions(options);
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const result = await client.query<SalesOrderListRow>(
+      `SELECT id, branch_id, customer_ref, command_id, currency_code,
+              subtotal_minor, discount_minor, tax_minor, total_minor,
+              status, revision, created_at, updated_at
+         FROM app.sales_orders
+        WHERE tenant_id = $1
+        ORDER BY created_at DESC, id DESC
+        LIMIT $2 OFFSET $3`,
+      [context.tenantId, limit, offset],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        branchId: row.branch_id,
+        customerRef: row.customer_ref,
+        commandId: row.command_id,
+        currency: row.currency_code,
+        subtotalMinor: Number(row.subtotal_minor),
+        discountMinor: Number(row.discount_minor),
+        taxMinor: Number(row.tax_minor),
+        totalMinor: Number(row.total_minor),
+        status: row.status,
+        revision: Number(row.revision),
+        createdAt: formatTimestamp(row.created_at),
+        updatedAt: formatTimestamp(row.updated_at),
+      })),
+      limit,
+      offset,
+    };
+  });
+}
+
+/**
+ * Lists tenant-scoped inventory products inside RLS with bounded LIMIT/OFFSET pagination.
+ */
+export async function listInventoryProducts(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  options?: ListQueryOptions,
+): Promise<ListResult<InventoryProductListItem>> {
+  const { limit, offset } = normalizeListOptions(options);
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const result = await client.query<InventoryProductListRow>(
+      `SELECT id, sku, name, unit_code, reorder_level,
+              unit_price_minor, currency, is_active, created_at
+         FROM app.inventory_products
+        WHERE tenant_id = $1
+        ORDER BY is_active DESC, sku ASC, id ASC
+        LIMIT $2 OFFSET $3`,
+      [context.tenantId, limit, offset],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        sku: row.sku,
+        name: row.name,
+        unitCode: row.unit_code,
+        reorderLevel: Number(row.reorder_level),
+        unitPriceMinor: Number(row.unit_price_minor),
+        currency: row.currency,
+        isActive: row.is_active,
+        createdAt: formatTimestamp(row.created_at),
+      })),
+      limit,
+      offset,
+    };
+  });
+}
+
+/**
+ * Lists tenant-scoped CRM leads inside RLS with bounded LIMIT/OFFSET pagination.
+ * Projects opaque contact_ref only (no raw PII).
+ */
+export async function listCrmLeads(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  options?: ListQueryOptions,
+): Promise<ListResult<CrmLeadListItem>> {
+  const { limit, offset } = normalizeListOptions(options);
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const result = await client.query<CrmLeadListRow>(
+      `SELECT id, branch_id, state, revision, contact_ref,
+              reason_code, created_at, updated_at
+         FROM app.crm_leads
+        WHERE tenant_id = $1
+        ORDER BY updated_at DESC, id DESC
+        LIMIT $2 OFFSET $3`,
+      [context.tenantId, limit, offset],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        branchId: row.branch_id,
+        state: row.state,
+        revision: Number(row.revision),
+        contactRef: row.contact_ref,
+        reasonCode: row.reason_code,
+        createdAt: formatTimestamp(row.created_at),
+        updatedAt: formatTimestamp(row.updated_at),
+      })),
+      limit,
+      offset,
+    };
+  });
+}
+
+/**
+ * Lists tenant-scoped purchase orders inside RLS with bounded LIMIT/OFFSET pagination.
+ */
+export async function listPurchaseOrders(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  options?: ListQueryOptions,
+): Promise<ListResult<PurchaseOrderListItem>> {
+  const { limit, offset } = normalizeListOptions(options);
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const result = await client.query<PurchaseOrderListRow>(
+      `SELECT id, branch_id, supplier_ref, command_id, currency_code,
+              subtotal_minor, discount_minor, tax_minor, total_minor,
+              status, revision, created_at, updated_at
+         FROM app.purchase_orders
+        WHERE tenant_id = $1
+        ORDER BY created_at DESC, id DESC
+        LIMIT $2 OFFSET $3`,
+      [context.tenantId, limit, offset],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        branchId: row.branch_id,
+        supplierRef: row.supplier_ref,
+        commandId: row.command_id,
+        currency: row.currency_code,
+        subtotalMinor: Number(row.subtotal_minor),
+        discountMinor: Number(row.discount_minor),
+        taxMinor: Number(row.tax_minor),
+        totalMinor: Number(row.total_minor),
+        status: row.status,
+        revision: Number(row.revision),
+        createdAt: formatTimestamp(row.created_at),
+        updatedAt: formatTimestamp(row.updated_at),
+      })),
+      limit,
+      offset,
+    };
+  });
+}
+
+/**
+ * Lists tenant-scoped journal entries inside RLS with bounded LIMIT/OFFSET pagination.
+ */
+export async function listJournalEntries(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  options?: ListQueryOptions,
+): Promise<ListResult<JournalEntryListItem>> {
+  const { limit, offset } = normalizeListOptions(options);
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const result = await client.query<JournalEntryListRow>(
+      `SELECT id, branch_id, command_id, reference_code, entry_date,
+              currency_code, memo, status, posted_at, created_by_user_id,
+              created_at, updated_at
+         FROM app.journal_entries
+        WHERE tenant_id = $1
+        ORDER BY entry_date DESC, created_at DESC, id DESC
+        LIMIT $2 OFFSET $3`,
+      [context.tenantId, limit, offset],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        branchId: row.branch_id,
+        commandId: row.command_id,
+        referenceCode: row.reference_code,
+        postingDate: formatDateOnly(row.entry_date),
+        currency: row.currency_code,
+        memo: row.memo,
+        status: row.status,
+        postedAt: row.posted_at ? formatTimestamp(row.posted_at) : null,
+        createdByUserId: row.created_by_user_id,
+        createdAt: formatTimestamp(row.created_at),
+        updatedAt: formatTimestamp(row.updated_at),
+      })),
+      limit,
+      offset,
+    };
+  });
+}
+
+/**
+ * Lists tenant-scoped employees inside RLS with bounded LIMIT/OFFSET pagination.
+ * Projects opaque contact_ref only (no raw PII).
+ */
+export async function listEmployees(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  options?: ListQueryOptions,
+): Promise<ListResult<EmployeeListItem>> {
+  const { limit, offset } = normalizeListOptions(options);
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const result = await client.query<EmployeeListRow>(
+      `SELECT id, branch_id, employee_code, contact_ref,
+              status, hired_on, created_at, updated_at
+         FROM app.employees
+        WHERE tenant_id = $1
+        ORDER BY status ASC, employee_code ASC, id ASC
+        LIMIT $2 OFFSET $3`,
+      [context.tenantId, limit, offset],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        branchId: row.branch_id,
+        employeeCode: row.employee_code,
+        contactRef: row.contact_ref,
+        status: row.status,
+        hiredOn: formatDateOnly(row.hired_on),
+        createdAt: formatTimestamp(row.created_at),
+        updatedAt: formatTimestamp(row.updated_at),
+      })),
+      limit,
+      offset,
+    };
+  });
+}
+
+/**
+ * Lists tenant-scoped payroll runs inside RLS with bounded LIMIT/OFFSET pagination.
+ */
+export async function listPayrollRuns(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  options?: ListQueryOptions,
+): Promise<ListResult<PayrollRunListItem>> {
+  const { limit, offset } = normalizeListOptions(options);
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const result = await client.query<PayrollRunListRow>(
+      `SELECT id, branch_id, command_id, currency_code,
+              period_start, period_end, gross_minor, deductions_minor,
+              net_minor, status, created_at, updated_at
+         FROM app.payroll_runs
+        WHERE tenant_id = $1
+        ORDER BY period_start DESC, period_end DESC, id DESC
+        LIMIT $2 OFFSET $3`,
+      [context.tenantId, limit, offset],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        branchId: row.branch_id,
+        commandId: row.command_id,
+        currency: row.currency_code,
+        periodStart: formatDateOnly(row.period_start),
+        periodEnd: formatDateOnly(row.period_end),
+        grossMinor: Number(row.gross_minor),
+        deductionsMinor: Number(row.deductions_minor),
+        netMinor: Number(row.net_minor),
+        status: row.status,
+        createdAt: formatTimestamp(row.created_at),
+        updatedAt: formatTimestamp(row.updated_at),
+      })),
+      limit,
+      offset,
+    };
+  });
+}
+
+/**
+ * Lists tenant-scoped project tasks inside RLS with bounded LIMIT/OFFSET pagination.
+ */
+export async function listProjectTasks(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  options?: ListQueryOptions,
+): Promise<ListResult<ProjectTaskListItem>> {
+  const { limit, offset } = normalizeListOptions(options);
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const result = await client.query<ProjectTaskListRow>(
+      `SELECT id, project_id, assignee_employee_id, title,
+              status, due_date, revision, created_at, updated_at
+         FROM app.project_tasks
+        WHERE tenant_id = $1
+        ORDER BY updated_at DESC, id DESC
+        LIMIT $2 OFFSET $3`,
+      [context.tenantId, limit, offset],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        projectId: row.project_id,
+        assigneeEmployeeId: row.assignee_employee_id,
+        title: row.title,
+        status: row.status,
+        dueDate: row.due_date ? formatDateOnly(row.due_date) : null,
+        revision: Number(row.revision),
+        createdAt: formatTimestamp(row.created_at),
+        updatedAt: formatTimestamp(row.updated_at),
+      })),
+      limit,
+      offset,
+    };
+  });
+}

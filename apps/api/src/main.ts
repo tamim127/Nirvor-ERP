@@ -12,6 +12,14 @@ import {
   createSalesOrderRecord,
   createSession,
   createWorkOrderRecord,
+  listCrmLeads,
+  listEmployees,
+  listInventoryProducts,
+  listJournalEntries,
+  listPayrollRuns,
+  listProjectTasks,
+  listPurchaseOrders,
+  listSalesOrders,
   resolveAuthorizedContext,
   resolveSession,
   resolveTenantPermissions,
@@ -135,6 +143,126 @@ try {
           { userId, tenantId, branchId, permissions: new Set(['manufacturing.wo.create']) },
           request,
         ),
+    },
+    salesOrdersList: {
+      list: async ({ userId, tenantId, branchId, query }) => {
+        const res = await listSalesOrders(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['sales.order.read']) },
+          { limit: query.pageSize, offset: (query.page - 1) * query.pageSize },
+        );
+        return {
+          items: [...res.items],
+          page: query.page,
+          pageSize: query.pageSize,
+          total: res.offset + res.items.length,
+        };
+      },
+    },
+    inventoryProductsList: {
+      list: async ({ userId, tenantId, branchId, query }) => {
+        const res = await listInventoryProducts(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['inventory.stock.read']) },
+          { limit: query.pageSize, offset: (query.page - 1) * query.pageSize },
+        );
+        return {
+          items: [...res.items],
+          page: query.page,
+          pageSize: query.pageSize,
+          total: res.offset + res.items.length,
+        };
+      },
+    },
+    crmLeadsList: {
+      list: async ({ userId, tenantId, branchId, query }) => {
+        const res = await listCrmLeads(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['crm.lead.read']) },
+          { limit: query.pageSize, offset: (query.page - 1) * query.pageSize },
+        );
+        return {
+          items: [...res.items],
+          page: query.page,
+          pageSize: query.pageSize,
+          total: res.offset + res.items.length,
+        };
+      },
+    },
+    purchaseOrdersList: {
+      list: async ({ userId, tenantId, branchId, query }) => {
+        const res = await listPurchaseOrders(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['procurement.po.read']) },
+          { limit: query.pageSize, offset: (query.page - 1) * query.pageSize },
+        );
+        return {
+          items: [...res.items],
+          page: query.page,
+          pageSize: query.pageSize,
+          total: res.offset + res.items.length,
+        };
+      },
+    },
+    journalEntriesList: {
+      list: async ({ userId, tenantId, branchId, query }) => {
+        const res = await listJournalEntries(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['finance.journal.read']) },
+          { limit: query.pageSize, offset: (query.page - 1) * query.pageSize },
+        );
+        return {
+          items: [...res.items],
+          page: query.page,
+          pageSize: query.pageSize,
+          total: res.offset + res.items.length,
+        };
+      },
+    },
+    employeesList: {
+      list: async ({ userId, tenantId, branchId, query }) => {
+        const res = await listEmployees(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['hr.employee.read']) },
+          { limit: query.pageSize, offset: (query.page - 1) * query.pageSize },
+        );
+        return {
+          items: [...res.items],
+          page: query.page,
+          pageSize: query.pageSize,
+          total: res.offset + res.items.length,
+        };
+      },
+    },
+    payrollRunsList: {
+      list: async ({ userId, tenantId, branchId, query }) => {
+        const res = await listPayrollRuns(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['payroll.run.read']) },
+          { limit: query.pageSize, offset: (query.page - 1) * query.pageSize },
+        );
+        return {
+          items: [...res.items],
+          page: query.page,
+          pageSize: query.pageSize,
+          total: res.offset + res.items.length,
+        };
+      },
+    },
+    projectTasksList: {
+      list: async ({ userId, tenantId, branchId, query }) => {
+        const res = await listProjectTasks(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['project.task.read']) },
+          { limit: query.pageSize, offset: (query.page - 1) * query.pageSize },
+        );
+        return {
+          items: [...res.items],
+          page: query.page,
+          pageSize: query.pageSize,
+          total: res.offset + res.items.length,
+        };
+      },
     },
   };
   const app = await createApp(

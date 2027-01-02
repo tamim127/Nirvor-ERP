@@ -1,9 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ApiError, apiAdjustInventory } from '../../lib/api-client';
 import { getCachedAuthSession } from '../../lib/auth-session';
+import {
+  type AppLocale,
+  formatMoneyLocale,
+  getInitialLocale,
+  readStoredLocale,
+  toBnDigits,
+} from '../../lib/i18n';
 import { ErpShell } from '../erp-shell';
 
 type StockStatus = 'In Stock' | 'Low Stock' | 'Out of Stock';
@@ -212,7 +219,46 @@ function stockBadgeClass(status: StockStatus): string {
   }
 }
 
+const STOCK_STATUS_BN: Record<StockStatus, string> = {
+  'In Stock': 'স্টকে আছে',
+  'Low Stock': 'কম স্টক',
+  'Out of Stock': 'স্টক শেষ',
+};
+
+const CATEGORY_BN: Record<string, string> = {
+  Electronics: 'ইলেকট্রনিক্স',
+  Accessories: 'অ্যাক্সেসরিজ',
+  'Office Equipment': 'অফিস সরঞ্জাম',
+  'Office Supplies': 'অফিস সাপ্লাইজ',
+};
+
+const WAREHOUSE_BN: Record<string, string> = {
+  'Head Office': 'প্রধান কার্যালয়',
+  'Head Office (Dhaka)': 'প্রধান কার্যালয় (ঢাকা)',
+  'Dhaka Branch': 'ঢাকা শাখা',
+  'Uttara Branch': 'উত্তরা শাখা',
+  Chattogram: 'চট্টগ্রাম',
+  'Chattogram Branch': 'চট্টগ্রাম শাখা',
+  'Mirpur Branch': 'মিরপুর শাখা',
+};
+
+const SUBTAB_BN: Record<string, string> = {
+  Products: 'প্রোডাক্টসমূহ',
+  'Stock Overview': 'স্টক ওভারভিউ',
+  'Stock Movements': 'স্টক মুভমেন্ট',
+  'Reorder Alerts': 'রিঅর্ডার অ্যালার্ট',
+  Warehouses: 'ওয়্যারহাউসসমূহ',
+};
+
+const DRAWER_TAB_BN: Record<string, string> = {
+  Overview: 'ওভারভিউ',
+  Stock: 'স্টক',
+  Movement: 'মুভমেন্ট',
+  History: 'ইতিহাস',
+};
+
 export default function InventoryPage() {
+  const [locale, setLocale] = useState<AppLocale>(() => getInitialLocale());
   const [products, setProducts] = useState<InventoryProduct[]>(INVENTORY_PRODUCTS);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -233,6 +279,24 @@ export default function InventoryPage() {
     mode: 'live' | 'preview';
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    setLocale(readStoredLocale());
+    const onLocale = (e: Event) => {
+      const next = (e as CustomEvent<AppLocale>).detail;
+      if (next === 'en' || next === 'bn') setLocale(next);
+    };
+    window.addEventListener('nirvor:localechange', onLocale);
+    return () => window.removeEventListener('nirvor:localechange', onLocale);
+  }, []);
+
+  const isBn = locale === 'bn';
+  const fmtMoney = (v: string) => formatMoneyLocale(v, locale);
+  const fmtNum = (v: string | number) => (isBn ? toBnDigits(v) : String(v));
+  const tStatus = (s: StockStatus) => (isBn ? STOCK_STATUS_BN[s] : s);
+  const tCat = (c: string) => (isBn ? (CATEGORY_BN[c] ?? c) : c);
+  const tWh = (w: string) => (isBn ? (WAREHOUSE_BN[w] ?? w) : w);
+  const tUnit = (u: string) => (isBn ? (u === 'pcs' ? 'পিস' : u === 'ream' ? 'রিম' : u) : u);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -294,23 +358,41 @@ export default function InventoryPage() {
       );
       setSyncStatus({
         mode: 'live',
-        message: `Synced with live API — adjusted ${targetProduct.sku} (${deltaLabel}, entry ${response.ledgerEntryId}).`,
+        message: isBn
+          ? `লাইভ API-এর সাথে সিঙ্ক হয়েছে — ${targetProduct.sku} (${fmtNum(deltaLabel)}, এন্ট্রি ${response.ledgerEntryId}) সমন্বয় করা হয়েছে।`
+          : `Synced with live API — adjusted ${targetProduct.sku} (${deltaLabel}, entry ${response.ledgerEntryId}).`,
       });
-      setToast(`Synced ${targetProduct.sku} (${deltaLabel})`);
+      setToast(
+        isBn
+          ? `সিঙ্ক হয়েছে: ${targetProduct.sku} (${fmtNum(deltaLabel)})`
+          : `Synced ${targetProduct.sku} (${deltaLabel})`,
+      );
     } catch (error) {
       const reason =
         error instanceof ApiError
           ? error.status === 0
-            ? 'API offline'
+            ? isBn
+              ? 'API অফলাইন'
+              : 'API offline'
             : error.status === 401 || error.status === 403
-              ? 'unauthenticated'
+              ? isBn
+                ? 'লগইন করা নেই'
+                : 'unauthenticated'
               : error.message
-          : 'API unavailable';
+          : isBn
+            ? 'API অনুপলব্ধ'
+            : 'API unavailable';
       setSyncStatus({
         mode: 'preview',
-        message: `Local preview mode (${reason}) — ${targetProduct.sku} (${deltaLabel}) is updated locally only and not persisted to the server.`,
+        message: isBn
+          ? `লোকাল প্রিভিউ মোড (${reason}) — ${targetProduct.sku} (${fmtNum(deltaLabel)}) শুধুমাত্র লোকালি আপডেট হয়েছে, সার্ভারে সংরক্ষিত হয়নি।`
+          : `Local preview mode (${reason}) — ${targetProduct.sku} (${deltaLabel}) is updated locally only and not persisted to the server.`,
       });
-      setToast(`Preview only: ${targetProduct.sku} (${deltaLabel})`);
+      setToast(
+        isBn
+          ? `শুধুমাত্র প্রিভিউ: ${targetProduct.sku} (${fmtNum(deltaLabel)})`
+          : `Preview only: ${targetProduct.sku} (${deltaLabel})`,
+      );
     } finally {
       setIsSyncing(false);
       setTimeout(() => setToast(null), 2400);
@@ -319,39 +401,45 @@ export default function InventoryPage() {
 
   return (
     <ErpShell
-      searchPlaceholder="Search by name, SKU, category, stock..."
+      searchPlaceholder={
+        isBn ? 'নাম, SKU, ক্যাটাগরি, স্টক দিয়ে খুঁজুন...' : 'Search by name, SKU, category, stock...'
+      }
       onSearchChange={setSearch}
     >
       <div className="erp-breadcrumb">
-        <Link href="/erp">Inventory</Link>
+        <Link href="/erp">{isBn ? 'ইনভেন্টরি' : 'Inventory'}</Link>
         <span>›</span>
-        <span>Products</span>
+        <span>{isBn ? 'প্রোডাক্টসমূহ' : 'Products'}</span>
       </div>
 
       <div className="erp-page-header">
         <div>
-          <h1 className="erp-page-title">Inventory Management</h1>
+          <h1 className="erp-page-title">
+            {isBn ? 'ইনভেন্টরি ম্যানেজমেন্ট' : 'Inventory Management'}
+          </h1>
           <p className="erp-page-sub">
-            Manage products, stock levels, warehouses and reorder alerts in one place.
+            {isBn
+              ? 'একই স্থান থেকে প্রোডাক্ট, স্টক লেভেল, ওয়্যারহাউস এবং রিঅর্ডার অ্যালার্ট পরিচালনা করুন।'
+              : 'Manage products, stock levels, warehouses and reorder alerts in one place.'}
           </p>
         </div>
 
         <div className="erp-header-actions">
           <button type="button" className="erp-btn">
-            Import
+            {isBn ? 'ইম্পোর্ট' : 'Import'}
           </button>
           <button type="button" className="erp-btn">
-            Export
+            {isBn ? 'এক্সপোর্ট' : 'Export'}
           </button>
           <button
             type="button"
             className="erp-btn erp-btn-primary"
             onClick={() => {
-              setToast('New product modal ready');
+              setToast(isBn ? 'নতুন প্রোডাক্ট ফর্ম প্রস্তুত' : 'New product modal ready');
               setTimeout(() => setToast(null), 2200);
             }}
           >
-            + Add Product
+            {isBn ? '+ প্রোডাক্ট যোগ করুন' : '+ Add Product'}
           </button>
         </div>
       </div>
@@ -379,23 +467,23 @@ export default function InventoryPage() {
             type="button"
             className="erp-btn erp-btn-sm"
             onClick={() => setSyncStatus(null)}
-            aria-label="Dismiss sync status"
+            aria-label={isBn ? 'সিঙ্ক স্ট্যাটাস বন্ধ করুন' : 'Dismiss sync status'}
           >
-            Dismiss
+            {isBn ? 'বন্ধ করুন' : 'Dismiss'}
           </button>
         </div>
       ) : null}
 
       {/* 4 Inventory KPI Cards */}
-      <section className="erp-kpi-grid-4" aria-label="Inventory KPIs">
+      <section className="erp-kpi-grid-4" aria-label={isBn ? 'ইনভেন্টরি KPI সমূহ' : 'Inventory KPIs'}>
         <article className="erp-kpi-card">
           <div className="erp-kpi-icon" aria-hidden="true">
             ◫
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Total Products</div>
-            <div className="erp-kpi-value">1,248</div>
-            <div className="erp-kpi-trend">↑ +8.4%</div>
+            <div className="erp-kpi-label">{isBn ? 'মোট প্রোডাক্ট' : 'Total Products'}</div>
+            <div className="erp-kpi-value">{fmtNum('1,248')}</div>
+            <div className="erp-kpi-trend">{isBn ? '↑ +৮.৪%' : '↑ +8.4%'}</div>
           </div>
         </article>
         <article className="erp-kpi-card">
@@ -403,9 +491,9 @@ export default function InventoryPage() {
             ▤
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Total Stock (Units)</div>
-            <div className="erp-kpi-value">52,680</div>
-            <div className="erp-kpi-trend">↑ +6.2%</div>
+            <div className="erp-kpi-label">{isBn ? 'মোট স্টক (ইউনিট)' : 'Total Stock (Units)'}</div>
+            <div className="erp-kpi-value">{fmtNum('52,680')}</div>
+            <div className="erp-kpi-trend">{isBn ? '↑ +৬.২%' : '↑ +6.2%'}</div>
           </div>
         </article>
         <article className="erp-kpi-card erp-kpi-card-warn">
@@ -413,8 +501,8 @@ export default function InventoryPage() {
             ▲
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Reorder Alerts</div>
-            <div className="erp-kpi-value">28</div>
+            <div className="erp-kpi-label">{isBn ? 'রিঅর্ডার অ্যালার্ট' : 'Reorder Alerts'}</div>
+            <div className="erp-kpi-value">{fmtNum(28)}</div>
           </div>
         </article>
         <article className="erp-kpi-card">
@@ -422,13 +510,17 @@ export default function InventoryPage() {
             ⌂
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Warehouses</div>
-            <div className="erp-kpi-value">4</div>
+            <div className="erp-kpi-label">{isBn ? 'ওয়্যারহাউসসমূহ' : 'Warehouses'}</div>
+            <div className="erp-kpi-value">{fmtNum(4)}</div>
           </div>
         </article>
       </section>
 
-      <div className="erp-subtabs" role="tablist" aria-label="Inventory sections">
+      <div
+        className="erp-subtabs"
+        role="tablist"
+        aria-label={isBn ? 'ইনভেন্টরি বিভাগসমূহ' : 'Inventory sections'}
+      >
         {(
           ['Products', 'Stock Overview', 'Stock Movements', 'Reorder Alerts', 'Warehouses'] as const
         ).map((tab) => (
@@ -440,13 +532,16 @@ export default function InventoryPage() {
             className={`erp-subtab ${subTab === tab ? 'erp-subtab-active' : ''}`}
             onClick={() => setSubTab(tab)}
           >
-            {tab}
+            {isBn ? (SUBTAB_BN[tab] ?? tab) : tab}
           </button>
         ))}
       </div>
 
       <div className="erp-split-grid">
-        <section className="erp-card" aria-label="Inventory product table">
+        <section
+          className="erp-card"
+          aria-label={isBn ? 'ইনভেন্টরি প্রোডাক্ট তালিকা' : 'Inventory product table'}
+        >
           <div className="erp-filter-bar">
             <div className="erp-filter-search">
               <span className="erp-search-icon" aria-hidden="true">
@@ -455,10 +550,12 @@ export default function InventoryPage() {
               <input
                 type="search"
                 className="erp-input"
-                placeholder="Search by name, SKU or barcode..."
+                placeholder={
+                  isBn ? 'নাম, SKU বা বারকোড দিয়ে খুঁজুন...' : 'Search by name, SKU or barcode...'
+                }
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label="Filter inventory products"
+                aria-label={isBn ? 'ইনভেন্টরি প্রোডাক্ট ফিল্টার করুন' : 'Filter inventory products'}
               />
             </div>
 
@@ -466,25 +563,25 @@ export default function InventoryPage() {
               className="erp-select"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              aria-label="Filter by category"
+              aria-label={isBn ? 'ক্যাটাগরি অনুযায়ী ফিল্টার' : 'Filter by category'}
             >
-              <option value="All">All Categories</option>
-              <option value="Electronics">Electronics</option>
-              <option value="Accessories">Accessories</option>
-              <option value="Office Equipment">Office Equipment</option>
-              <option value="Office Supplies">Office Supplies</option>
+              <option value="All">{isBn ? 'সকল ক্যাটাগরি' : 'All Categories'}</option>
+              <option value="Electronics">{isBn ? 'ইলেকট্রনিক্স' : 'Electronics'}</option>
+              <option value="Accessories">{isBn ? 'অ্যাক্সেসরিজ' : 'Accessories'}</option>
+              <option value="Office Equipment">{isBn ? 'অফিস সরঞ্জাম' : 'Office Equipment'}</option>
+              <option value="Office Supplies">{isBn ? 'অফিস সাপ্লাইজ' : 'Office Supplies'}</option>
             </select>
 
             <select
               className="erp-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter by stock status"
+              aria-label={isBn ? 'স্টক স্ট্যাটাস অনুযায়ী ফিল্টার' : 'Filter by stock status'}
             >
-              <option value="All">Stock Status</option>
-              <option value="In Stock">In Stock</option>
-              <option value="Low Stock">Low Stock</option>
-              <option value="Out of Stock">Out of Stock</option>
+              <option value="All">{isBn ? 'স্টক স্ট্যাটাস' : 'Stock Status'}</option>
+              <option value="In Stock">{isBn ? 'স্টকে আছে' : 'In Stock'}</option>
+              <option value="Low Stock">{isBn ? 'কম স্টক' : 'Low Stock'}</option>
+              <option value="Out of Stock">{isBn ? 'স্টক শেষ' : 'Out of Stock'}</option>
             </select>
           </div>
 
@@ -492,13 +589,13 @@ export default function InventoryPage() {
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th>Product</th>
+                  <th>{isBn ? 'প্রোডাক্ট' : 'Product'}</th>
                   <th>SKU</th>
-                  <th>Category</th>
-                  <th>Warehouse</th>
-                  <th>Stock</th>
-                  <th>Reorder</th>
-                  <th>Status</th>
+                  <th>{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                  <th>{isBn ? 'ওয়্যারহাউস' : 'Warehouse'}</th>
+                  <th>{isBn ? 'স্টক' : 'Stock'}</th>
+                  <th>{isBn ? 'রিঅর্ডার' : 'Reorder'}</th>
+                  <th>{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -517,19 +614,28 @@ export default function InventoryPage() {
                       </td>
                       <td>{item.sku}</td>
                       <td>
-                        <span className="erp-badge erp-badge-neutral">{item.category}</span>
+                        <span className="erp-badge erp-badge-neutral">{tCat(item.category)}</span>
                       </td>
-                      <td>{item.warehouse}</td>
+                      <td>{tWh(item.warehouse)}</td>
                       <td>
-                        <strong>{item.stock}</strong>
+                        <strong>{fmtNum(item.stock)}</strong>
                       </td>
-                      <td>{item.reorderLevel}</td>
+                      <td>{fmtNum(item.reorderLevel)}</td>
                       <td>
-                        <span className={stockBadgeClass(item.status)}>{item.status}</span>
+                        <span className={stockBadgeClass(item.status)}>{tStatus(item.status)}</span>
                       </td>
                     </tr>
                   );
                 })}
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: '24px' }}>
+                      {isBn
+                        ? 'আপনার সার্চ বা ফিল্টারের সাথে মিলছে এমন কোনো প্রোডাক্ট পাওয়া যায়নি।'
+                        : 'No products match your search or filter.'}
+                    </td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
@@ -547,35 +653,51 @@ export default function InventoryPage() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                     <strong>{item.name}</strong>
-                    <span className={stockBadgeClass(item.status)}>{item.status}</span>
+                    <span className={stockBadgeClass(item.status)}>{tStatus(item.status)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                     <span className="erp-list-sub">
-                      {item.sku} • {item.warehouse}
+                      {item.sku} • {tWh(item.warehouse)}
                     </span>
                     <strong>
-                      {item.stock} {item.unit}
+                      {fmtNum(item.stock)} {tUnit(item.unit)}
                     </strong>
                   </div>
                 </button>
               );
             })}
+            {filtered.length === 0 ? (
+              <div className="erp-list-sub" style={{ textAlign: 'center', padding: '16px' }}>
+                {isBn
+                  ? 'আপনার সার্চ বা ফিল্টারের সাথে মিলছে এমন কোনো প্রোডাক্ট পাওয়া যায়নি।'
+                  : 'No products match your search or filter.'}
+              </div>
+            ) : null}
           </div>
         </section>
 
         {/* Right Product Detail & Warehouse Stock Drawer */}
-        <aside className="erp-drawer-panel" aria-label="Product detail and warehouse stock">
+        <aside
+          className="erp-drawer-panel"
+          aria-label={
+            isBn ? 'প্রোডাক্ট বিস্তারিত ও ওয়্যারহাউস স্টক' : 'Product detail and warehouse stock'
+          }
+        >
           <div className="erp-card-head" style={{ marginBottom: '4px' }}>
             <div>
               <h2 className="erp-card-title">{selectedProduct.name}</h2>
               <div className="erp-list-sub">SKU: {selectedProduct.sku}</div>
             </div>
             <span className={stockBadgeClass(selectedProduct.status)}>
-              {selectedProduct.status}
+              {tStatus(selectedProduct.status)}
             </span>
           </div>
 
-          <div className="erp-drawer-tabs" role="tablist" aria-label="Product detail tabs">
+          <div
+            className="erp-drawer-tabs"
+            role="tablist"
+            aria-label={isBn ? 'প্রোডাক্ট বিস্তারিত ট্যাব' : 'Product detail tabs'}
+          >
             {(['Overview', 'Stock', 'Movement', 'History'] as const).map((tab) => (
               <button
                 key={tab}
@@ -585,7 +707,7 @@ export default function InventoryPage() {
                 className={`erp-drawer-tab ${drawerTab === tab ? 'erp-drawer-tab-active' : ''}`}
                 onClick={() => setDrawerTab(tab)}
               >
-                {tab}
+                {isBn ? (DRAWER_TAB_BN[tab] ?? tab) : tab}
               </button>
             ))}
           </div>
@@ -593,43 +715,43 @@ export default function InventoryPage() {
           <div className="erp-list-stack">
             <div className="erp-kv-list">
               <div className="erp-kv-row">
-                <span>Category</span>
-                <strong>{selectedProduct.category}</strong>
+                <span>{isBn ? 'ক্যাটাগরি' : 'Category'}</span>
+                <strong>{tCat(selectedProduct.category)}</strong>
               </div>
               <div className="erp-kv-row">
-                <span>Brand</span>
+                <span>{isBn ? 'ব্র্যান্ড' : 'Brand'}</span>
                 <strong>{selectedProduct.brand}</strong>
               </div>
               <div className="erp-kv-row">
-                <span>Unit</span>
-                <strong>{selectedProduct.unit}</strong>
+                <span>{isBn ? 'একক' : 'Unit'}</span>
+                <strong>{tUnit(selectedProduct.unit)}</strong>
               </div>
               <div className="erp-kv-row">
-                <span>Cost Price</span>
-                <strong>{selectedProduct.costPrice}</strong>
+                <span>{isBn ? 'ক্রয় মূল্য' : 'Cost Price'}</span>
+                <strong>{fmtMoney(selectedProduct.costPrice)}</strong>
               </div>
               <div className="erp-kv-row">
-                <span>Sales Price</span>
-                <strong>{selectedProduct.salesPrice}</strong>
+                <span>{isBn ? 'বিক্রয় মূল্য' : 'Sales Price'}</span>
+                <strong>{fmtMoney(selectedProduct.salesPrice)}</strong>
               </div>
               <div className="erp-kv-row">
-                <span>Tax</span>
-                <strong>{selectedProduct.tax}</strong>
+                <span>{isBn ? 'ভ্যাট/ট্যাক্স' : 'Tax'}</span>
+                <strong>{isBn ? 'ভ্যাট (১৫%)' : selectedProduct.tax}</strong>
               </div>
             </div>
 
             <div>
               <div className="erp-list-title" style={{ marginBottom: '6px' }}>
-                Stock by Warehouse
+                {isBn ? 'ওয়্যারহাউস অনুযায়ী স্টক' : 'Stock by Warehouse'}
               </div>
               <div className="erp-list-stack">
                 {selectedProduct.warehouseBreakdown.map((wh) => (
                   <div key={wh.warehouse} className="erp-list-row">
-                    <span>{wh.warehouse}</span>
+                    <span>{tWh(wh.warehouse)}</span>
                     <span
                       className={`erp-badge ${wh.qty > 0 ? 'erp-badge-success' : 'erp-badge-danger'}`}
                     >
-                      {wh.qty} {selectedProduct.unit}
+                      {fmtNum(wh.qty)} {tUnit(selectedProduct.unit)}
                     </span>
                   </div>
                 ))}
@@ -645,14 +767,18 @@ export default function InventoryPage() {
                   marginBottom: '4px',
                 }}
               >
-                <span className="erp-list-title">Stock Trend (Last 30 Days)</span>
-                <span className="erp-badge erp-badge-success">↑ +12.6%</span>
+                <span className="erp-list-title">
+                  {isBn ? 'স্টক প্রবণতা (গত ৩০ দিন)' : 'Stock Trend (Last 30 Days)'}
+                </span>
+                <span className="erp-badge erp-badge-success">
+                  {isBn ? '↑ +১২.৬%' : '↑ +12.6%'}
+                </span>
               </div>
               <svg
                 viewBox="0 0 300 95"
                 className="erp-chart-svg"
                 role="img"
-                aria-label="30 day stock trend"
+                aria-label={isBn ? '৩০ দিনের স্টক প্রবণতা' : '30 day stock trend'}
               >
                 <defs>
                   <linearGradient id="erpStockGrad" x1="0" y1="0" x2="0" y2="1">
@@ -681,18 +807,22 @@ export default function InventoryPage() {
                 className="erp-btn erp-btn-sm"
                 onClick={() => setAdjustOpen(true)}
               >
-                Adjust Stock
+                {isBn ? 'স্টক সমন্বয়' : 'Adjust Stock'}
               </button>
               <button
                 type="button"
                 className="erp-btn erp-btn-sm erp-btn-primary"
                 style={{ flex: 1 }}
                 onClick={() => {
-                  setToast(`Purchase Order drafted for ${selectedProduct.sku}`);
+                  setToast(
+                    isBn
+                      ? `${selectedProduct.sku}-এর জন্য পারচেজ অর্ডার খসড়া হয়েছে`
+                      : `Purchase Order drafted for ${selectedProduct.sku}`,
+                  );
                   setTimeout(() => setToast(null), 2200);
                 }}
               >
-                Create Purchase Order
+                {isBn ? 'পারচেজ অর্ডার তৈরি করুন' : 'Create Purchase Order'}
               </button>
             </div>
           </div>
@@ -701,10 +831,13 @@ export default function InventoryPage() {
 
       {adjustOpen ? (
         <div className="erp-modal-backdrop">
-          <section className="erp-modal" aria-label="Adjust product stock">
+          <section
+            className="erp-modal"
+            aria-label={isBn ? 'প্রোডাক্ট স্টক সমন্বয় করুন' : 'Adjust product stock'}
+          >
             <div className="erp-card-head" style={{ marginBottom: 0 }}>
               <div>
-                <h2 className="erp-card-title">Adjust Stock</h2>
+                <h2 className="erp-card-title">{isBn ? 'স্টক সমন্বয়' : 'Adjust Stock'}</h2>
                 <div className="erp-list-sub">
                   {selectedProduct.name} ({selectedProduct.sku})
                 </div>
@@ -714,23 +847,27 @@ export default function InventoryPage() {
                 className="erp-btn erp-btn-sm"
                 onClick={() => setAdjustOpen(false)}
               >
-                Close
+                {isBn ? 'বন্ধ করুন' : 'Close'}
               </button>
             </div>
             <form onSubmit={handleAdjustStock} className="erp-form-grid">
               <label className="erp-form-field">
-                <span>Action</span>
+                <span>{isBn ? 'অ্যাকশন' : 'Action'}</span>
                 <select
                   className="erp-select"
                   value={adjustMode}
                   onChange={(e) => setAdjustMode(e.target.value === 'remove' ? 'remove' : 'add')}
                 >
-                  <option value="add">Add Stock (+)</option>
-                  <option value="remove">Remove Stock (-)</option>
+                  <option value="add">{isBn ? 'স্টক যোগ করুন (+)' : 'Add Stock (+)'}</option>
+                  <option value="remove">{isBn ? 'স্টক কমান (-)' : 'Remove Stock (-)'}</option>
                 </select>
               </label>
               <label className="erp-form-field">
-                <span>Quantity ({selectedProduct.unit})</span>
+                <span>
+                  {isBn
+                    ? `পরিমাণ (${tUnit(selectedProduct.unit)})`
+                    : `Quantity (${selectedProduct.unit})`}
+                </span>
                 <input
                   type="number"
                   min={1}
@@ -750,10 +887,16 @@ export default function InventoryPage() {
                 }}
               >
                 <button type="button" className="erp-btn" onClick={() => setAdjustOpen(false)}>
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
-                  {isSyncing ? 'Applying...' : 'Apply Adjustment'}
+                  {isSyncing
+                    ? isBn
+                      ? 'প্রয়োগ হচ্ছে...'
+                      : 'Applying...'
+                    : isBn
+                      ? 'সমন্বয় প্রয়োগ করুন'
+                      : 'Apply Adjustment'}
                 </button>
               </div>
             </form>

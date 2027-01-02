@@ -1,9 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ApiError, apiCreateSalesOrder } from '../../lib/api-client';
 import { getCachedAuthSession } from '../../lib/auth-session';
+import {
+  type AppLocale,
+  formatMoneyLocale,
+  getInitialLocale,
+  readStoredLocale,
+  toBnDigits,
+} from '../../lib/i18n';
 import { ErpShell } from '../erp-shell';
 
 type OrderStatus = 'Completed' | 'In Delivery' | 'Pending' | 'Cancelled';
@@ -213,7 +220,39 @@ function statusBadgeClass(status: OrderStatus): string {
   }
 }
 
+const ORDER_STATUS_BN: Record<OrderStatus, string> = {
+  Completed: 'সম্পন্ন',
+  'In Delivery': 'ডেলিভারিতে আছে',
+  Pending: 'অপেক্ষমাণ',
+  Cancelled: 'বাতিল',
+};
+
+const BRANCH_BN: Record<string, string> = {
+  All: 'সকল শাখা',
+  'Head Office (Dhaka)': 'প্রধান কার্যালয় (ঢাকা)',
+  'Dhaka Branch': 'ঢাকা শাখা',
+  'Chattogram Branch': 'চট্টগ্রাম শাখা',
+  'Uttara Branch': 'উত্তরা শাখা',
+  'Mirpur Branch': 'মিরপুর শাখা',
+};
+
+const SUBTAB_BN: Record<string, string> = {
+  'Sales Orders': 'সেলস অর্ডার',
+  Invoices: 'ইনভয়েস',
+  Customers: 'কাস্টমার',
+  Products: 'প্রোডাক্ট',
+  Reports: 'রিপোর্ট',
+};
+
+const DRAWER_TAB_BN: Record<string, string> = {
+  Overview: 'ওভারভিউ',
+  Invoice: 'ইনভয়েস',
+  Activity: 'কার্যক্রম',
+  Notes: 'নোট',
+};
+
 export default function SalesManagementPage() {
+  const [locale, setLocale] = useState<AppLocale>(() => getInitialLocale());
   const [orders, setOrders] = useState<SalesOrder[]>(SALES_ORDERS);
   const [search, setSearch] = useState('');
   const [branchFilter, setBranchFilter] = useState('All');
@@ -239,6 +278,22 @@ export default function SalesManagementPage() {
     mode: 'live' | 'preview';
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    setLocale(readStoredLocale());
+    const onLocale = (e: Event) => {
+      const next = (e as CustomEvent<AppLocale>).detail;
+      if (next === 'en' || next === 'bn') setLocale(next);
+    };
+    window.addEventListener('nirvor:localechange', onLocale);
+    return () => window.removeEventListener('nirvor:localechange', onLocale);
+  }, []);
+
+  const isBn = locale === 'bn';
+  const fmtMoney = (v: string) => formatMoneyLocale(v, locale);
+  const fmtNum = (v: string | number) => (isBn ? toBnDigits(v) : String(v));
+  const tStatus = (s: OrderStatus) => (isBn ? ORDER_STATUS_BN[s] : s);
+  const tBranch = (b: string) => (isBn ? (BRANCH_BN[b] ?? b) : b);
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -324,23 +379,33 @@ export default function SalesManagementPage() {
       setSelectedOrderId(savedId);
       setSyncStatus({
         mode: 'live',
-        message: `Synced with live API — order ${savedId} saved (${created.amount}).`,
+        message: isBn
+          ? `লাইভ API-এর সাথে সিঙ্ক হয়েছে — অর্ডার ${savedId} সংরক্ষিত হয়েছে (${fmtMoney(created.amount)})।`
+          : `Synced with live API — order ${savedId} saved (${created.amount}).`,
       });
-      setToast(`Synced ${savedId} to backend`);
+      setToast(isBn ? `ব্যাকএন্ডে সিঙ্ক হয়েছে: ${savedId}` : `Synced ${savedId} to backend`);
     } catch (error) {
       const reason =
         error instanceof ApiError
           ? error.status === 0
-            ? 'API offline'
+            ? isBn
+              ? 'API অফলাইন'
+              : 'API offline'
             : error.status === 401 || error.status === 403
-              ? 'unauthenticated'
+              ? isBn
+                ? 'লগইন করা নেই'
+                : 'unauthenticated'
               : error.message
-          : 'API unavailable';
+          : isBn
+            ? 'API অনুপলব্ধ'
+            : 'API unavailable';
       setSyncStatus({
         mode: 'preview',
-        message: `Local preview mode (${reason}) — ${previewId} is shown locally and not persisted to the server.`,
+        message: isBn
+          ? `লোকাল প্রিভিউ মোড (${reason}) — ${previewId} শুধুমাত্র লোকালি দেখানো হচ্ছে, সার্ভারে সংরক্ষিত হয়নি।`
+          : `Local preview mode (${reason}) — ${previewId} is shown locally and not persisted to the server.`,
       });
-      setToast(`Preview only: ${previewId}`);
+      setToast(isBn ? `শুধুমাত্র প্রিভিউ: ${previewId}` : `Preview only: ${previewId}`);
     } finally {
       setIsSyncing(false);
       setTimeout(() => setToast(null), 2600);
@@ -349,36 +414,42 @@ export default function SalesManagementPage() {
 
   return (
     <ErpShell
-      searchPlaceholder="Search order, customer, product, invoice..."
+      searchPlaceholder={
+        isBn
+          ? 'অর্ডার, কাস্টমার, প্রোডাক্ট, ইনভয়েস খুঁজুন...'
+          : 'Search order, customer, product, invoice...'
+      }
       onSearchChange={setSearch}
     >
       <div className="erp-breadcrumb">
-        <Link href="/erp">Sales &amp; CRM</Link>
+        <Link href="/erp">{isBn ? 'সেলস ও CRM' : 'Sales & CRM'}</Link>
         <span>›</span>
-        <span>Sales Management</span>
+        <span>{isBn ? 'সেলস ম্যানেজমেন্ট' : 'Sales Management'}</span>
       </div>
 
       <div className="erp-page-header">
         <div>
-          <h1 className="erp-page-title">Sales Management</h1>
+          <h1 className="erp-page-title">{isBn ? 'সেলস ম্যানেজমেন্ট' : 'Sales Management'}</h1>
           <p className="erp-page-sub">
-            Create, track and manage sales orders, invoices and customer transactions.
+            {isBn
+              ? 'সেলস অর্ডার, ইনভয়েস এবং কাস্টমার লেনদেন তৈরি, ট্র্যাক ও পরিচালনা করুন।'
+              : 'Create, track and manage sales orders, invoices and customer transactions.'}
           </p>
         </div>
 
         <div className="erp-header-actions">
           <button type="button" className="erp-btn">
-            Import Orders
+            {isBn ? 'অর্ডার ইম্পোর্ট' : 'Import Orders'}
           </button>
           <button type="button" className="erp-btn">
-            Export
+            {isBn ? 'এক্সপোর্ট' : 'Export'}
           </button>
           <button
             type="button"
             className="erp-btn erp-btn-primary"
             onClick={() => setCreateOpen(true)}
           >
-            + Create Sales Order
+            {isBn ? '+ সেলস অর্ডার তৈরি করুন' : '+ Create Sales Order'}
           </button>
         </div>
       </div>
@@ -406,24 +477,27 @@ export default function SalesManagementPage() {
             type="button"
             className="erp-btn erp-btn-sm"
             onClick={() => setSyncStatus(null)}
-            aria-label="Dismiss sync status"
+            aria-label={isBn ? 'সিঙ্ক স্ট্যাটাস বন্ধ করুন' : 'Dismiss sync status'}
           >
-            Dismiss
+            {isBn ? 'বন্ধ করুন' : 'Dismiss'}
           </button>
         </div>
       ) : null}
 
       {/* 5 Sales KPI Cards */}
-      <section className="erp-kpi-grid-5" aria-label="Sales KPIs">
+      <section className="erp-kpi-grid-5" aria-label={isBn ? 'সেলস KPI সমূহ' : 'Sales KPIs'}>
         <article className="erp-kpi-card">
           <div className="erp-kpi-icon" aria-hidden="true">
             ৳
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Total Sales (This Month)</div>
-            <div className="erp-kpi-value">BDT 24,80,000</div>
+            <div className="erp-kpi-label">
+              {isBn ? 'মোট বিক্রয় (চলতি মাস)' : 'Total Sales (This Month)'}
+            </div>
+            <div className="erp-kpi-value">{fmtMoney('BDT 24,80,000')}</div>
             <div className="erp-kpi-trend">
-              ↑ +18.2% <span>vs. last month</span>
+              {isBn ? '↑ +১৮.২%' : '↑ +18.2%'}{' '}
+              <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
             </div>
           </div>
         </article>
@@ -432,9 +506,9 @@ export default function SalesManagementPage() {
             #
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Orders</div>
-            <div className="erp-kpi-value">142</div>
-            <div className="erp-kpi-trend">↑ +12.7%</div>
+            <div className="erp-kpi-label">{isBn ? 'অর্ডার' : 'Orders'}</div>
+            <div className="erp-kpi-value">{fmtNum(142)}</div>
+            <div className="erp-kpi-trend">{isBn ? '↑ +১২.৭%' : '↑ +12.7%'}</div>
           </div>
         </article>
         <article className="erp-kpi-card">
@@ -442,8 +516,8 @@ export default function SalesManagementPage() {
             ✓
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Completed</div>
-            <div className="erp-kpi-value">118</div>
+            <div className="erp-kpi-label">{isBn ? 'সম্পন্ন' : 'Completed'}</div>
+            <div className="erp-kpi-value">{fmtNum(118)}</div>
           </div>
         </article>
         <article className="erp-kpi-card">
@@ -451,8 +525,8 @@ export default function SalesManagementPage() {
             ◷
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Pending</div>
-            <div className="erp-kpi-value">16</div>
+            <div className="erp-kpi-label">{isBn ? 'অপেক্ষমাণ' : 'Pending'}</div>
+            <div className="erp-kpi-value">{fmtNum(16)}</div>
           </div>
         </article>
         <article className="erp-kpi-card">
@@ -460,14 +534,18 @@ export default function SalesManagementPage() {
             ✕
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Cancelled</div>
-            <div className="erp-kpi-value">8</div>
+            <div className="erp-kpi-label">{isBn ? 'বাতিল' : 'Cancelled'}</div>
+            <div className="erp-kpi-value">{fmtNum(8)}</div>
           </div>
         </article>
       </section>
 
       {/* Sub-tabs */}
-      <div className="erp-subtabs" role="tablist" aria-label="Sales sections">
+      <div
+        className="erp-subtabs"
+        role="tablist"
+        aria-label={isBn ? 'সেলস বিভাগসমূহ' : 'Sales sections'}
+      >
         {(['Sales Orders', 'Invoices', 'Customers', 'Products', 'Reports'] as const).map((tab) => (
           <button
             key={tab}
@@ -477,14 +555,14 @@ export default function SalesManagementPage() {
             className={`erp-subtab ${subTab === tab ? 'erp-subtab-active' : ''}`}
             onClick={() => setSubTab(tab)}
           >
-            {tab}
+            {isBn ? (SUBTAB_BN[tab] ?? tab) : tab}
           </button>
         ))}
       </div>
 
       {/* Main Split: Orders Table + Order Detail Drawer */}
       <div className="erp-split-grid">
-        <section className="erp-card" aria-label="Sales orders list">
+        <section className="erp-card" aria-label={isBn ? 'সেলস অর্ডার তালিকা' : 'Sales orders list'}>
           <div className="erp-filter-bar">
             <div className="erp-filter-search">
               <span className="erp-search-icon" aria-hidden="true">
@@ -493,10 +571,14 @@ export default function SalesManagementPage() {
               <input
                 type="search"
                 className="erp-input"
-                placeholder="Search order no., customer, or product..."
+                placeholder={
+                  isBn
+                    ? 'অর্ডার নং, কাস্টমার বা প্রোডাক্ট খুঁজুন...'
+                    : 'Search order no., customer, or product...'
+                }
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label="Filter sales orders"
+                aria-label={isBn ? 'সেলস অর্ডার ফিল্টার করুন' : 'Filter sales orders'}
               />
             </div>
 
@@ -504,27 +586,31 @@ export default function SalesManagementPage() {
               className="erp-select"
               value={branchFilter}
               onChange={(e) => setBranchFilter(e.target.value)}
-              aria-label="Filter by branch"
+              aria-label={isBn ? 'শাখা অনুযায়ী ফিল্টার' : 'Filter by branch'}
             >
-              <option value="All">All Branches</option>
-              <option value="Head Office (Dhaka)">Head Office (Dhaka)</option>
-              <option value="Dhaka Branch">Dhaka Branch</option>
-              <option value="Chattogram Branch">Chattogram Branch</option>
-              <option value="Uttara Branch">Uttara Branch</option>
-              <option value="Mirpur Branch">Mirpur Branch</option>
+              <option value="All">{isBn ? 'সকল শাখা' : 'All Branches'}</option>
+              <option value="Head Office (Dhaka)">
+                {isBn ? 'প্রধান কার্যালয় (ঢাকা)' : 'Head Office (Dhaka)'}
+              </option>
+              <option value="Dhaka Branch">{isBn ? 'ঢাকা শাখা' : 'Dhaka Branch'}</option>
+              <option value="Chattogram Branch">
+                {isBn ? 'চট্টগ্রাম শাখা' : 'Chattogram Branch'}
+              </option>
+              <option value="Uttara Branch">{isBn ? 'উত্তরা শাখা' : 'Uttara Branch'}</option>
+              <option value="Mirpur Branch">{isBn ? 'মিরপুর শাখা' : 'Mirpur Branch'}</option>
             </select>
 
             <select
               className="erp-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter by status"
+              aria-label={isBn ? 'স্ট্যাটাস অনুযায়ী ফিল্টার' : 'Filter by status'}
             >
-              <option value="All">All Status</option>
-              <option value="Completed">Completed</option>
-              <option value="In Delivery">In Delivery</option>
-              <option value="Pending">Pending</option>
-              <option value="Cancelled">Cancelled</option>
+              <option value="All">{isBn ? 'সকল স্ট্যাটাস' : 'All Status'}</option>
+              <option value="Completed">{isBn ? 'সম্পন্ন' : 'Completed'}</option>
+              <option value="In Delivery">{isBn ? 'ডেলিভারিতে আছে' : 'In Delivery'}</option>
+              <option value="Pending">{isBn ? 'অপেক্ষমাণ' : 'Pending'}</option>
+              <option value="Cancelled">{isBn ? 'বাতিল' : 'Cancelled'}</option>
             </select>
           </div>
 
@@ -532,12 +618,12 @@ export default function SalesManagementPage() {
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th>Order No.</th>
-                  <th>Customer</th>
-                  <th>Order Date</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                  <th>{isBn ? 'অর্ডার নং' : 'Order No.'}</th>
+                  <th>{isBn ? 'কাস্টমার' : 'Customer'}</th>
+                  <th>{isBn ? 'অর্ডারের তারিখ' : 'Order Date'}</th>
+                  <th>{isBn ? 'পরিমাণ' : 'Amount'}</th>
+                  <th>{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
+                  <th>{isBn ? 'অ্যাকশন' : 'Action'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -560,10 +646,12 @@ export default function SalesManagementPage() {
                       </td>
                       <td>{order.orderDate}</td>
                       <td>
-                        <strong>{order.amount}</strong>
+                        <strong>{fmtMoney(order.amount)}</strong>
                       </td>
                       <td>
-                        <span className={statusBadgeClass(order.status)}>{order.status}</span>
+                        <span className={statusBadgeClass(order.status)}>
+                          {tStatus(order.status)}
+                        </span>
                       </td>
                       <td>
                         <button
@@ -571,12 +659,21 @@ export default function SalesManagementPage() {
                           className="erp-btn erp-btn-sm"
                           onClick={() => setSelectedOrderId(order.id)}
                         >
-                          Details
+                          {isBn ? 'বিস্তারিত' : 'Details'}
                         </button>
                       </td>
                     </tr>
                   );
                 })}
+                {filteredOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: '24px' }}>
+                      {isBn
+                        ? 'আপনার সার্চ বা ফিল্টারের সাথে মিলছে এমন কোনো সেলস অর্ডার পাওয়া যায়নি।'
+                        : 'No sales orders match your search or filter.'}
+                    </td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
@@ -594,32 +691,54 @@ export default function SalesManagementPage() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                     <strong>{order.id}</strong>
-                    <span className={statusBadgeClass(order.status)}>{order.status}</span>
+                    <span className={statusBadgeClass(order.status)}>{tStatus(order.status)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                     <span>{order.customer}</span>
-                    <strong>{order.amount}</strong>
+                    <strong>{fmtMoney(order.amount)}</strong>
                   </div>
                   <div className="erp-list-sub">
-                    {order.orderDate} • {order.branch}
+                    {order.orderDate} • {tBranch(order.branch)}
                   </div>
                 </button>
               );
             })}
+            {filteredOrders.length === 0 ? (
+              <div className="erp-list-sub" style={{ textAlign: 'center', padding: '16px' }}>
+                {isBn
+                  ? 'আপনার সার্চ বা ফিল্টারের সাথে মিলছে এমন কোনো সেলস অর্ডার পাওয়া যায়নি।'
+                  : 'No sales orders match your search or filter.'}
+              </div>
+            ) : null}
           </div>
         </section>
 
         {/* Right Order Detail Drawer */}
-        <aside className="erp-drawer-panel" aria-label="Sales order details">
+        <aside
+          className="erp-drawer-panel"
+          aria-label={isBn ? 'সেলস অর্ডার বিস্তারিত' : 'Sales order details'}
+        >
           <div className="erp-card-head" style={{ marginBottom: '4px' }}>
             <div>
-              <h2 className="erp-card-title">Sales Order: {selectedOrder.id}</h2>
-              <div className="erp-list-sub">Created on {selectedOrder.orderDate}</div>
+              <h2 className="erp-card-title">
+                {isBn ? `সেলস অর্ডার: ${selectedOrder.id}` : `Sales Order: ${selectedOrder.id}`}
+              </h2>
+              <div className="erp-list-sub">
+                {isBn
+                  ? `তৈরির তারিখ: ${selectedOrder.orderDate}`
+                  : `Created on ${selectedOrder.orderDate}`}
+              </div>
             </div>
-            <span className={statusBadgeClass(selectedOrder.status)}>{selectedOrder.status}</span>
+            <span className={statusBadgeClass(selectedOrder.status)}>
+              {tStatus(selectedOrder.status)}
+            </span>
           </div>
 
-          <div className="erp-drawer-tabs" role="tablist" aria-label="Order detail tabs">
+          <div
+            className="erp-drawer-tabs"
+            role="tablist"
+            aria-label={isBn ? 'অর্ডার বিস্তারিত ট্যাব' : 'Order detail tabs'}
+          >
             {(['Overview', 'Invoice', 'Activity', 'Notes'] as const).map((tab) => (
               <button
                 key={tab}
@@ -629,7 +748,7 @@ export default function SalesManagementPage() {
                 className={`erp-drawer-tab ${drawerTab === tab ? 'erp-drawer-tab-active' : ''}`}
                 onClick={() => setDrawerTab(tab)}
               >
-                {tab}
+                {isBn ? (DRAWER_TAB_BN[tab] ?? tab) : tab}
               </button>
             ))}
           </div>
@@ -656,27 +775,27 @@ export default function SalesManagementPage() {
 
             <div>
               <div className="erp-list-title" style={{ marginBottom: '6px' }}>
-                Order Summary
+                {isBn ? 'অর্ডারের সারসংক্ষেপ' : 'Order Summary'}
               </div>
               <div className="erp-kv-list">
                 <div className="erp-kv-row">
-                  <span>Branch</span>
-                  <strong>{selectedOrder.branch}</strong>
+                  <span>{isBn ? 'শাখা' : 'Branch'}</span>
+                  <strong>{tBranch(selectedOrder.branch)}</strong>
                 </div>
                 <div className="erp-kv-row">
-                  <span>Salesperson</span>
+                  <span>{isBn ? 'সেলসপারসন' : 'Salesperson'}</span>
                   <strong>{selectedOrder.salesperson}</strong>
                 </div>
                 <div className="erp-kv-row">
-                  <span>Order Date</span>
+                  <span>{isBn ? 'অর্ডারের তারিখ' : 'Order Date'}</span>
                   <strong>{selectedOrder.orderDate}</strong>
                 </div>
                 <div className="erp-kv-row">
-                  <span>Delivery Date</span>
+                  <span>{isBn ? 'ডেলিভারির তারিখ' : 'Delivery Date'}</span>
                   <strong>{selectedOrder.deliveryDate}</strong>
                 </div>
                 <div className="erp-kv-row">
-                  <span>Payment Terms</span>
+                  <span>{isBn ? 'পেমেন্ট শর্তাবলি' : 'Payment Terms'}</span>
                   <strong>{selectedOrder.paymentTerms}</strong>
                 </div>
               </div>
@@ -684,7 +803,9 @@ export default function SalesManagementPage() {
 
             <div>
               <div className="erp-list-title" style={{ marginBottom: '6px' }}>
-                Items ({selectedOrder.items.length})
+                {isBn
+                  ? `আইটেমসমূহ (${fmtNum(selectedOrder.items.length)})`
+                  : `Items (${selectedOrder.items.length})`}
               </div>
               <div className="erp-list-stack">
                 {selectedOrder.items.map((item) => (
@@ -692,29 +813,31 @@ export default function SalesManagementPage() {
                     <div>
                       <div className="erp-list-title">{item.name}</div>
                       <div className="erp-list-sub">
-                        {item.qty} × {item.unitPrice}
+                        {fmtNum(item.qty)} × {fmtMoney(item.unitPrice)}
                       </div>
                     </div>
-                    <strong>{item.amount}</strong>
+                    <strong>{fmtMoney(item.amount)}</strong>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="erp-list-row" style={{ background: '#e6f6ef', borderColor: '#bfe6d4' }}>
-              <strong style={{ color: '#066d45' }}>Total Amount</strong>
-              <strong style={{ fontSize: '16px', color: '#066d45' }}>{selectedOrder.amount}</strong>
+              <strong style={{ color: '#066d45' }}>{isBn ? 'মোট পরিমাণ' : 'Total Amount'}</strong>
+              <strong style={{ fontSize: '16px', color: '#066d45' }}>
+                {fmtMoney(selectedOrder.amount)}
+              </strong>
             </div>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button type="button" className="erp-btn erp-btn-sm" style={{ flex: 1 }}>
-                Download Invoice
+                {isBn ? 'ইনভয়েস ডাউনলোড' : 'Download Invoice'}
               </button>
               <button type="button" className="erp-btn erp-btn-sm">
-                Print
+                {isBn ? 'প্রিন্ট' : 'Print'}
               </button>
               <Link href="/erp/pos" className="erp-btn erp-btn-sm erp-btn-primary erp-btn-full">
-                View Full Invoice →
+                {isBn ? 'সম্পূর্ণ ইনভয়েস দেখুন →' : 'View Full Invoice →'}
               </Link>
             </div>
           </div>
@@ -723,20 +846,25 @@ export default function SalesManagementPage() {
 
       {createOpen ? (
         <div className="erp-modal-backdrop">
-          <section className="erp-modal" aria-label="Create Sales Order">
+          <section
+            className="erp-modal"
+            aria-label={isBn ? 'সেলস অর্ডার তৈরি করুন' : 'Create Sales Order'}
+          >
             <div className="erp-card-head" style={{ marginBottom: 0 }}>
-              <h2 className="erp-card-title">Create Sales Order</h2>
+              <h2 className="erp-card-title">
+                {isBn ? 'সেলস অর্ডার তৈরি করুন' : 'Create Sales Order'}
+              </h2>
               <button
                 type="button"
                 className="erp-btn erp-btn-sm"
                 onClick={() => setCreateOpen(false)}
               >
-                Close
+                {isBn ? 'বন্ধ করুন' : 'Close'}
               </button>
             </div>
             <form onSubmit={handleCreateOrder} className="erp-form-grid">
               <label className="erp-form-field erp-form-field-full">
-                <span>Customer Name</span>
+                <span>{isBn ? 'কাস্টমারের নাম' : 'Customer Name'}</span>
                 <input
                   type="text"
                   className="erp-input"
@@ -746,20 +874,24 @@ export default function SalesManagementPage() {
                 />
               </label>
               <label className="erp-form-field">
-                <span>Branch</span>
+                <span>{isBn ? 'শাখা' : 'Branch'}</span>
                 <select
                   className="erp-select"
                   value={newBranch}
                   onChange={(e) => setNewBranch(e.target.value)}
                 >
-                  <option>Head Office (Dhaka)</option>
-                  <option>Dhaka Branch</option>
-                  <option>Uttara Branch</option>
-                  <option>Chattogram Branch</option>
+                  <option value="Head Office (Dhaka)">
+                    {isBn ? 'প্রধান কার্যালয় (ঢাকা)' : 'Head Office (Dhaka)'}
+                  </option>
+                  <option value="Dhaka Branch">{isBn ? 'ঢাকা শাখা' : 'Dhaka Branch'}</option>
+                  <option value="Uttara Branch">{isBn ? 'উত্তরা শাখা' : 'Uttara Branch'}</option>
+                  <option value="Chattogram Branch">
+                    {isBn ? 'চট্টগ্রাম শাখা' : 'Chattogram Branch'}
+                  </option>
                 </select>
               </label>
               <label className="erp-form-field">
-                <span>Product</span>
+                <span>{isBn ? 'প্রোডাক্ট' : 'Product'}</span>
                 <input
                   type="text"
                   className="erp-input"
@@ -769,7 +901,7 @@ export default function SalesManagementPage() {
                 />
               </label>
               <label className="erp-form-field">
-                <span>Quantity</span>
+                <span>{isBn ? 'পরিমাণ' : 'Quantity'}</span>
                 <input
                   type="number"
                   min={1}
@@ -780,7 +912,7 @@ export default function SalesManagementPage() {
                 />
               </label>
               <label className="erp-form-field">
-                <span>Unit Price (BDT)</span>
+                <span>{isBn ? 'একক মূল্য (৳)' : 'Unit Price (BDT)'}</span>
                 <input
                   type="number"
                   min={1}
@@ -800,10 +932,16 @@ export default function SalesManagementPage() {
                 }}
               >
                 <button type="button" className="erp-btn" onClick={() => setCreateOpen(false)}>
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
-                  {isSyncing ? 'Saving...' : 'Save Sales Order'}
+                  {isSyncing
+                    ? isBn
+                      ? 'সংরক্ষণ হচ্ছে...'
+                      : 'Saving...'
+                    : isBn
+                      ? 'সেলস অর্ডার সংরক্ষণ করুন'
+                      : 'Save Sales Order'}
                 </button>
               </div>
             </form>

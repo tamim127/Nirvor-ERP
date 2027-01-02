@@ -25,6 +25,8 @@ import {
   type InventoryAdjustPort,
   type JournalEntryCreateInput,
   type JournalEntryCreatePort,
+  type PaginatedListInput,
+  type PaginatedListPort,
   type PayrollRunCreateInput,
   type PayrollRunCreatePort,
   type PosSaleCreateInput,
@@ -1858,6 +1860,253 @@ test('Slice 5 endpoints (POS, E-Commerce, Manufacturing) enforce auth, RBAC, str
         userId,
         request: cases[2]!.validBody,
       });
+    } finally {
+      await app.close();
+    }
+  }
+});
+
+test('8 paginated GET endpoints enforce auth, RBAC, paginationQuerySchema, 503 unwired, and 200 delegation', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const token = 'f'.repeat(64);
+  let grantedPermissions: PermissionCode[] = [];
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({ token, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === token ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === token && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => false,
+  };
+  const authWithPermissions: AuthPort = {
+    ...auth,
+    resolvePermissions: async () => grantedPermissions,
+  };
+  const headers = {
+    cookie: `nirvor_session=${token}`,
+    'x-tenant-id': tenantId,
+    'x-branch-id': branchId,
+  };
+
+  type ReadCase = {
+    name: string;
+    path: string;
+    permission: PermissionCode;
+    wrongPermission: PermissionCode;
+    portKey:
+      | 'salesOrdersList'
+      | 'inventoryProductsList'
+      | 'crmLeadsList'
+      | 'purchaseOrdersList'
+      | 'journalEntriesList'
+      | 'employeesList'
+      | 'payrollRunsList'
+      | 'projectTasksList';
+  };
+
+  const cases: ReadCase[] = [
+    {
+      name: 'GET /v1/sales/orders',
+      path: '/v1/sales/orders',
+      permission: 'sales.order.read',
+      wrongPermission: 'crm.lead.read',
+      portKey: 'salesOrdersList',
+    },
+    {
+      name: 'GET /v1/inventory/products',
+      path: '/v1/inventory/products',
+      permission: 'inventory.stock.read',
+      wrongPermission: 'sales.order.read',
+      portKey: 'inventoryProductsList',
+    },
+    {
+      name: 'GET /v1/crm/leads',
+      path: '/v1/crm/leads',
+      permission: 'crm.lead.read',
+      wrongPermission: 'sales.order.read',
+      portKey: 'crmLeadsList',
+    },
+    {
+      name: 'GET /v1/procurement/purchase-orders',
+      path: '/v1/procurement/purchase-orders',
+      permission: 'procurement.po.read',
+      wrongPermission: 'sales.order.read',
+      portKey: 'purchaseOrdersList',
+    },
+    {
+      name: 'GET /v1/finance/journal-entries',
+      path: '/v1/finance/journal-entries',
+      permission: 'finance.journal.read',
+      wrongPermission: 'sales.order.read',
+      portKey: 'journalEntriesList',
+    },
+    {
+      name: 'GET /v1/hr/employees',
+      path: '/v1/hr/employees',
+      permission: 'hr.employee.read',
+      wrongPermission: 'sales.order.read',
+      portKey: 'employeesList',
+    },
+    {
+      name: 'GET /v1/payroll/runs',
+      path: '/v1/payroll/runs',
+      permission: 'payroll.run.read',
+      wrongPermission: 'sales.order.read',
+      portKey: 'payrollRunsList',
+    },
+    {
+      name: 'GET /v1/projects/tasks',
+      path: '/v1/projects/tasks',
+      permission: 'project.task.read',
+      wrongPermission: 'sales.order.read',
+      portKey: 'projectTasksList',
+    },
+  ];
+
+  // 1. Fail closed when resolvePermissions is missing on AuthPort
+  {
+    const { app, url } = await fixture({}, async () => {}, auth);
+    try {
+      for (const c of cases) {
+        const res = await fetch(`${url}${c.path}`, { headers });
+        assert.equal(res.status, 403, `${c.name}: missing resolvePermissions must 403`);
+      }
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 2. Fail closed with 503 when authorized but read ports are not wired
+  {
+    const { app, url } = await fixture({}, async () => {}, authWithPermissions);
+    try {
+      for (const c of cases) {
+        grantedPermissions = [c.permission];
+        const res = await fetch(`${url}${c.path}`, { headers });
+        assert.equal(res.status, 503, `${c.name}: unwired read port must 503`);
+      }
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 3. Full auth 401, RBAC 403, strict paginationQuerySchema 400, and wired 200 delegation
+  {
+    const captured = new Map<string, PaginatedListInput[]>();
+    const makePort = (key: string): PaginatedListPort => ({
+      list: async (input) => {
+        const list = captured.get(key) ?? [];
+        list.push(input);
+        captured.set(key, list);
+        return {
+          items: [{ id: `${key}_1` }],
+          page: input.query.page,
+          pageSize: input.query.pageSize,
+          total: 1,
+        };
+      },
+    });
+
+    const { app, url } = await fixture(
+      {},
+      async () => {},
+      authWithPermissions,
+      undefined,
+      undefined,
+      undefined,
+      {
+        erpPorts: {
+          salesOrdersList: makePort('salesOrdersList'),
+          inventoryProductsList: makePort('inventoryProductsList'),
+          crmLeadsList: makePort('crmLeadsList'),
+          purchaseOrdersList: makePort('purchaseOrdersList'),
+          journalEntriesList: makePort('journalEntriesList'),
+          employeesList: makePort('employeesList'),
+          payrollRunsList: makePort('payrollRunsList'),
+          projectTasksList: makePort('projectTasksList'),
+        },
+      },
+    );
+    try {
+      const invalidQueries = [
+        '?page=0',
+        '?page=10001',
+        '?pageSize=0',
+        '?pageSize=101',
+        '?page=1.5',
+        '?limit=10',
+        '?offset=0',
+        `?tenantId=${tenantId}`,
+      ];
+
+      for (const c of cases) {
+        // 401 unauthenticated
+        assert.equal(
+          (await fetch(`${url}${c.path}`)).status,
+          401,
+          `${c.name}: unauthenticated must 401`,
+        );
+
+        // 403 missing permission
+        grantedPermissions = [c.wrongPermission];
+        assert.equal(
+          (await fetch(`${url}${c.path}`, { headers })).status,
+          403,
+          `${c.name}: wrong permission must 403`,
+        );
+
+        // 400 invalid pagination query
+        grantedPermissions = [c.permission];
+        for (const qs of invalidQueries) {
+          assert.equal(
+            (await fetch(`${url}${c.path}${qs}`, { headers })).status,
+            400,
+            `${c.name}: invalid query ${qs} must 400`,
+          );
+        }
+
+        // 200 default query -> page=1, pageSize=20
+        const okDefault = await fetch(`${url}${c.path}`, { headers });
+        assert.equal(okDefault.status, 200, `${c.name}: default query must 200`);
+        assert.deepEqual(await okDefault.json(), {
+          items: [{ id: `${c.portKey}_1` }],
+          page: 1,
+          pageSize: 20,
+          total: 1,
+        });
+
+        // 200 explicit valid query
+        const okExplicit = await fetch(`${url}${c.path}?page=2&pageSize=10&search=alpha`, {
+          headers,
+        });
+        assert.equal(okExplicit.status, 200, `${c.name}: explicit query must 200`);
+        assert.deepEqual(await okExplicit.json(), {
+          items: [{ id: `${c.portKey}_1` }],
+          page: 2,
+          pageSize: 10,
+          total: 1,
+        });
+
+        const calls = captured.get(c.portKey) ?? [];
+        assert.equal(calls.length, 2, `${c.name}: expected exactly 2 delegated calls`);
+        assert.deepEqual(calls[0], {
+          tenantId,
+          branchId,
+          userId,
+          query: { page: 1, pageSize: 20 },
+        });
+        assert.deepEqual(calls[1], {
+          tenantId,
+          branchId,
+          userId,
+          query: { page: 2, pageSize: 10, search: 'alpha' },
+        });
+      }
     } finally {
       await app.close();
     }

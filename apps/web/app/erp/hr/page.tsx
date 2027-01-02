@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { ApiError, apiCreateEmployee } from '../../lib/api-client';
 import { getCachedAuthSession } from '../../lib/auth-session';
+import { type AppLocale, getInitialLocale, readStoredLocale, toBnDigits } from '../../lib/i18n';
 import { ErpShell } from '../erp-shell';
 import '../erp.css';
 import '../erp-modules.css';
@@ -148,7 +149,36 @@ const INITIAL_LEAVES: LeaveRequest[] = [
   },
 ];
 
+const EMP_STATUS_BN: Record<Employee['status'], string> = {
+  Active: 'সক্রিয়',
+  'On Leave': 'ছুটিতে আছেন',
+};
+
+const LEAVE_STATUS_BN: Record<LeaveRequest['status'], string> = {
+  Pending: 'অপেক্ষমাণ',
+  Approved: 'অনুমোদিত',
+  Rejected: 'প্রত্যাখ্যাত',
+};
+
+const DEPT_BN: Record<string, string> = {
+  Management: 'ম্যানেজমেন্ট',
+  'HR & Admin': 'HR ও অ্যাডমিন',
+  Accounts: 'অ্যাকাউন্টস',
+  Sales: 'সেলস',
+  Inventory: 'ইনভেন্টরি',
+  Procurement: 'প্রকিউরমেন্ট',
+  Finance: 'ফাইন্যান্স',
+  IT: 'IT',
+};
+
+const LEAVE_TYPE_BN: Record<string, string> = {
+  'Annual Leave': 'বার্ষিক ছুটি',
+  'Sick Leave': 'অসুস্থতাজনিত ছুটি',
+  'Casual Leave': 'নৈমিত্তিক ছুটি',
+};
+
 export default function HrPage() {
+  const [locale, setLocale] = useState<AppLocale>(() => getInitialLocale());
   const [employees, setEmployees] = useState<Employee[]>(INITIAL_EMPLOYEES);
   const [leaves, setLeaves] = useState<LeaveRequest[]>(INITIAL_LEAVES);
   const [activeTab, setActiveTab] = useState<'employees' | 'attendance' | 'leave' | 'payroll'>(
@@ -171,6 +201,23 @@ export default function HrPage() {
   const [newEmail, setNewEmail] = useState('');
   const [newDept, setNewDept] = useState('Sales');
   const [newDesignation, setNewDesignation] = useState('Sales Officer');
+
+  useEffect(() => {
+    setLocale(readStoredLocale());
+    const onLocale = (e: Event) => {
+      const next = (e as CustomEvent<AppLocale>).detail;
+      if (next === 'en' || next === 'bn') setLocale(next);
+    };
+    window.addEventListener('nirvor:localechange', onLocale);
+    return () => window.removeEventListener('nirvor:localechange', onLocale);
+  }, []);
+
+  const isBn = locale === 'bn';
+  const fmtNum = (v: string | number) => (isBn ? toBnDigits(v) : String(v));
+  const tDept = (d: string) => (isBn ? (DEPT_BN[d] ?? d) : d);
+  const tEmpStatus = (s: Employee['status']) => (isBn ? EMP_STATUS_BN[s] : s);
+  const tLeaveStatus = (s: LeaveRequest['status']) => (isBn ? LEAVE_STATUS_BN[s] : s);
+  const tLeaveType = (t: string) => (isBn ? (LEAVE_TYPE_BN[t] ?? t) : t);
 
   const departments = useMemo(
     () => Array.from(new Set(employees.map((e) => e.department))),
@@ -195,7 +242,11 @@ export default function HrPage() {
 
   const handleLeaveAction = (id: string, nextStatus: 'Approved' | 'Rejected') => {
     setLeaves((prev) => prev.map((l) => (l.id === id ? { ...l, status: nextStatus } : l)));
-    setToastMsg(`Leave request updated to ${nextStatus}.`);
+    setToastMsg(
+      isBn
+        ? `ছুটির আবেদন '${tLeaveStatus(nextStatus)}' হিসেবে আপডেট হয়েছে।`
+        : `Leave request updated to ${nextStatus}.`,
+    );
   };
 
   const handleAddEmployee = async (event: FormEvent<HTMLFormElement>) => {
@@ -251,21 +302,35 @@ export default function HrPage() {
       setSelectedEmpId(savedId);
       setSyncStatus({
         mode: 'live',
-        message: `Synced with live API — ${created.name} (${savedId}) added to directory.`,
+        message: isBn
+          ? `লাইভ API-এর সাথে সিঙ্ক হয়েছে — ${created.name} (${savedId}) ডিরেক্টরিতে যুক্ত হয়েছে।`
+          : `Synced with live API — ${created.name} (${savedId}) added to directory.`,
       });
-      setToastMsg(`Added ${created.name} (${savedId}) to directory.`);
+      setToastMsg(
+        isBn
+          ? `ডিরেক্টরিতে যুক্ত হয়েছে: ${created.name} (${savedId})।`
+          : `Added ${created.name} (${savedId}) to directory.`,
+      );
     } catch (error) {
       const reason =
         error instanceof ApiError
           ? error.status === 0
-            ? 'API offline'
+            ? isBn
+              ? 'API অফলাইন'
+              : 'API offline'
             : error.status === 401 || error.status === 403
-              ? 'unauthenticated'
+              ? isBn
+                ? 'লগইন করা নেই'
+                : 'unauthenticated'
               : error.message
-          : 'API unavailable';
+          : isBn
+            ? 'API অনুপলব্ধ'
+            : 'API unavailable';
       setSyncStatus({
         mode: 'preview',
-        message: `Local preview mode (${reason}) — ${created.name} (${previewId}) is shown locally and not persisted to the server.`,
+        message: isBn
+          ? `লোকাল প্রিভিউ মোড (${reason}) — ${created.name} (${previewId}) শুধুমাত্র লোকালি দেখানো হচ্ছে, সার্ভারে সংরক্ষিত হয়নি।`
+          : `Local preview mode (${reason}) — ${created.name} (${previewId}) is shown locally and not persisted to the server.`,
       });
       setToastMsg('');
     } finally {
@@ -275,20 +340,26 @@ export default function HrPage() {
 
   return (
     <ErpShell
-      searchPlaceholder="Search anything... (e.g., employee, department, leave, attendance)"
+      searchPlaceholder={
+        isBn
+          ? 'যে কোনো কিছু খুঁজুন... (যেমন: কর্মী, বিভাগ, ছুটি, উপস্থিতি)'
+          : 'Search anything... (e.g., employee, department, leave, attendance)'
+      }
       onSearchChange={setSearch}
     >
-      <nav className="erp-breadcrumb" aria-label="Breadcrumb">
-        <Link href="/erp">HR &amp; Payroll</Link>
+      <nav className="erp-breadcrumb" aria-label={isBn ? 'ব্রেডক্রাম্ব' : 'Breadcrumb'}>
+        <Link href="/erp">{isBn ? 'HR ও পেরোল' : 'HR & Payroll'}</Link>
         <span aria-hidden="true">&gt;</span>
-        <span>HR Management</span>
+        <span>{isBn ? 'HR ম্যানেজমেন্ট' : 'HR Management'}</span>
       </nav>
 
       <header className="erp-page-head">
         <div>
-          <h1 className="erp-page-title">HR Management</h1>
+          <h1 className="erp-page-title">{isBn ? 'HR ম্যানেজমেন্ট' : 'HR Management'}</h1>
           <p className="erp-page-sub">
-            Manage employees, attendance, leave, and HR operations in one place.
+            {isBn
+              ? 'একই স্থান থেকে কর্মী, উপস্থিতি, ছুটি এবং HR কার্যক্রম পরিচালনা করুন।'
+              : 'Manage employees, attendance, leave, and HR operations in one place.'}
           </p>
         </div>
         <div className="erp-page-actions">
@@ -297,7 +368,7 @@ export default function HrPage() {
             className="erp-btn erp-btn-primary"
             onClick={() => setShowAddModal(true)}
           >
-            + Add Employee
+            {isBn ? '+ কর্মী যোগ করুন' : '+ Add Employee'}
           </button>
         </div>
       </header>
@@ -318,9 +389,9 @@ export default function HrPage() {
             type="button"
             className="erp-btn erp-btn-sm"
             onClick={() => setSyncStatus(null)}
-            aria-label="Dismiss sync status"
+            aria-label={isBn ? 'সিঙ্ক স্ট্যাটাস বন্ধ করুন' : 'Dismiss sync status'}
           >
-            Dismiss
+            {isBn ? 'বন্ধ করুন' : 'Dismiss'}
           </button>
         </div>
       )}
@@ -329,57 +400,57 @@ export default function HrPage() {
         <div className="erp-toast-banner" role="status">
           <span>{toastMsg}</span>
           <button type="button" className="erp-btn erp-btn-sm" onClick={() => setToastMsg('')}>
-            Dismiss
+            {isBn ? 'বন্ধ করুন' : 'Dismiss'}
           </button>
         </div>
       )}
 
       {/* 5 KPIs */}
-      <section className="erp-kpi-grid-5" aria-label="HR metrics">
+      <section className="erp-kpi-grid-5" aria-label={isBn ? 'HR মেট্রিক্স' : 'HR metrics'}>
         <div className="erp-kpi-card">
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Total Employees</div>
-            <div className="erp-kpi-value">{240 + employees.length}</div>
-            <div className="erp-kpi-trend">↑ +6.9%</div>
+            <div className="erp-kpi-label">{isBn ? 'মোট কর্মী' : 'Total Employees'}</div>
+            <div className="erp-kpi-value">{fmtNum(240 + employees.length)}</div>
+            <div className="erp-kpi-trend">{isBn ? '↑ +৬.৯%' : '↑ +6.9%'}</div>
           </div>
         </div>
         <div className="erp-kpi-card">
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Present Today</div>
-            <div className="erp-kpi-value">221</div>
-            <div className="erp-kpi-trend">(89.1%)</div>
+            <div className="erp-kpi-label">{isBn ? 'আজ উপস্থিত' : 'Present Today'}</div>
+            <div className="erp-kpi-value">{fmtNum(221)}</div>
+            <div className="erp-kpi-trend">{isBn ? '(৮৯.১%)' : '(89.1%)'}</div>
           </div>
         </div>
         <div className="erp-kpi-card">
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">On Leave</div>
-            <div className="erp-kpi-value">12</div>
-            <div className="erp-kpi-trend">(4.8%)</div>
+            <div className="erp-kpi-label">{isBn ? 'ছুটিতে আছেন' : 'On Leave'}</div>
+            <div className="erp-kpi-value">{fmtNum(12)}</div>
+            <div className="erp-kpi-trend">{isBn ? '(৪.৮%)' : '(4.8%)'}</div>
           </div>
         </div>
         <div className="erp-kpi-card erp-kpi-card-warn">
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Late Today</div>
-            <div className="erp-kpi-value">8</div>
-            <div className="erp-kpi-trend">(3.2%)</div>
+            <div className="erp-kpi-label">{isBn ? 'আজ বিলম্বিত' : 'Late Today'}</div>
+            <div className="erp-kpi-value">{fmtNum(8)}</div>
+            <div className="erp-kpi-trend">{isBn ? '(৩.২%)' : '(3.2%)'}</div>
           </div>
         </div>
         <div className="erp-kpi-card">
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">New This Month</div>
-            <div className="erp-kpi-value">6</div>
-            <div className="erp-kpi-trend">↑ +50.0%</div>
+            <div className="erp-kpi-label">{isBn ? 'চলতি মাসে নতুন' : 'New This Month'}</div>
+            <div className="erp-kpi-value">{fmtNum(6)}</div>
+            <div className="erp-kpi-trend">{isBn ? '↑ +৫০.০%' : '↑ +50.0%'}</div>
           </div>
         </div>
       </section>
 
-      <div className="erp-subtabs" role="tablist" aria-label="HR sections">
+      <div className="erp-subtabs" role="tablist" aria-label={isBn ? 'HR বিভাগসমূহ' : 'HR sections'}>
         {(
           [
-            { id: 'employees', label: 'Employees' },
-            { id: 'attendance', label: 'Attendance' },
-            { id: 'leave', label: 'Leave Requests' },
-            { id: 'payroll', label: 'Payroll' },
+            { id: 'employees', label: isBn ? 'কর্মীসমূহ' : 'Employees' },
+            { id: 'attendance', label: isBn ? 'উপস্থিতি' : 'Attendance' },
+            { id: 'leave', label: isBn ? 'ছুটির আবেদন' : 'Leave Requests' },
+            { id: 'payroll', label: isBn ? 'পেরোল' : 'Payroll' },
           ] as const
         ).map((tab) => (
           <button
@@ -405,8 +476,10 @@ export default function HrPage() {
                 className="erp-input"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search employee (name, ID, email)..."
-                aria-label="Search employees"
+                placeholder={
+                  isBn ? 'কর্মী খুঁজুন (নাম, আইডি, ইমেইল)...' : 'Search employee (name, ID, email)...'
+                }
+                aria-label={isBn ? 'কর্মী খুঁজুন' : 'Search employees'}
               />
             </div>
 
@@ -414,12 +487,12 @@ export default function HrPage() {
               className="erp-select"
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              aria-label="Filter by department"
+              aria-label={isBn ? 'বিভাগ অনুযায়ী ফিল্টার' : 'Filter by department'}
             >
-              <option value="all">All Departments</option>
+              <option value="all">{isBn ? 'সকল বিভাগ' : 'All Departments'}</option>
               {departments.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {tDept(d)}
                 </option>
               ))}
             </select>
@@ -428,11 +501,11 @@ export default function HrPage() {
               className="erp-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter by status"
+              aria-label={isBn ? 'স্ট্যাটাস অনুযায়ী ফিল্টার' : 'Filter by status'}
             >
-              <option value="all">All Status</option>
-              <option value="Active">Active</option>
-              <option value="On Leave">On Leave</option>
+              <option value="all">{isBn ? 'সকল স্ট্যাটাস' : 'All Status'}</option>
+              <option value="Active">{isBn ? 'সক্রিয়' : 'Active'}</option>
+              <option value="On Leave">{isBn ? 'ছুটিতে আছেন' : 'On Leave'}</option>
             </select>
           </div>
 
@@ -440,12 +513,12 @@ export default function HrPage() {
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th scope="col">Employee</th>
-                  <th scope="col">Employee ID</th>
-                  <th scope="col">Department</th>
-                  <th scope="col">Designation</th>
-                  <th scope="col">Join Date</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">{isBn ? 'কর্মী' : 'Employee'}</th>
+                  <th scope="col">{isBn ? 'কর্মী আইডি' : 'Employee ID'}</th>
+                  <th scope="col">{isBn ? 'বিভাগ' : 'Department'}</th>
+                  <th scope="col">{isBn ? 'পদবি' : 'Designation'}</th>
+                  <th scope="col">{isBn ? 'যোগদানের তারিখ' : 'Join Date'}</th>
+                  <th scope="col">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -470,18 +543,27 @@ export default function HrPage() {
                       </button>
                     </td>
                     <td>{emp.id}</td>
-                    <td>{emp.department}</td>
+                    <td>{tDept(emp.department)}</td>
                     <td>{emp.designation}</td>
                     <td>{emp.joinDate}</td>
                     <td>
                       <span
                         className={`erp-badge ${emp.status === 'Active' ? 'erp-badge-success' : 'erp-badge-warning'}`}
                       >
-                        {emp.status}
+                        {tEmpStatus(emp.status)}
                       </span>
                     </td>
                   </tr>
                 ))}
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: '24px' }}>
+                      {isBn
+                        ? 'আপনার সার্চ বা ফিল্টারের সাথে মিলছে এমন কোনো কর্মী পাওয়া যায়নি।'
+                        : 'No employees match your search or filter.'}
+                    </td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
@@ -499,17 +581,24 @@ export default function HrPage() {
                   <span
                     className={`erp-badge ${emp.status === 'Active' ? 'erp-badge-success' : 'erp-badge-warning'}`}
                   >
-                    {emp.status}
+                    {tEmpStatus(emp.status)}
                   </span>
                 </div>
                 <div className="erp-kv-row">
                   <span>
-                    {emp.id} • {emp.department}
+                    {emp.id} • {tDept(emp.department)}
                   </span>
                   <strong>{emp.designation}</strong>
                 </div>
               </button>
             ))}
+            {filtered.length === 0 ? (
+              <div className="erp-list-sub" style={{ textAlign: 'center', padding: '16px' }}>
+                {isBn
+                  ? 'আপনার সার্চ বা ফিল্টারের সাথে মিলছে এমন কোনো কর্মী পাওয়া যায়নি।'
+                  : 'No employees match your search or filter.'}
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -537,7 +626,17 @@ export default function HrPage() {
                     className={`erp-drawer-tab ${drawerTab === t ? 'erp-drawer-tab-active' : ''}`}
                     onClick={() => setDrawerTab(t)}
                   >
-                    {t === 'overview' ? 'Overview' : t === 'attendance' ? 'Attendance' : 'Leave'}
+                    {t === 'overview'
+                      ? isBn
+                        ? 'ওভারভিউ'
+                        : 'Overview'
+                      : t === 'attendance'
+                        ? isBn
+                          ? 'উপস্থিতি'
+                          : 'Attendance'
+                        : isBn
+                          ? 'ছুটি'
+                          : 'Leave'}
                   </button>
                 ))}
               </div>
@@ -545,23 +644,23 @@ export default function HrPage() {
               {drawerTab === 'overview' && (
                 <div className="erp-kv-list">
                   <div className="erp-kv-row">
-                    <span>Department</span>
-                    <strong>{selectedEmp.department}</strong>
+                    <span>{isBn ? 'বিভাগ' : 'Department'}</span>
+                    <strong>{tDept(selectedEmp.department)}</strong>
                   </div>
                   <div className="erp-kv-row">
-                    <span>Reporting To</span>
+                    <span>{isBn ? 'রিপোর্টিং কর্মকর্তা' : 'Reporting To'}</span>
                     <strong>{selectedEmp.reportingTo}</strong>
                   </div>
                   <div className="erp-kv-row">
-                    <span>Join Date</span>
+                    <span>{isBn ? 'যোগদানের তারিখ' : 'Join Date'}</span>
                     <strong>{selectedEmp.joinDate}</strong>
                   </div>
                   <div className="erp-kv-row">
-                    <span>Email</span>
+                    <span>{isBn ? 'ইমেইল' : 'Email'}</span>
                     <strong>{selectedEmp.email}</strong>
                   </div>
                   <div className="erp-kv-row">
-                    <span>Phone</span>
+                    <span>{isBn ? 'ফোন' : 'Phone'}</span>
                     <strong>{selectedEmp.phone}</strong>
                   </div>
                 </div>
@@ -570,16 +669,16 @@ export default function HrPage() {
               {drawerTab === 'attendance' && (
                 <div className="erp-kv-list">
                   <div className="erp-kv-row">
-                    <span>Present Days</span>
-                    <strong>22 days</strong>
+                    <span>{isBn ? 'উপস্থিত দিন' : 'Present Days'}</span>
+                    <strong>{isBn ? '২২ দিন' : '22 days'}</strong>
                   </div>
                   <div className="erp-kv-row">
-                    <span>Late Arrivals</span>
-                    <strong>2 days</strong>
+                    <span>{isBn ? 'বিলম্বিত আগমন' : 'Late Arrivals'}</span>
+                    <strong>{isBn ? '২ দিন' : '2 days'}</strong>
                   </div>
                   <div className="erp-kv-row">
-                    <span>Leave Taken</span>
-                    <strong>1 day</strong>
+                    <span>{isBn ? 'গৃহীত ছুটি' : 'Leave Taken'}</span>
+                    <strong>{isBn ? '১ দিন' : '1 day'}</strong>
                   </div>
                 </div>
               )}
@@ -587,12 +686,12 @@ export default function HrPage() {
               {drawerTab === 'leave' && (
                 <div className="erp-kv-list">
                   <div className="erp-kv-row">
-                    <span>Annual Balance</span>
-                    <strong>11 days</strong>
+                    <span>{isBn ? 'বার্ষিক ছুটির অবশিষ্ট' : 'Annual Balance'}</span>
+                    <strong>{isBn ? '১১ দিন' : '11 days'}</strong>
                   </div>
                   <div className="erp-kv-row">
-                    <span>Sick Leave Balance</span>
-                    <strong>9 days</strong>
+                    <span>{isBn ? 'অসুস্থতাজনিত ছুটি অবশিষ্ট' : 'Sick Leave Balance'}</span>
+                    <strong>{isBn ? '৯ দিন' : '9 days'}</strong>
                   </div>
                 </div>
               )}
@@ -601,7 +700,7 @@ export default function HrPage() {
 
           <div className="erp-card">
             <div className="erp-card-head">
-              <h2 className="erp-card-title">Attendance Overview</h2>
+              <h2 className="erp-card-title">{isBn ? 'উপস্থিতি ওভারভিউ' : 'Attendance Overview'}</h2>
             </div>
             <div className="erp-donut-wrap">
               <svg width="96" height="96" viewBox="0 0 44 44" aria-hidden="true">
@@ -624,28 +723,28 @@ export default function HrPage() {
                   fontWeight="800"
                   fill="#112420"
                 >
-                  89%
+                  {isBn ? '৮৯%' : '89%'}
                 </text>
                 <text x="22" y="27" textAnchor="middle" fontSize="3.8" fill="#5b706b">
-                  Attendance
+                  {isBn ? 'উপস্থিতি' : 'Attendance'}
                 </text>
               </svg>
               <div className="erp-donut-legend">
                 <div className="erp-legend-row">
-                  <span>Present</span>
-                  <strong>22 days</strong>
+                  <span>{isBn ? 'উপস্থিত' : 'Present'}</span>
+                  <strong>{isBn ? '২২ দিন' : '22 days'}</strong>
                 </div>
                 <div className="erp-legend-row">
-                  <span>Late</span>
-                  <strong>2 days</strong>
+                  <span>{isBn ? 'বিলম্বিত' : 'Late'}</span>
+                  <strong>{isBn ? '২ দিন' : '2 days'}</strong>
                 </div>
                 <div className="erp-legend-row">
-                  <span>Absent</span>
-                  <strong>1 day</strong>
+                  <span>{isBn ? 'অনুপস্থিত' : 'Absent'}</span>
+                  <strong>{isBn ? '১ দিন' : '1 day'}</strong>
                 </div>
                 <div className="erp-legend-row">
-                  <span>On Leave</span>
-                  <strong>1 day</strong>
+                  <span>{isBn ? 'ছুটিতে' : 'On Leave'}</span>
+                  <strong>{isBn ? '১ দিন' : '1 day'}</strong>
                 </div>
               </div>
             </div>
@@ -653,14 +752,14 @@ export default function HrPage() {
 
           <div className="erp-card">
             <div className="erp-card-head">
-              <h2 className="erp-card-title">Leave Requests</h2>
+              <h2 className="erp-card-title">{isBn ? 'ছুটির আবেদনসমূহ' : 'Leave Requests'}</h2>
             </div>
             <div className="erp-list-stack">
               {leaves.map((lv) => (
                 <div key={lv.id} className="erp-leave-card">
                   <div className="erp-leave-top">
                     <div>
-                      <div className="erp-list-title">{lv.type}</div>
+                      <div className="erp-list-title">{tLeaveType(lv.type)}</div>
                       <div className="erp-list-sub">{lv.dates}</div>
                     </div>
                     <span
@@ -672,7 +771,7 @@ export default function HrPage() {
                             : 'erp-badge-warning'
                       }`}
                     >
-                      {lv.status}
+                      {tLeaveStatus(lv.status)}
                     </span>
                   </div>
                   {lv.status === 'Pending' && (
@@ -682,14 +781,14 @@ export default function HrPage() {
                         className="erp-btn erp-btn-primary erp-btn-sm"
                         onClick={() => handleLeaveAction(lv.id, 'Approved')}
                       >
-                        Approve
+                        {isBn ? 'অনুমোদন' : 'Approve'}
                       </button>
                       <button
                         type="button"
                         className="erp-btn erp-btn-danger erp-btn-sm"
                         onClick={() => handleLeaveAction(lv.id, 'Rejected')}
                       >
-                        Reject
+                        {isBn ? 'প্রত্যাখ্যান' : 'Reject'}
                       </button>
                     </div>
                   )}
@@ -710,33 +809,33 @@ export default function HrPage() {
           <button
             type="button"
             className="erp-modal-scrim"
-            aria-label="Close modal"
+            aria-label={isBn ? 'মোডাল বন্ধ করুন' : 'Close modal'}
             onClick={() => setShowAddModal(false)}
           />
           <form className="erp-modal-box" onSubmit={handleAddEmployee}>
             <div className="erp-modal-head">
-              <h2 id="emp-modal-title">Add Employee</h2>
+              <h2 id="emp-modal-title">{isBn ? 'কর্মী যোগ করুন' : 'Add Employee'}</h2>
               <button
                 type="button"
                 className="erp-btn erp-btn-sm"
                 onClick={() => setShowAddModal(false)}
               >
-                Close
+                {isBn ? 'বন্ধ করুন' : 'Close'}
               </button>
             </div>
             <div className="erp-form-grid">
               <label className="erp-form-field">
-                <span>Full Name</span>
+                <span>{isBn ? 'পূর্ণ নাম' : 'Full Name'}</span>
                 <input
                   type="text"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g., Farhan Rahman"
+                  placeholder={isBn ? 'যেমন: ফারহান রহমান' : 'e.g., Farhan Rahman'}
                 />
               </label>
               <label className="erp-form-field">
-                <span>Work Email</span>
+                <span>{isBn ? 'অফিস ইমেইল' : 'Work Email'}</span>
                 <input
                   type="email"
                   required
@@ -746,17 +845,17 @@ export default function HrPage() {
                 />
               </label>
               <label className="erp-form-field">
-                <span>Department</span>
+                <span>{isBn ? 'বিভাগ' : 'Department'}</span>
                 <select value={newDept} onChange={(e) => setNewDept(e.target.value)}>
-                  <option value="Sales">Sales</option>
-                  <option value="Accounts">Accounts</option>
-                  <option value="Inventory">Inventory</option>
-                  <option value="HR & Admin">HR &amp; Admin</option>
+                  <option value="Sales">{isBn ? 'সেলস' : 'Sales'}</option>
+                  <option value="Accounts">{isBn ? 'অ্যাকাউন্টস' : 'Accounts'}</option>
+                  <option value="Inventory">{isBn ? 'ইনভেন্টরি' : 'Inventory'}</option>
+                  <option value="HR & Admin">{isBn ? 'HR ও অ্যাডমিন' : 'HR & Admin'}</option>
                   <option value="IT">IT</option>
                 </select>
               </label>
               <label className="erp-form-field">
-                <span>Designation</span>
+                <span>{isBn ? 'পদবি' : 'Designation'}</span>
                 <input
                   type="text"
                   required
@@ -767,10 +866,16 @@ export default function HrPage() {
             </div>
             <div className="erp-page-actions">
               <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
-                {isSyncing ? 'Saving...' : 'Save Employee'}
+                {isSyncing
+                  ? isBn
+                    ? 'সংরক্ষণ হচ্ছে...'
+                    : 'Saving...'
+                  : isBn
+                    ? 'কর্মী সংরক্ষণ করুন'
+                    : 'Save Employee'}
               </button>
               <button type="button" className="erp-btn" onClick={() => setShowAddModal(false)}>
-                Cancel
+                {isBn ? 'বাতিল' : 'Cancel'}
               </button>
             </div>
           </form>

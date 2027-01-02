@@ -13,6 +13,14 @@ import {
   createPurchaseOrderRecord,
   createSalesOrderRecord,
   createWorkOrderRecord,
+  listCrmLeads,
+  listEmployees,
+  listInventoryProducts,
+  listJournalEntries,
+  listPayrollRuns,
+  listProjectTasks,
+  listPurchaseOrders,
+  listSalesOrders,
   resolveTenantPermissions,
   transitionCrmLeadRecord,
   transitionProjectTaskRecord,
@@ -1168,4 +1176,266 @@ test('createWorkOrderRecord throws RepositoryConflictError (409) when duplicate 
   );
 
   assert.equal(state.queries.at(-1)?.text, 'ROLLBACK');
+});
+
+function assertBoundedRlsListQuery(
+  state: FakePoolState,
+  expectedTable: string,
+  expectedLimit: number,
+  expectedOffset: number,
+): string {
+  assert.equal(state.released, true);
+  assert.equal(state.discarded, false);
+  assert.equal(state.queries[0]?.text, 'BEGIN');
+  assert.equal(state.queries[1]?.text, "SELECT set_config('app.tenant_id', $1, true)");
+  assert.deepEqual(state.queries[1]?.values, [sampleContext.tenantId]);
+  const sql = state.queries[2]?.text ?? '';
+  assert.doesNotMatch(sql, /SELECT\s+\*/i);
+  assert.match(sql, new RegExp(`FROM\\s+app\\.${expectedTable}\\b`));
+  assert.match(sql, /WHERE\s+tenant_id\s*=\s*\$1/);
+  assert.match(sql, /LIMIT\s+\$2\s+OFFSET\s+\$3/);
+  assert.deepEqual(state.queries[2]?.values, [
+    sampleContext.tenantId,
+    expectedLimit,
+    expectedOffset,
+  ]);
+  assert.equal(state.queries[3]?.text, 'COMMIT');
+  return sql;
+}
+
+test('listSalesOrders executes bounded explicit-column query under RLS with default pagination', async () => {
+  const { pool, state } = createFakePool(async () => ({
+    rows: [
+      {
+        id: 'aaaaaaaa-0001-4000-8000-000000000001',
+        branch_id: sampleContext.branchId,
+        customer_ref: 'cust_0001',
+        command_id: 'cmd_so_1',
+        currency_code: 'BDT',
+        subtotal_minor: '1000',
+        discount_minor: '100',
+        tax_minor: '50',
+        total_minor: '950',
+        status: 'draft',
+        revision: 1,
+        created_at: new Date('2026-04-01T10:00:00.000Z'),
+        updated_at: '2026-04-01T10:05:00.000Z',
+      },
+    ],
+    rowCount: 1,
+  }));
+
+  const result = await listSalesOrders(pool, sampleContext);
+  assertBoundedRlsListQuery(state, 'sales_orders', 25, 0);
+  assert.equal(result.limit, 25);
+  assert.equal(result.offset, 0);
+  assert.deepEqual(result.items, [
+    {
+      id: 'aaaaaaaa-0001-4000-8000-000000000001',
+      branchId: sampleContext.branchId,
+      customerRef: 'cust_0001',
+      commandId: 'cmd_so_1',
+      currency: 'BDT',
+      subtotalMinor: 1000,
+      discountMinor: 100,
+      taxMinor: 50,
+      totalMinor: 950,
+      status: 'draft',
+      revision: 1,
+      createdAt: '2026-04-01T10:00:00.000Z',
+      updatedAt: '2026-04-01T10:05:00.000Z',
+    },
+  ]);
+});
+
+test('listInventoryProducts clamps limit > 100 to 100 and offset < 0 to 0 under RLS', async () => {
+  const { pool, state } = createFakePool(async () => ({
+    rows: [
+      {
+        id: 'bbbbbbbb-0001-4000-8000-000000000001',
+        sku: 'SKU-001',
+        name: 'Cotton Shirt',
+        unit_code: 'pcs',
+        reorder_level: '10',
+        unit_price_minor: '125000',
+        currency: 'BDT',
+        is_active: true,
+        created_at: new Date('2026-04-01T08:00:00.000Z'),
+      },
+    ],
+    rowCount: 1,
+  }));
+
+  const result = await listInventoryProducts(pool, sampleContext, { limit: 500, offset: -12 });
+  assertBoundedRlsListQuery(state, 'inventory_products', 100, 0);
+  assert.equal(result.limit, 100);
+  assert.equal(result.offset, 0);
+  assert.equal(result.items[0]?.unitPriceMinor, 125000);
+  assert.equal(result.items[0]?.reorderLevel, 10);
+});
+
+test('listCrmLeads projects opaque contact_ref only and clamps limit < 1 to 1 under RLS', async () => {
+  const { pool, state } = createFakePool(async () => ({
+    rows: [
+      {
+        id: 'cccccccc-0001-4000-8000-000000000001',
+        branch_id: sampleContext.branchId,
+        state: 'qualified',
+        revision: 2,
+        contact_ref: 'cnt_opaque_lead_01',
+        reason_code: 'bant_ok',
+        created_at: '2026-04-01T09:00:00.000Z',
+        updated_at: '2026-04-01T09:30:00.000Z',
+      },
+    ],
+    rowCount: 1,
+  }));
+
+  const result = await listCrmLeads(pool, sampleContext, { limit: 0, offset: 5 });
+  const sql = assertBoundedRlsListQuery(state, 'crm_leads', 1, 5);
+  assert.match(sql, /\bcontact_ref\b/);
+  assert.doesNotMatch(sql, /\b(email|phone|full_name|address)\b/i);
+  assert.equal(result.items[0]?.contactRef, 'cnt_opaque_lead_01');
+  assert.equal(result.limit, 1);
+  assert.equal(result.offset, 5);
+});
+
+test('listPurchaseOrders executes bounded explicit-column query under RLS', async () => {
+  const { pool, state } = createFakePool(async () => ({
+    rows: [
+      {
+        id: 'dddddddd-0001-4000-8000-000000000001',
+        branch_id: sampleContext.branchId,
+        supplier_ref: 'sup_0001',
+        command_id: 'cmd_po_1',
+        currency_code: 'BDT',
+        subtotal_minor: '5000',
+        discount_minor: '0',
+        tax_minor: '0',
+        total_minor: '5000',
+        status: 'approved',
+        revision: 2,
+        created_at: '2026-04-02T10:00:00.000Z',
+        updated_at: '2026-04-02T11:00:00.000Z',
+      },
+    ],
+    rowCount: 1,
+  }));
+
+  const result = await listPurchaseOrders(pool, sampleContext, { limit: 15, offset: 10 });
+  assertBoundedRlsListQuery(state, 'purchase_orders', 15, 10);
+  assert.equal(result.limit, 15);
+  assert.equal(result.offset, 10);
+  assert.equal(result.items[0]?.totalMinor, 5000);
+  assert.equal(result.items[0]?.supplierRef, 'sup_0001');
+});
+
+test('listJournalEntries executes bounded explicit-column query under RLS', async () => {
+  const { pool, state } = createFakePool(async () => ({
+    rows: [
+      {
+        id: 'eeeeeeee-0001-4000-8000-000000000001',
+        branch_id: sampleContext.branchId,
+        command_id: 'cmd_je_1',
+        reference_code: 'JE-2026-001',
+        entry_date: new Date('2026-04-01T00:00:00.000Z'),
+        currency_code: 'BDT',
+        memo: 'Opening entry',
+        status: 'posted',
+        posted_at: new Date('2026-04-01T12:00:00.000Z'),
+        created_by_user_id: sampleContext.userId,
+        created_at: '2026-04-01T11:00:00.000Z',
+        updated_at: '2026-04-01T12:00:00.000Z',
+      },
+    ],
+    rowCount: 1,
+  }));
+
+  const result = await listJournalEntries(pool, sampleContext, { limit: 20, offset: 0 });
+  assertBoundedRlsListQuery(state, 'journal_entries', 20, 0);
+  assert.equal(result.items[0]?.postingDate, '2026-04-01');
+  assert.equal(result.items[0]?.postedAt, '2026-04-01T12:00:00.000Z');
+  assert.equal(result.items[0]?.referenceCode, 'JE-2026-001');
+});
+
+test('listEmployees projects opaque contact_ref only under RLS', async () => {
+  const { pool, state } = createFakePool(async () => ({
+    rows: [
+      {
+        id: 'ffffffff-0001-4000-8000-000000000001',
+        branch_id: sampleContext.branchId,
+        employee_code: 'EMP-001',
+        contact_ref: 'cnt_opaque_emp_01',
+        status: 'active',
+        hired_on: '2026-01-15',
+        created_at: '2026-01-15T09:00:00.000Z',
+        updated_at: '2026-01-15T09:00:00.000Z',
+      },
+    ],
+    rowCount: 1,
+  }));
+
+  const result = await listEmployees(pool, sampleContext, { limit: 50, offset: 25 });
+  const sql = assertBoundedRlsListQuery(state, 'employees', 50, 25);
+  assert.match(sql, /\bcontact_ref\b/);
+  assert.doesNotMatch(sql, /\b(email|phone|full_name|address|nid)\b/i);
+  assert.equal(result.items[0]?.contactRef, 'cnt_opaque_emp_01');
+  assert.equal(result.items[0]?.hiredOn, '2026-01-15');
+});
+
+test('listPayrollRuns executes bounded explicit-column query under RLS', async () => {
+  const { pool, state } = createFakePool(async () => ({
+    rows: [
+      {
+        id: '16161616-0001-4000-8000-000000000001',
+        branch_id: sampleContext.branchId,
+        command_id: 'cmd_pay_1',
+        currency_code: 'BDT',
+        period_start: '2026-03-01',
+        period_end: '2026-03-31',
+        gross_minor: '500000',
+        deductions_minor: '50000',
+        net_minor: '450000',
+        status: 'approved',
+        created_at: '2026-04-01T09:00:00.000Z',
+        updated_at: '2026-04-01T10:00:00.000Z',
+      },
+    ],
+    rowCount: 1,
+  }));
+
+  const result = await listPayrollRuns(pool, sampleContext, { limit: 1000, offset: 2 });
+  assertBoundedRlsListQuery(state, 'payroll_runs', 100, 2);
+  assert.equal(result.limit, 100);
+  assert.equal(result.offset, 2);
+  assert.equal(result.items[0]?.netMinor, 450000);
+  assert.equal(result.items[0]?.periodStart, '2026-03-01');
+  assert.equal(result.items[0]?.periodEnd, '2026-03-31');
+});
+
+test('listProjectTasks executes bounded explicit-column query under RLS', async () => {
+  const { pool, state } = createFakePool(async () => ({
+    rows: [
+      {
+        id: '17171717-0001-4000-8000-000000000001',
+        project_id: '18181818-0001-4000-8000-000000000001',
+        assignee_employee_id: null,
+        title: 'Finalize migration rollout',
+        status: 'in_review',
+        due_date: '2026-04-15',
+        revision: 3,
+        created_at: '2026-04-01T09:00:00.000Z',
+        updated_at: '2026-04-02T09:00:00.000Z',
+      },
+    ],
+    rowCount: 1,
+  }));
+
+  const result = await listProjectTasks(pool, sampleContext, { limit: -5, offset: -1 });
+  assertBoundedRlsListQuery(state, 'project_tasks', 1, 0);
+  assert.equal(result.limit, 1);
+  assert.equal(result.offset, 0);
+  assert.equal(result.items[0]?.status, 'in_review');
+  assert.equal(result.items[0]?.revision, 3);
+  assert.equal(result.items[0]?.dueDate, '2026-04-15');
 });

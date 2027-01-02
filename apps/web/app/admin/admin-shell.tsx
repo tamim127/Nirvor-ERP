@@ -37,21 +37,65 @@ const ADMIN_NAV = [
 ];
 
 const QUICK_JUMPS = [
-  { label: 'Platform Overview', tag: 'Admin', href: '/admin' },
-  { label: 'Tenant Administration', tag: 'Admin', href: '/admin/tenants' },
-  { label: 'Tenant Lifecycle & Features', tag: 'Admin', href: '/admin/lifecycle' },
-  { label: 'Module Catalog & Usage Metering', tag: 'Admin', href: '/admin/modules' },
-  { label: 'Plan Catalog, Entitlements & Billing', tag: 'Admin', href: '/admin/billing' },
-  { label: 'Platform Users, Roles & Incidents', tag: 'Admin', href: '/admin/users' },
-  { label: 'Tenant ERP Workspace', tag: 'ERP', href: '/erp' },
-  { label: 'Organization Settings', tag: 'Org', href: '/erp/organization/settings' },
+  {
+    label: 'Platform Overview',
+    labelBn: 'প্ল্যাটফর্ম ওভারভিউ',
+    tag: 'Admin',
+    tagBn: 'অ্যাডমিন',
+    href: '/admin',
+  },
+  {
+    label: 'Tenant Administration',
+    labelBn: 'টেন্যান্ট অ্যাডমিনিস্ট্রেশন',
+    tag: 'Admin',
+    tagBn: 'অ্যাডমিন',
+    href: '/admin/tenants',
+  },
+  {
+    label: 'Tenant Lifecycle & Features',
+    labelBn: 'টেন্যান্ট লাইফসাইকেল ও ফিচার',
+    tag: 'Admin',
+    tagBn: 'অ্যাডমিন',
+    href: '/admin/lifecycle',
+  },
+  {
+    label: 'Module Catalog & Usage Metering',
+    labelBn: 'মডিউল ক্যাটালগ ও ইউজেজ মিটারিং',
+    tag: 'Admin',
+    tagBn: 'অ্যাডমিন',
+    href: '/admin/modules',
+  },
+  {
+    label: 'Plan Catalog, Entitlements & Billing',
+    labelBn: 'প্ল্যান ক্যাটালগ, এনটাইটেলমেন্ট ও বিলিং',
+    tag: 'Admin',
+    tagBn: 'অ্যাডমিন',
+    href: '/admin/billing',
+  },
+  {
+    label: 'Platform Users, Roles & Incidents',
+    labelBn: 'প্ল্যাটফর্ম ইউজার, রোল ও ইনসিডেন্ট',
+    tag: 'Admin',
+    tagBn: 'অ্যাডমিন',
+    href: '/admin/users',
+  },
+  {
+    label: 'Tenant ERP Workspace',
+    labelBn: 'টেন্যান্ট ERP ওয়ার্কস্পেস',
+    tag: 'ERP',
+    tagBn: 'ERP',
+    href: '/erp',
+  },
+  {
+    label: 'Organization Settings',
+    labelBn: 'অর্গানাইজেশন সেটিংস',
+    tag: 'Org',
+    tagBn: 'প্রতিষ্ঠান',
+    href: '/erp/organization/settings',
+  },
 ];
 
-export function AdminShell({
-  children,
-  searchPlaceholder = 'Search tenants, users, subscriptions, modules...',
-  onSearchChange,
-}: AdminShellProps) {
+export function AdminShell({ children, searchPlaceholder, onSearchChange }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [hydrated, setHydrated] = useState<boolean>(() => isSessionClientReady());
@@ -61,7 +105,13 @@ export function AdminShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [locale, setLocale] = useState<AppLocale>(() => getInitialLocale());
+  const bn = locale === 'bn';
   const searchRef = useRef<HTMLInputElement>(null);
+  const resolvedPlaceholder =
+    searchPlaceholder ??
+    (bn
+      ? 'টেন্যান্ট, ইউজার, সাবস্ক্রিপশন, মডিউল খুঁজুন...'
+      : 'Search tenants, users, subscriptions, modules...');
 
   useEffect(() => {
     markSessionClientReady();
@@ -101,7 +151,11 @@ export function AdminShell({
     const q = searchValue.trim().toLowerCase();
     if (!q) return QUICK_JUMPS;
     return QUICK_JUMPS.filter(
-      (j) => j.label.toLowerCase().includes(q) || j.tag.toLowerCase().includes(q),
+      (j) =>
+        j.label.toLowerCase().includes(q) ||
+        j.labelBn.toLowerCase().includes(q) ||
+        j.tag.toLowerCase().includes(q) ||
+        j.tagBn.toLowerCase().includes(q),
     );
   }, [searchValue]);
 
@@ -110,8 +164,14 @@ export function AdminShell({
       <div className="adm-root">
         <div className="adm-auth-gate">
           <div className="adm-auth-card">
-            <h1 className="adm-page-title">Loading Super Admin…</h1>
-            <p className="adm-page-sub">Verifying platform operator session.</p>
+            <h1 className="adm-page-title">
+              {bn ? 'সুপার অ্যাডমিন লোড হচ্ছে…' : 'Loading Super Admin…'}
+            </h1>
+            <p className="adm-page-sub">
+              {bn
+                ? 'প্ল্যাটফর্ম অপারেটর সেশন যাচাই করা হচ্ছে।'
+                : 'Verifying platform operator session.'}
+            </p>
           </div>
         </div>
       </div>
@@ -122,13 +182,20 @@ export function AdminShell({
     return (
       <div className="adm-root">
         <div className="adm-auth-gate">
-          <section className="adm-auth-card" aria-label="Super Admin sign in required">
-            <h1 className="adm-page-title">Platform Admin Access</h1>
+          <section
+            className="adm-auth-card"
+            aria-label={bn ? 'সুপার অ্যাডমিন সাইন ইন প্রয়োজন' : 'Super Admin sign in required'}
+          >
+            <h1 className="adm-page-title">
+              {bn ? 'প্ল্যাটফর্ম অ্যাডমিন অ্যাক্সেস' : 'Platform Admin Access'}
+            </h1>
             <p className="adm-page-sub">
-              Sign in with your authorized Nirvor Platform operator account to continue.
+              {bn
+                ? 'চালিয়ে যেতে আপনার অনুমোদিত নির্ভর প্ল্যাটফর্ম অপারেটর অ্যাকাউন্ট দিয়ে সাইন ইন করুন।'
+                : 'Sign in with your authorized Nirvor Platform operator account to continue.'}
             </p>
             <Link href="/sign-in" className="adm-btn adm-btn-primary adm-btn-full">
-              Sign In to Platform
+              {bn ? 'প্ল্যাটফর্মে সাইন ইন করুন' : 'Sign In to Platform'}
             </Link>
           </section>
         </div>
@@ -142,7 +209,7 @@ export function AdminShell({
         {drawerOpen ? (
           <button
             type="button"
-            aria-label="Close admin menu"
+            aria-label={bn ? 'অ্যাডমিন মেনু বন্ধ করুন' : 'Close admin menu'}
             className="adm-sidebar-backdrop-open"
             onClick={() => setDrawerOpen(false)}
           />
@@ -150,7 +217,7 @@ export function AdminShell({
 
         <aside
           className={`adm-sidebar ${drawerOpen ? 'adm-sidebar-open' : ''}`}
-          aria-label="Super Admin Navigation"
+          aria-label={bn ? 'সুপার অ্যাডমিন নেভিগেশন' : 'Super Admin Navigation'}
         >
           <div className="adm-brand-row">
             <Link href="/admin" className="adm-brand-link" onClick={() => setDrawerOpen(false)}>
@@ -165,7 +232,7 @@ export function AdminShell({
             <button
               type="button"
               className="adm-mobile-close"
-              aria-label="Close sidebar"
+              aria-label={bn ? 'সাইডবার বন্ধ করুন' : 'Close sidebar'}
               onClick={() => setDrawerOpen(false)}
             >
               ✕
@@ -174,8 +241,12 @@ export function AdminShell({
 
           <div className="adm-platform-badge">
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 700 }}>Platform (Super Admin)</div>
-              <div style={{ fontSize: '11px', color: '#8ab8a8' }}>SaaS Administration</div>
+              <div style={{ fontSize: '13px', fontWeight: 700 }}>
+                {bn ? 'প্ল্যাটফর্ম (সুপার অ্যাডমিন)' : 'Platform (Super Admin)'}
+              </div>
+              <div style={{ fontSize: '11px', color: '#8ab8a8' }}>
+                {bn ? 'SaaS অ্যাডমিনিস্ট্রেশন' : 'SaaS Administration'}
+              </div>
             </div>
           </div>
 
@@ -197,10 +268,10 @@ export function AdminShell({
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '12px' }}>
             <Link href="/erp" className="adm-btn adm-btn-sm adm-btn-full">
-              Open Tenant ERP →
+              {bn ? 'টেন্যান্ট ERP খুলুন →' : 'Open Tenant ERP →'}
             </Link>
             <Link href="/" className="adm-btn adm-btn-sm adm-btn-full">
-              ← Marketing Home
+              {bn ? '← মার্কেটিং হোম' : '← Marketing Home'}
             </Link>
           </div>
         </aside>
@@ -211,7 +282,7 @@ export function AdminShell({
               <button
                 type="button"
                 className="adm-menu-trigger"
-                aria-label="Open navigation menu"
+                aria-label={bn ? 'নেভিগেশন মেনু খুলুন' : 'Open navigation menu'}
                 onClick={() => setDrawerOpen((p) => !p)}
               >
                 <svg
@@ -242,13 +313,16 @@ export function AdminShell({
                     setSearchOpen(true);
                     onSearchChange?.(e.target.value);
                   }}
-                  placeholder={searchPlaceholder}
-                  aria-label="Search platform admin"
+                  placeholder={resolvedPlaceholder}
+                  aria-label={bn ? 'প্ল্যাটফর্ম অ্যাডমিন খুঁজুন' : 'Search platform admin'}
                 />
                 <span className="adm-kbd">Ctrl K</span>
 
                 {searchOpen ? (
-                  <section className="adm-search-dropdown" aria-label="Quick jump">
+                  <section
+                    className="adm-search-dropdown"
+                    aria-label={bn ? 'দ্রুত জাম্প' : 'Quick jump'}
+                  >
                     {quickResults.map((res) => (
                       <Link
                         key={res.href}
@@ -256,8 +330,10 @@ export function AdminShell({
                         className="adm-search-result"
                         onClick={() => setSearchOpen(false)}
                       >
-                        <span>{res.label}</span>
-                        <span className="adm-badge adm-badge-neutral">{res.tag}</span>
+                        <span>{bn ? res.labelBn : res.label}</span>
+                        <span className="adm-badge adm-badge-neutral">
+                          {bn ? res.tagBn : res.tag}
+                        </span>
                       </Link>
                     ))}
                   </section>
@@ -280,7 +356,7 @@ export function AdminShell({
                 type="button"
                 className="adm-profile-chip"
                 onClick={() => setProfileOpen((p) => !p)}
-                aria-label="Platform operator account"
+                aria-label={bn ? 'প্ল্যাটফর্ম অপারেটর অ্যাকাউন্ট' : 'Platform operator account'}
               >
                 <span className="adm-avatar">AR</span>
                 <span
@@ -288,12 +364,14 @@ export function AdminShell({
                   style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}
                 >
                   <strong style={{ fontSize: '13px' }}>{session.fullName}</strong>
-                  <span style={{ fontSize: '11px', color: '#5b706b' }}>Super Admin</span>
+                  <span style={{ fontSize: '11px', color: '#5b706b' }}>
+                    {bn ? 'সুপার অ্যাডমিন' : 'Super Admin'}
+                  </span>
                 </span>
               </button>
 
               {profileOpen ? (
-                <section className="adm-popover" aria-label="Account menu">
+                <section className="adm-popover" aria-label={bn ? 'অ্যাকাউন্ট মেনু' : 'Account menu'}>
                   <div className="adm-list-title">{session.fullName}</div>
                   <div className="adm-list-sub" style={{ marginBottom: '10px' }}>
                     {session.email}
@@ -307,7 +385,7 @@ export function AdminShell({
                       router.push('/sign-in');
                     }}
                   >
-                    Sign Out
+                    {bn ? 'সাইন আউট' : 'Sign Out'}
                   </button>
                 </section>
               ) : null}
@@ -318,24 +396,27 @@ export function AdminShell({
         </div>
       </div>
 
-      <nav className="adm-bottom-nav" aria-label="Mobile admin navigation">
+      <nav
+        className="adm-bottom-nav"
+        aria-label={bn ? 'মোবাইল অ্যাডমিন নেভিগেশন' : 'Mobile admin navigation'}
+      >
         <Link
           href="/admin"
           className={`adm-bottom-link ${pathname === '/admin' ? 'adm-bottom-link-active' : ''}`}
         >
-          <span>Overview</span>
+          <span>{bn ? 'ওভারভিউ' : 'Overview'}</span>
         </Link>
         <Link
           href="/admin/tenants"
           className={`adm-bottom-link ${pathname === '/admin/tenants' ? 'adm-bottom-link-active' : ''}`}
         >
-          <span>Tenants</span>
+          <span>{bn ? 'টেন্যান্ট' : 'Tenants'}</span>
         </Link>
         <Link href="/erp" className="adm-bottom-link">
-          <span>ERP App</span>
+          <span>{bn ? 'ERP অ্যাপ' : 'ERP App'}</span>
         </Link>
         <Link href="/" className="adm-bottom-link">
-          <span>Home</span>
+          <span>{bn ? 'হোম' : 'Home'}</span>
         </Link>
       </nav>
     </div>
