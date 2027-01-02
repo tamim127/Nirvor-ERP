@@ -294,11 +294,10 @@ export function SiteFooter({ lang }: { lang: HomeLanguage }) {
         <div className="footer-bottom">
           <p>{copy.footer.copyright}</p>
           <div className="footer-legal">
-            {copy.footer.legal.map((item) => (
-              <a key={item} href="#cta-banner">
-                {item}
-              </a>
-            ))}
+            <Link href="/faq">{lang === 'bn' ? 'প্রশ্নোত্তর' : 'FAQ'}</Link>
+            <Link href="/privacy">{copy.footer.legal[0]}</Link>
+            <Link href="/terms">{copy.footer.legal[1]}</Link>
+            <Link href="/cookies">{copy.footer.legal[2]}</Link>
           </div>
         </div>
       </div>

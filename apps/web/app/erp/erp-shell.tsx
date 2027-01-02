@@ -10,6 +10,7 @@ import {
   type NirvorUserSession,
   saveAuthSession,
 } from '../lib/auth-session';
+import { type AppLocale, applyLocale, ERP_NAV_BN, readStoredLocale, tNav } from '../lib/i18n';
 import './erp.css';
 
 interface ErpShellProps {
@@ -240,6 +241,7 @@ const NAV_ITEMS: NavItem[] = [
       { label: 'Add-ons, Invoices & Retry', href: '/erp/organization/billing' },
       { label: 'Organization Settings', href: '/erp/organization/settings' },
       { label: 'Branding, Fields & Backup', href: '/erp/settings/advanced' },
+      { label: 'Data Export & Closure', href: '/erp/organization/closure' },
     ],
   },
   { label: 'Employee Portal (ESS)', href: '/ess', icon: 'hr', matchPaths: ['/ess'] },
@@ -576,12 +578,38 @@ export function ErpShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [locale, setLocale] = useState<AppLocale>('en');
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setSession(getAuthSession());
+    setLocale(readStoredLocale());
     setHydrated(true);
+    const onLocale = (e: Event) => {
+      const next = (e as CustomEvent<AppLocale>).detail;
+      if (next === 'en' || next === 'bn') setLocale(next);
+    };
+    window.addEventListener('nirvor:localechange', onLocale);
+    return () => window.removeEventListener('nirvor:localechange', onLocale);
   }, []);
+
+  useEffect(() => {
+    const activeGroup = NAV_ITEMS.find((item) => item.matchPaths?.includes(pathname));
+    if (activeGroup?.children) {
+      setExpandedGroups((prev) => ({ ...prev, [activeGroup.label]: true }));
+    }
+  }, [pathname]);
+
+  const toggleGroup = (label: string) => {
+    setExpandedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
+  };
+
+  const toggleLocale = () => {
+    const next: AppLocale = locale === 'en' ? 'bn' : 'en';
+    setLocale(next);
+    applyLocale(next);
+  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -769,32 +797,52 @@ export function ErpShell({
           <nav className="erp-nav">
             {NAV_ITEMS.map((item) => {
               const isActive = item.matchPaths?.includes(pathname) ?? false;
+              const isExpanded = expandedGroups[item.label] ?? isActive;
               if (item.children) {
                 return (
                   <div key={item.label} className="erp-nav-group">
-                    <Link
-                      href={item.href}
-                      className={`erp-nav-link ${isActive ? 'erp-nav-link-active' : ''}`}
-                      onClick={() => setDrawerOpen(false)}
+                    <button
+                      type="button"
+                      className={`erp-nav-link erp-nav-toggle ${isActive ? 'erp-nav-link-active' : ''}`}
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleGroup(item.label)}
                     >
                       <NavIcon name={item.icon} />
-                      <span className="erp-nav-label">{item.label}</span>
-                    </Link>
-                    <div className="erp-nav-sublist">
-                      {item.children.map((sub) => {
-                        const subActive = pathname === sub.href;
-                        return (
-                          <Link
-                            key={sub.href}
-                            href={sub.href}
-                            className={`erp-nav-sublink ${subActive ? 'erp-nav-sublink-active' : ''}`}
-                            onClick={() => setDrawerOpen(false)}
-                          >
-                            <span>{sub.label}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
+                      <span className="erp-nav-label">{tNav(item.label, locale, ERP_NAV_BN)}</span>
+                      <span
+                        className={`erp-nav-chevron ${isExpanded ? 'erp-nav-chevron-open' : ''}`}
+                        aria-hidden="true"
+                      >
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          aria-hidden="true"
+                        >
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </span>
+                    </button>
+                    {isExpanded ? (
+                      <div className="erp-nav-sublist">
+                        {item.children.map((sub) => {
+                          const subActive = pathname === sub.href;
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              className={`erp-nav-sublink ${subActive ? 'erp-nav-sublink-active' : ''}`}
+                              onClick={() => setDrawerOpen(false)}
+                            >
+                              <span>{tNav(sub.label, locale, ERP_NAV_BN)}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                   </div>
                 );
               }
@@ -807,7 +855,7 @@ export function ErpShell({
                   onClick={() => setDrawerOpen(false)}
                 >
                   <NavIcon name={item.icon} />
-                  <span className="erp-nav-label">{item.label}</span>
+                  <span className="erp-nav-label">{tNav(item.label, locale, ERP_NAV_BN)}</span>
                 </Link>
               );
             })}
@@ -927,8 +975,19 @@ export function ErpShell({
             <div className="erp-topbar-right">
               <button
                 type="button"
+                className="erp-btn erp-btn-sm"
+                onClick={toggleLocale}
+                aria-label={
+                  locale === 'en' ? 'Switch language to Bangla' : 'Switch language to English'
+                }
+              >
+                {locale === 'en' ? 'বাংলা' : 'EN'}
+              </button>
+
+              <button
+                type="button"
                 className="erp-icon-btn"
-                aria-label="Notifications"
+                aria-label={locale === 'bn' ? 'নোটিফিকেশন' : 'Notifications'}
                 onClick={() => {
                   setNotifOpen((prev) => !prev);
                   setProfileOpen(false);
@@ -949,7 +1008,11 @@ export function ErpShell({
                 <span className="erp-notif-dot" aria-hidden="true" />
               </button>
 
-              <Link href="/erp" className="erp-icon-btn" aria-label="Help and documentation">
+              <Link
+                href="/support"
+                className="erp-icon-btn erp-help-btn"
+                aria-label={locale === 'bn' ? 'সাপোর্ট ও সহায়তা' : 'Help and documentation'}
+              >
                 <svg
                   width="18"
                   height="18"

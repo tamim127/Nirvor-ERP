@@ -2,11 +2,12 @@
 .solutions-page-root h1,
 .solutions-page-root h2,
 .solutions-page-root h3 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  font-family: var(--font-display);
 }
 
 html[lang='bn'] .solutions-page-root {
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  font-family: var(--font-bangla);
+  line-height: 1.64;
 }
 
 .solutions-hero {

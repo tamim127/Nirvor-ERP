@@ -7,11 +7,17 @@
   --sup-ink: #102430;
   --sup-muted: #50636e;
   --sup-line: #dce8e3;
-  --sup-font-display: 'Outfit', var(--font-sans), 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  --sup-font-display: var(--font-display);
 
   background: var(--sup-bg);
   color: var(--sup-ink);
-  font-family: var(--font-sans), 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  font-family: var(--font-sans);
+}
+
+html[lang='bn'] .sup-root {
+  font-family: var(--font-bangla);
+  line-height: 1.64;
+  letter-spacing: 0;
 }
 
 .sup-hero {
@@ -61,10 +67,16 @@
   font-size: 0.95rem;
   font-family: inherit;
   color: var(--sup-ink);
+  box-shadow: var(--shadow-md);
+}
+
+.sup-search-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--brand-ring);
 }
 
 .sup-main {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 24px 16px 56px;
   display: flex;
@@ -140,16 +152,19 @@
   border-radius: 16px;
   border: 1px solid var(--sup-line);
   background: var(--sup-surface);
+  box-shadow: var(--shadow-sm);
   text-align: left;
   font-family: inherit;
   cursor: pointer;
   transition:
     border-color 0.2s ease,
-    transform 0.2s ease;
+    box-shadow 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sup-kb-card:hover {
   border-color: var(--sup-brand);
+  box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }
 
@@ -173,6 +188,7 @@
   border: 1px solid var(--sup-line);
   border-radius: 18px;
   padding: 18px;
+  box-shadow: var(--shadow-sm);
 }
 
 .sup-card-head {
@@ -255,6 +271,7 @@
   background: #ffffff;
   border-radius: 18px;
   padding: 22px;
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -273,4 +290,13 @@
   border: 1px solid var(--sup-line);
   font-size: 0.88rem;
   font-family: inherit;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.sup-input:focus {
+  outline: none;
+  border-color: var(--sup-brand);
+  box-shadow: 0 0 0 3px var(--brand-ring);
 }

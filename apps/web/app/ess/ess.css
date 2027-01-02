@@ -9,12 +9,12 @@
   --ess-ink: #102430;
   --ess-muted: #546873;
   --ess-line: #dce8e3;
-  --ess-font-display: 'Outfit', var(--font-sans), 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  --ess-font-display: var(--font-display);
 
   min-height: 100dvh;
   background: var(--ess-bg);
   color: var(--ess-ink);
-  font-family: var(--font-sans), 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  font-family: var(--font-sans);
   padding-bottom: 76px;
   overflow-x: clip;
 }
@@ -75,7 +75,7 @@
 }
 
 .ess-layout {
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 16px;
   display: grid;
@@ -91,6 +91,7 @@
   border: 1px solid var(--ess-line);
   border-radius: 18px;
   padding: 14px;
+  box-shadow: var(--shadow-sm);
   align-self: start;
 }
 
@@ -187,6 +188,7 @@
   border: 1px solid var(--ess-line);
   border-radius: 16px;
   padding: 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .ess-card-head {
@@ -248,6 +250,7 @@
   border: 1px solid var(--ess-line);
   border-radius: 14px;
   padding: 14px;
+  box-shadow: var(--shadow-xs);
 }
 
 .ess-stat-label {
@@ -326,12 +329,21 @@
   padding: 9px 16px;
   border: 0;
   border-radius: 10px;
-  background: var(--ess-brand-dark);
+  background: linear-gradient(135deg, var(--ess-brand) 0%, var(--ess-brand-dark) 100%);
   color: #ffffff;
   font-size: 0.86rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgba(6, 116, 88, 0.22);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.18s ease;
+}
+
+.ess-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
 }
 
 .ess-btn-secondary {
@@ -348,6 +360,14 @@
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.ess-btn-secondary:hover {
+  border-color: var(--ess-brand);
+  background: #f4fbf8;
 }
 
 .ess-bottom-nav {
@@ -396,6 +416,7 @@
   background: #ffffff;
   border-radius: 18px;
   padding: 20px;
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -419,6 +440,21 @@
   border: 1px solid var(--ess-line);
   font-size: 0.88rem;
   font-family: inherit;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.ess-input:focus {
+  outline: none;
+  border-color: var(--ess-brand);
+  box-shadow: 0 0 0 3px var(--brand-ring);
+}
+
+html[lang='bn'] .ess-root {
+  font-family: var(--font-bangla);
+  line-height: 1.64;
+  letter-spacing: 0;
 }
 
 @media (min-width: 768px) {

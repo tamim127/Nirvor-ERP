@@ -1,0 +1,276 @@
+/* Bilingual Legal & FAQ Pages Styles */
+.legal-root h1,
+.legal-root h2,
+.legal-root h3 {
+  font-family: var(--font-display);
+}
+
+html[lang='bn'] .legal-root {
+  font-family: var(--font-bangla);
+  line-height: 1.64;
+}
+
+.legal-hero {
+  position: relative;
+  padding: 32px 0 36px;
+  background: linear-gradient(180deg, #f3faf7 0%, #e7f6f0 60%, #ffffff 100%);
+  overflow: hidden;
+}
+
+.legal-hero-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 820px;
+}
+
+.legal-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #4b5e6b;
+  margin-bottom: 12px;
+}
+
+.legal-breadcrumb a {
+  color: #08735e;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.legal-title {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #122634;
+}
+
+.legal-subtitle {
+  margin: 12px 0 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: #4b5e6b;
+}
+
+.legal-notice-banner {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legal-body-section {
+  padding: 28px 0 52px;
+  background: #ffffff;
+}
+
+.legal-layout {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.legal-toc {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid #dce5e9;
+  background: #f8fbfa;
+  display: grid;
+  gap: 8px;
+}
+
+.legal-toc h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #122634;
+}
+
+.legal-toc a {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #08735e;
+  text-decoration: none;
+  padding: 4px 0;
+}
+
+.legal-toc a:hover {
+  text-decoration: underline;
+}
+
+.legal-content {
+  display: grid;
+  gap: 18px;
+}
+
+.legal-card {
+  padding: 22px;
+  border-radius: 16px;
+  border: 1px solid #dce5e9;
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.legal-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: #c4dcd3;
+}
+
+.legal-card h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  color: #122634;
+}
+
+.legal-card p,
+.legal-card li {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #3e525f;
+}
+
+.legal-card ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+/* Cookie Switch Controls */
+.cookie-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cookie-switch-btn {
+  min-width: 84px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cookie-switch-btn.is-on {
+  background: #08735e;
+  border-color: #08735e;
+  color: #ffffff;
+}
+
+.cookie-switch-btn:disabled {
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+/* FAQ Search & Tabs */
+.faq-search-bar {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.faq-search-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 14.5px;
+  color: #122634;
+}
+
+.faq-cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.faq-cat-tab {
+  min-height: 44px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid #dce5e9;
+  background: #ffffff;
+  color: #3e525f;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.faq-cat-tab.is-active {
+  background: #08735e;
+  border-color: #08735e;
+  color: #ffffff;
+}
+
+.faq-accordion-list {
+  display: grid;
+  gap: 10px;
+}
+
+.faq-acc-card {
+  border-radius: 14px;
+  border: 1px solid #dce5e9;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.faq-acc-card.is-open {
+  border-color: #08735e;
+}
+
+.faq-acc-btn {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 18px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #122634;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.faq-acc-body {
+  padding: 0 18px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4b5e6b;
+}
+
+@media (min-width: 900px) {
+  .legal-layout {
+    grid-template-columns: 260px 1fr;
+  }
+
+  .legal-toc {
+    position: sticky;
+    top: 84px;
+  }
+}

@@ -65,4 +65,9 @@
   .erp-sec-grid {
     grid-template-columns: 1fr;
   }
+
+  .erp-swatch-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

@@ -4,17 +4,48 @@ import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
 import { NirvorLogoMark } from '../home/icons';
 import { DEFAULT_DEMO_SESSION, getAuthSession, type NirvorUserSession } from '../lib/auth-session';
+import { type AppLocale, applyLocale, readStoredLocale } from '../lib/i18n';
 import './ess.css';
 
 export type EssTab = 'home' | 'leave' | 'attendance' | 'payslips' | 'expenses' | 'profile';
 
-const ESS_TABS: { id: EssTab; label: string; shortLabel: string }[] = [
-  { id: 'home', label: 'ESS Home', shortLabel: 'Home' },
-  { id: 'leave', label: 'My Leave', shortLabel: 'Leave' },
-  { id: 'attendance', label: 'My Attendance', shortLabel: 'Attend' },
-  { id: 'payslips', label: 'My Payslips', shortLabel: 'Payslip' },
-  { id: 'expenses', label: 'My Expenses', shortLabel: 'Expense' },
-  { id: 'profile', label: 'My Profile', shortLabel: 'Profile' },
+const ESS_TABS: {
+  id: EssTab;
+  label: string;
+  labelBn: string;
+  shortLabel: string;
+  shortLabelBn: string;
+}[] = [
+  { id: 'home', label: 'ESS Home', labelBn: 'হোম', shortLabel: 'Home', shortLabelBn: 'হোম' },
+  { id: 'leave', label: 'My Leave', labelBn: 'আমার ছুটি', shortLabel: 'Leave', shortLabelBn: 'ছুটি' },
+  {
+    id: 'attendance',
+    label: 'My Attendance',
+    labelBn: 'উপস্থিতি',
+    shortLabel: 'Attend',
+    shortLabelBn: 'হাজিরা',
+  },
+  {
+    id: 'payslips',
+    label: 'My Payslips',
+    labelBn: 'পে-স্লিপ',
+    shortLabel: 'Payslip',
+    shortLabelBn: 'বেতন',
+  },
+  {
+    id: 'expenses',
+    label: 'My Expenses',
+    labelBn: 'আমার খরচ',
+    shortLabel: 'Expense',
+    shortLabelBn: 'খরচ',
+  },
+  {
+    id: 'profile',
+    label: 'My Profile',
+    labelBn: 'প্রোফাইল',
+    shortLabel: 'Profile',
+    shortLabelBn: 'প্রোফাইল',
+  },
 ];
 
 export function EssShell({
@@ -27,28 +58,50 @@ export function EssShell({
   children: (session: NirvorUserSession) => ReactNode;
 }) {
   const [session, setSession] = useState<NirvorUserSession>(DEFAULT_DEMO_SESSION);
+  const [locale, setLocale] = useState<AppLocale>('en');
 
   useEffect(() => {
     const stored = getAuthSession();
     if (stored) {
       setSession(stored);
     }
+    setLocale(readStoredLocale());
+    const onLocale = (e: Event) => {
+      const next = (e as CustomEvent<AppLocale>).detail;
+      if (next === 'en' || next === 'bn') setLocale(next);
+    };
+    window.addEventListener('nirvor:localechange', onLocale);
+    return () => window.removeEventListener('nirvor:localechange', onLocale);
   }, []);
+
+  const toggleLocale = () => {
+    const next: AppLocale = locale === 'en' ? 'bn' : 'en';
+    setLocale(next);
+    applyLocale(next);
+  };
 
   return (
     <div className="ess-root">
       <header className="ess-topbar">
         <Link href="/ess" className="ess-brand">
           <NirvorLogoMark width={30} height={30} />
-          <span>Nirvor ESS</span>
+          <span>{locale === 'bn' ? 'নির্ভর ESS' : 'Nirvor ESS'}</span>
         </Link>
 
         <nav className="ess-top-links" aria-label="Portal switch">
+          <button
+            type="button"
+            className="ess-top-link"
+            onClick={toggleLocale}
+            style={{ background: 'transparent', border: '1px solid #d5e4dd', cursor: 'pointer' }}
+          >
+            {locale === 'en' ? 'বাংলা' : 'EN'}
+          </button>
           <Link href="/erp" className="ess-top-link">
-            ERP Workspace
+            {locale === 'bn' ? 'ERP ওয়ার্কস্পেস' : 'ERP Workspace'}
           </Link>
           <Link href="/" className="ess-top-link">
-            Home
+            {locale === 'bn' ? 'হোম' : 'Home'}
           </Link>
         </nav>
       </header>
@@ -63,7 +116,7 @@ export function EssShell({
               onClick={() => onSelectTab(tab.id)}
               aria-current={activeTab === tab.id ? 'page' : undefined}
             >
-              <span>{tab.label}</span>
+              <span>{locale === 'bn' ? tab.labelBn : tab.label}</span>
             </button>
           ))}
         </aside>
@@ -79,7 +132,7 @@ export function EssShell({
             className={`ess-bottom-btn ${activeTab === tab.id ? 'is-active' : ''}`}
             onClick={() => onSelectTab(tab.id)}
           >
-            <span>{tab.shortLabel}</span>
+            <span>{locale === 'bn' ? tab.shortLabelBn : tab.shortLabel}</span>
           </button>
         ))}
       </nav>

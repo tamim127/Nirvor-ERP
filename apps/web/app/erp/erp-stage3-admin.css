@@ -59,3 +59,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+.erp-segment-card,
+.erp-cat-card {
+  min-width: 0;
+  box-shadow: var(--shadow-sm, 0 2px 8px rgba(8, 36, 29, 0.05));
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.erp-segment-card:hover,
+.erp-cat-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md, 0 8px 24px rgba(8, 36, 29, 0.07));
+}

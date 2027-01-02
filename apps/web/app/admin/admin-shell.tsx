@@ -10,6 +10,7 @@ import {
   type NirvorUserSession,
   saveAuthSession,
 } from '../lib/auth-session';
+import { ADMIN_NAV_BN, type AppLocale, applyLocale, readStoredLocale, tNav } from '../lib/i18n';
 import './admin.css';
 
 interface AdminShellProps {
@@ -51,12 +52,26 @@ export function AdminShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [locale, setLocale] = useState<AppLocale>('en');
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setSession(getAuthSession());
+    setLocale(readStoredLocale());
     setHydrated(true);
+    const onLocale = (e: Event) => {
+      const next = (e as CustomEvent<AppLocale>).detail;
+      if (next === 'en' || next === 'bn') setLocale(next);
+    };
+    window.addEventListener('nirvor:localechange', onLocale);
+    return () => window.removeEventListener('nirvor:localechange', onLocale);
   }, []);
+
+  const toggleLocale = () => {
+    const next: AppLocale = locale === 'en' ? 'bn' : 'en';
+    setLocale(next);
+    applyLocale(next);
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -179,7 +194,7 @@ export function AdminShell({
                   className={`adm-nav-link ${active ? 'adm-nav-link-active' : ''}`}
                   onClick={() => setDrawerOpen(false)}
                 >
-                  <span>{item.label}</span>
+                  <span>{tNav(item.label, locale, ADMIN_NAV_BN)}</span>
                 </Link>
               );
             })}
@@ -256,6 +271,16 @@ export function AdminShell({
             </div>
 
             <div className="adm-topbar-right">
+              <button
+                type="button"
+                className="adm-btn adm-btn-sm"
+                onClick={toggleLocale}
+                aria-label={
+                  locale === 'en' ? 'Switch language to Bangla' : 'Switch language to English'
+                }
+              >
+                {locale === 'en' ? 'বাংলা' : 'EN'}
+              </button>
               <button
                 type="button"
                 className="adm-profile-chip"

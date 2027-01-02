@@ -278,4 +278,26 @@
   .erp-modules-grid {
     grid-template-columns: 1fr;
   }
+
+  .erp-settings-tab,
+  .erp-tree-btn {
+    min-height: 44px;
+  }
+}
+
+.erp-plan-tier {
+  box-shadow: var(--shadow-sm, 0 2px 8px rgba(8, 36, 29, 0.05));
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+  min-width: 0;
+}
+
+.erp-plan-tier:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md, 0 8px 24px rgba(8, 36, 29, 0.07));
+}
+
+.erp-sub-hero h2 {
+  font-family: var(--font-display);
 }

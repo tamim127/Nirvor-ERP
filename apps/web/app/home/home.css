@@ -7,12 +7,11 @@
   --home-brand-dark: #065a49;
   --home-brand-soft: #e6f5ef;
   --home-border: #dce5e9;
-  --home-shadow-sm: 0 8px 24px rgba(12, 46, 39, 0.06);
-  --home-shadow-lg: 0 28px 64px rgba(12, 52, 42, 0.16);
+  --home-shadow-sm: var(--shadow-sm);
+  --home-shadow-lg: var(--shadow-lg);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
-  font-family:
-    'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+  font-family: var(--font-sans);
   min-height: 100dvh;
   background: var(--home-bg);
   color: var(--home-ink);
@@ -21,19 +20,9 @@
 }
 
 html[lang='bn'] .home-root {
-  font-family:
-    'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', 'Nirmala UI', system-ui, sans-serif;
+  font-family: var(--font-bangla);
+  line-height: 1.64;
   letter-spacing: 0;
-}
-
-html[lang='bn'] .hero-title {
-  line-height: 1.24;
-  letter-spacing: -0.01em;
-}
-
-html[lang='bn'] .hero-subtitle,
-html[lang='bn'] .section-subtitle {
-  line-height: 1.72;
 }
 
 .home-skip-link {
@@ -406,8 +395,7 @@ html[lang='bn'] .section-subtitle {
 .section-title,
 .industries-heading,
 .cta-title {
-  font-family:
-    'Outfit', 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-family: var(--font-display);
 }
 
 .mockup-kpi-value,
@@ -1796,6 +1784,16 @@ html[lang='bn'] .section-subtitle {
   .footer-top {
     grid-template-columns: 240px 1fr;
   }
+}
+
+html[lang='bn'] .hero-title {
+  line-height: 1.24;
+  letter-spacing: -0.01em;
+}
+
+html[lang='bn'] .hero-subtitle,
+html[lang='bn'] .section-subtitle {
+  line-height: 1.72;
 }
 
 @media (prefers-reduced-motion: reduce) {
