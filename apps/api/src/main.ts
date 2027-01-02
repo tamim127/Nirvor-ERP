@@ -2,7 +2,11 @@ import { readConfiguration } from '@nirvor/contracts';
 import {
   appendInventoryAdjustment,
   authenticateUser,
+  createEmployeeRecord,
+  createJournalEntryRecord,
+  createPayrollRunRecord,
   createPool,
+  createPurchaseOrderRecord,
   createSalesOrderRecord,
   createSession,
   resolveAuthorizedContext,
@@ -10,11 +14,13 @@ import {
   resolveTenantPermissions,
   revokeSession,
   transitionCrmLeadRecord,
+  transitionProjectTaskRecord,
 } from '@nirvor/database';
 import {
   createApp,
   type AuthPort,
   type CrmLeadTransitionPort,
+  type ErpPorts,
   type InventoryAdjustPort,
   type SalesOrderCreatePort,
 } from './app.js';
@@ -62,6 +68,48 @@ try {
         request,
       ),
   };
+  const erpPorts: ErpPorts = {
+    purchaseOrderCreate: {
+      create: ({ userId, tenantId, branchId, request }) =>
+        createPurchaseOrderRecord(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['procurement.po.create']) },
+          request,
+        ),
+    },
+    journalEntryCreate: {
+      create: ({ userId, tenantId, branchId, request }) =>
+        createJournalEntryRecord(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['finance.journal.create']) },
+          request,
+        ),
+    },
+    employeeCreate: {
+      create: ({ userId, tenantId, branchId, request }) =>
+        createEmployeeRecord(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['hr.employee.create']) },
+          request,
+        ),
+    },
+    payrollRunCreate: {
+      create: ({ userId, tenantId, branchId, request }) =>
+        createPayrollRunRecord(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['payroll.run.create']) },
+          request,
+        ),
+    },
+    projectTaskTransition: {
+      transition: ({ userId, tenantId, branchId, request }) =>
+        transitionProjectTaskRecord(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['project.task.transition']) },
+          request,
+        ),
+    },
+  };
   const app = await createApp(
     config,
     async () => {
@@ -73,6 +121,7 @@ try {
     crmLeadTransition,
     salesOrderCreate,
     inventoryAdjust,
+    { erpPorts },
   );
   await app.listen(config.API_PORT, config.API_HOST);
   console.log(

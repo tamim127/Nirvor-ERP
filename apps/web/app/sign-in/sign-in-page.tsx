@@ -14,6 +14,7 @@ import {
 import {
   DEFAULT_DEMO_SESSION,
   getAuthSession,
+  loginWithApi,
   type NirvorUserSession,
   saveAuthSession,
 } from '../lib/auth-session';
@@ -30,16 +31,6 @@ import {
 } from './auth-shared';
 import '../auth-pages.css';
 
-function deriveNameFromEmail(emailAddress: string): string {
-  const local = emailAddress.split('@')[0]?.trim() ?? '';
-  if (!local) return DEFAULT_DEMO_SESSION.fullName;
-  return local
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
 export function SignInPage() {
   const router = useRouter();
   const [lang, setLang] = useState<'en' | 'bn'>('en');
@@ -48,6 +39,7 @@ export function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [apiOfflineMessage, setApiOfflineMessage] = useState('');
   const [existingSession, setExistingSession] = useState<NirvorUserSession | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -55,8 +47,9 @@ export function SignInPage() {
     setExistingSession(getAuthSession());
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setApiOfflineMessage('');
     if (!email.trim() || !email.includes('@')) {
       setErrorMessage('Please enter a valid work email address.');
       return;
@@ -67,15 +60,27 @@ export function SignInPage() {
     }
     setErrorMessage('');
     setSubmitting(true);
-    saveAuthSession({
-      email: email.trim(),
-      fullName: deriveNameFromEmail(email),
-    });
-    router.push('/erp');
+
+    const result = await loginWithApi(email.trim(), password);
+    if (result.ok && result.source === 'api') {
+      router.push('/erp');
+      return;
+    }
+
+    setSubmitting(false);
+    if (result.source === 'unavailable') {
+      setApiOfflineMessage(
+        'The authentication API is currently offline or unreachable. Use Quick Demo Sign-In below to explore in local preview mode.',
+      );
+      return;
+    }
+
+    setErrorMessage(result.error ?? 'Invalid email or password. Please try again.');
   }
 
   function handleDemoSignIn() {
     setErrorMessage('');
+    setApiOfflineMessage('');
     setSubmitting(true);
     saveAuthSession(DEFAULT_DEMO_SESSION);
     router.push('/erp');
@@ -83,6 +88,7 @@ export function SignInPage() {
 
   function handleSso(provider: 'Google' | 'Microsoft') {
     setErrorMessage('');
+    setApiOfflineMessage('');
     setSubmitting(true);
     saveAuthSession({
       fullName: DEFAULT_DEMO_SESSION.fullName,
@@ -184,6 +190,29 @@ export function SignInPage() {
                   <div className="auth-banner auth-banner-error" role="alert">
                     <InfoIcon width={18} height={18} />
                     <span>{errorMessage}</span>
+                  </div>
+                ) : null}
+
+                {apiOfflineMessage ? (
+                  <div className="auth-banner auth-banner-info" role="status">
+                    <InfoIcon width={18} height={18} />
+                    <span>
+                      {apiOfflineMessage}{' '}
+                      <button
+                        type="button"
+                        className="auth-link"
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          font: 'inherit',
+                          cursor: 'pointer',
+                        }}
+                        onClick={handleDemoSignIn}
+                      >
+                        Quick Demo Sign-In &rarr;
+                      </button>
+                    </span>
                   </div>
                 ) : null}
 

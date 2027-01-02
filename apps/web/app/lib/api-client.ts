@@ -87,6 +87,73 @@ export interface AdjustInventoryStockResponse {
   deltaQuantity: number;
 }
 
+export interface CreatePurchaseOrderRequest {
+  commandId: string;
+  supplierName: string;
+  warehouseName: string;
+  amountMinor: number;
+  currency?: string;
+  itemsSummary: string;
+}
+
+export interface CreatePurchaseOrderResponse {
+  purchaseOrderId: string;
+  status: string;
+}
+
+export interface CreateJournalEntryRequest {
+  commandId: string;
+  particulars: string;
+  accountName: string;
+  entryType: 'debit' | 'credit';
+  amountMinor: number;
+  currency?: string;
+}
+
+export interface CreateJournalEntryResponse {
+  voucherNo: string;
+  status: string;
+}
+
+export interface CreateEmployeeRequest {
+  commandId: string;
+  fullName: string;
+  email: string;
+  department: string;
+  designation: string;
+}
+
+export interface CreateEmployeeResponse {
+  employeeId: string;
+  status: string;
+}
+
+export interface CreatePayrollRunRequest {
+  commandId: string;
+  period: string;
+  payDate: string;
+  employeeCount: number;
+}
+
+export interface CreatePayrollRunResponse {
+  payrollRunId: string;
+  status: string;
+}
+
+export type ProjectTaskState = 'todo' | 'in_progress' | 'review' | 'completed';
+
+export interface TransitionProjectTaskRequest {
+  commandId: string;
+  taskId: string;
+  projectName: string;
+  toState: ProjectTaskState;
+}
+
+export interface TransitionProjectTaskResponse {
+  taskId: string;
+  status: ProjectTaskState;
+}
+
 export interface RequestOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -403,6 +470,112 @@ export function adjustInventoryStock(
   options?: ScopedRequestOptions,
 ): Promise<AdjustInventoryStockResponse> {
   return requestJson<AdjustInventoryStockResponse>('/v1/inventory/adjust', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify(payload),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiCreatePurchaseOrder(
+  payload: CreatePurchaseOrderRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreatePurchaseOrderResponse> {
+  return createPurchaseOrder(payload, options);
+}
+
+export function createPurchaseOrder(
+  payload: CreatePurchaseOrderRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreatePurchaseOrderResponse> {
+  return requestJson<CreatePurchaseOrderResponse>('/v1/procurement/purchase-orders', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify({
+      ...payload,
+      currency: payload.currency ?? 'BDT',
+    }),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiCreateJournalEntry(
+  payload: CreateJournalEntryRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateJournalEntryResponse> {
+  return createJournalEntry(payload, options);
+}
+
+export function createJournalEntry(
+  payload: CreateJournalEntryRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateJournalEntryResponse> {
+  return requestJson<CreateJournalEntryResponse>('/v1/finance/journal-entries', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify({
+      ...payload,
+      currency: payload.currency ?? 'BDT',
+    }),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiCreateEmployee(
+  payload: CreateEmployeeRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateEmployeeResponse> {
+  return createEmployee(payload, options);
+}
+
+export function createEmployee(
+  payload: CreateEmployeeRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateEmployeeResponse> {
+  return requestJson<CreateEmployeeResponse>('/v1/hr/employees', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify(payload),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiCreatePayrollRun(
+  payload: CreatePayrollRunRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreatePayrollRunResponse> {
+  return createPayrollRun(payload, options);
+}
+
+export function createPayrollRun(
+  payload: CreatePayrollRunRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreatePayrollRunResponse> {
+  return requestJson<CreatePayrollRunResponse>('/v1/payroll/runs', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify(payload),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiTransitionProjectTask(
+  payload: TransitionProjectTaskRequest,
+  options?: ScopedRequestOptions,
+): Promise<TransitionProjectTaskResponse> {
+  return transitionProjectTask(payload, options);
+}
+
+export function transitionProjectTask(
+  payload: TransitionProjectTaskRequest,
+  options?: ScopedRequestOptions,
+): Promise<TransitionProjectTaskResponse> {
+  return requestJson<TransitionProjectTaskResponse>('/v1/projects/tasks/transition', {
     method: 'POST',
     headers: buildScopeHeaders(options),
     body: JSON.stringify(payload),

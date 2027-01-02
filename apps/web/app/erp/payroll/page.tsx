@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
+import { ApiError, apiCreatePayrollRun } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 import '../erp.css';
 import '../erp-modules.css';
@@ -157,6 +159,11 @@ export default function PayrollPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showPayslipModal, setShowPayslipModal] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   const [newPeriod, setNewPeriod] = useState('December 2026');
   const [newPayDate, setNewPayDate] = useState('Dec 31, 2026');
@@ -164,14 +171,16 @@ export default function PayrollPage() {
 
   const selectedRun = runs.find((r) => r.id === selectedRunId) ?? runs[0];
 
-  const handleCreateRun = (event: FormEvent<HTMLFormElement>) => {
+  const handleCreateRun = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextIdx = 12 + runs.length - INITIAL_RUNS.length;
+    const previewId = `PR-2026-${nextIdx}`;
+    const employeeCount = Number(newEmployees) || 248;
     const created: PayrollRun = {
-      id: `PR-2026-${nextIdx}`,
+      id: previewId,
       period: newPeriod,
       payDate: newPayDate,
-      employees: Number(newEmployees) || 248,
+      employees: employeeCount,
       grossBdt: 'BDT 28,65,000',
       deductionsBdt: 'BDT 3,65,000',
       netBdt: 'BDT 25,00,000',
@@ -181,7 +190,49 @@ export default function PayrollPage() {
     setRuns((prev) => [created, ...prev]);
     setSelectedRunId(created.id);
     setShowCreateModal(false);
-    setToastMsg(`Created draft payroll run ${created.id} for ${created.period}.`);
+    setIsSyncing(true);
+
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      const response = await apiCreatePayrollRun(
+        {
+          commandId: crypto.randomUUID(),
+          period: created.period,
+          payDate: created.payDate,
+          employeeCount,
+        },
+        scope,
+      );
+      const savedId = response.payrollRunId || previewId;
+      setRuns((prev) => prev.map((r) => (r.id === previewId ? { ...r, id: savedId } : r)));
+      setSelectedRunId(savedId);
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — payroll run ${savedId} saved for ${created.period}.`,
+      });
+      setToastMsg(`Created draft payroll run ${savedId} for ${created.period}.`);
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${previewId} is shown locally and not persisted to the server.`,
+      });
+      setToastMsg('');
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const updateRunStatus = (id: string, status: RunStatus) => {
@@ -218,7 +269,30 @@ export default function PayrollPage() {
         </div>
       </header>
 
-      {toastMsg && (
+      {syncStatus && (
+        <div
+          className="erp-toast-banner"
+          role="status"
+          aria-live="polite"
+          style={{
+            borderColor: syncStatus.mode === 'live' ? '#86efac' : '#fcd34d',
+            background: syncStatus.mode === 'live' ? '#f0fdf4' : '#fffbeb',
+            color: syncStatus.mode === 'live' ? '#166534' : '#92400e',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {toastMsg && !syncStatus && (
         <div className="erp-toast-banner" role="status">
           <span>{toastMsg}</span>
           <button type="button" className="erp-btn erp-btn-sm" onClick={() => setToastMsg('')}>
@@ -540,8 +614,8 @@ export default function PayrollPage() {
               </label>
             </div>
             <div className="erp-page-actions">
-              <button type="submit" className="erp-btn erp-btn-primary">
-                Generate Draft Run
+              <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
+                {isSyncing ? 'Generating...' : 'Generate Draft Run'}
               </button>
               <button type="button" className="erp-btn" onClick={() => setShowCreateModal(false)}>
                 Cancel

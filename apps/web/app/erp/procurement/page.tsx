@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { type FormEvent, useMemo, useState } from 'react';
+import { ApiError, apiCreatePurchaseOrder } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 import '../erp.css';
 import '../erp-modules.css';
@@ -165,6 +167,11 @@ export default function ProcurementPage() {
   const [selectedPoId, setSelectedPoId] = useState<string>(INITIAL_POS[0]?.id ?? 'PO-2026-0148');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   const [newSupplier, setNewSupplier] = useState('M/S Mammun Enterprises');
   const [newAmount, setNewAmount] = useState('4,50,000');
@@ -186,9 +193,10 @@ export default function ProcurementPage() {
 
   const selectedPo = orders.find((o) => o.id === selectedPoId) ?? orders[0];
 
-  const handleCreatePo = (event: FormEvent<HTMLFormElement>) => {
+  const handleCreatePo = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextNum = 149 + orders.length - INITIAL_POS.length;
+    const previewId = `PO-2026-0${nextNum}`;
     const initials = newSupplier
       .split(/\s+/)
       .slice(0, 2)
@@ -196,7 +204,7 @@ export default function ProcurementPage() {
       .join('')
       .toUpperCase();
     const created: PurchaseOrder = {
-      id: `PO-2026-0${nextNum}`,
+      id: previewId,
       initials,
       supplier: newSupplier,
       orderDate: 'Dec 01, 2026',
@@ -210,7 +218,52 @@ export default function ProcurementPage() {
     setOrders((prev) => [created, ...prev]);
     setSelectedPoId(created.id);
     setShowCreateModal(false);
-    setToastMsg(`Created ${created.id} for ${created.supplier}`);
+    setIsSyncing(true);
+
+    const parsedAmount = Number(newAmount.replace(/[^0-9.]/g, '')) || 0;
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      const response = await apiCreatePurchaseOrder(
+        {
+          commandId: crypto.randomUUID(),
+          supplierName: created.supplier,
+          warehouseName: created.warehouse,
+          amountMinor: Math.round(parsedAmount * 100),
+          currency: 'BDT',
+          itemsSummary: created.itemsSummary,
+        },
+        scope,
+      );
+      const savedId = response.purchaseOrderId || previewId;
+      setOrders((prev) => prev.map((o) => (o.id === previewId ? { ...o, id: savedId } : o)));
+      setSelectedPoId(savedId);
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — purchase order ${savedId} saved for ${created.supplier}.`,
+      });
+      setToastMsg(`Created ${savedId} for ${created.supplier}`);
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${previewId} is shown locally and not persisted to the server.`,
+      });
+      setToastMsg('');
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const handleApprovePo = (id: string) => {
@@ -266,7 +319,30 @@ export default function ProcurementPage() {
         </div>
       </header>
 
-      {toastMsg && (
+      {syncStatus && (
+        <div
+          className="erp-toast-banner"
+          role="status"
+          aria-live="polite"
+          style={{
+            borderColor: syncStatus.mode === 'live' ? '#86efac' : '#fcd34d',
+            background: syncStatus.mode === 'live' ? '#f0fdf4' : '#fffbeb',
+            color: syncStatus.mode === 'live' ? '#166534' : '#92400e',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {toastMsg && !syncStatus && (
         <div className="erp-toast-banner" role="status">
           <span>{toastMsg}</span>
           <button type="button" className="erp-btn erp-btn-sm" onClick={() => setToastMsg('')}>
@@ -721,8 +797,8 @@ export default function ProcurementPage() {
               </label>
             </div>
             <div className="erp-page-actions">
-              <button type="submit" className="erp-btn erp-btn-primary">
-                Save Purchase Order
+              <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
+                {isSyncing ? 'Saving...' : 'Save Purchase Order'}
               </button>
               <button type="button" className="erp-btn" onClick={() => setShowCreateModal(false)}>
                 Cancel

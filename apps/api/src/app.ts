@@ -29,8 +29,13 @@ import type { Request, Response } from 'express';
 import helmet from 'helmet';
 import {
   crmLeadTransitionRequestSchema,
+  employeeCreateRequestSchema,
   inventoryAdjustRequestSchema,
+  journalEntryCreateRequestSchema,
   loginRequestSchema,
+  payrollRunCreateRequestSchema,
+  projectTaskTransitionRequestSchema,
+  purchaseOrderCreateRequestSchema,
   salesOrderCreateRequestSchema,
   sessionTokenSchema,
   switchContextRequestSchema,
@@ -38,9 +43,14 @@ import {
   type AuthorizedRequestContext,
   type Configuration,
   type CrmLeadTransitionRequest,
+  type EmployeeCreateRequest,
   type HealthResponse,
   type InventoryAdjustRequest,
+  type JournalEntryCreateRequest,
+  type PayrollRunCreateRequest,
   type PermissionCode,
+  type ProjectTaskTransitionRequest,
+  type PurchaseOrderCreateRequest,
   type SalesOrderCreateRequest,
 } from '@nirvor/contracts';
 import {
@@ -66,6 +76,11 @@ const authLimiterToken = Symbol('auth.rate.limiter');
 export const crmLeadTransitionToken = Symbol('crm.lead.transition.port');
 export const salesOrderCreateToken = Symbol('sales.order.create.port');
 export const inventoryAdjustToken = Symbol('inventory.adjust.port');
+export const purchaseOrderCreateToken = Symbol('procurement.po.create.port');
+export const journalEntryCreateToken = Symbol('finance.journal.create.port');
+export const employeeCreateToken = Symbol('hr.employee.create.port');
+export const payrollRunCreateToken = Symbol('payroll.run.create.port');
+export const projectTaskTransitionToken = Symbol('project.task.transition.port');
 
 export const PRODUCTION_SESSION_COOKIE = '__Host-nirvor_session';
 export const DEV_SESSION_COOKIE = 'nirvor_session';
@@ -78,12 +93,21 @@ const DEFAULT_DEV_ORIGINS = [
   'http://127.0.0.1:4000',
 ];
 
+export interface ErpPorts {
+  readonly purchaseOrderCreate?: PurchaseOrderCreatePort;
+  readonly journalEntryCreate?: JournalEntryCreatePort;
+  readonly employeeCreate?: EmployeeCreatePort;
+  readonly payrollRunCreate?: PayrollRunCreatePort;
+  readonly projectTaskTransition?: ProjectTaskTransitionPort;
+}
+
 export interface CreateAppOptions {
   readonly allowedOrigins?: readonly string[];
   readonly authLimiter?: RateLimiterStore;
   readonly authRateLimit?: number;
   readonly authRateWindowMs?: number;
   readonly rateLimiter?: RateLimiterStore;
+  readonly erpPorts?: ErpPorts;
 }
 
 interface AuthLimiterConfig {
@@ -143,6 +167,61 @@ export interface InventoryAdjustInput {
 
 export interface InventoryAdjustPort {
   adjust(input: InventoryAdjustInput): Promise<{ ledgerEntryId: string; deltaQuantity: number }>;
+}
+
+export interface PurchaseOrderCreateInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly request: PurchaseOrderCreateRequest;
+}
+
+export interface PurchaseOrderCreatePort {
+  create(input: PurchaseOrderCreateInput): Promise<unknown>;
+}
+
+export interface JournalEntryCreateInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly request: JournalEntryCreateRequest;
+}
+
+export interface JournalEntryCreatePort {
+  create(input: JournalEntryCreateInput): Promise<unknown>;
+}
+
+export interface EmployeeCreateInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly request: EmployeeCreateRequest;
+}
+
+export interface EmployeeCreatePort {
+  create(input: EmployeeCreateInput): Promise<unknown>;
+}
+
+export interface PayrollRunCreateInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly request: PayrollRunCreateRequest;
+}
+
+export interface PayrollRunCreatePort {
+  create(input: PayrollRunCreateInput): Promise<unknown>;
+}
+
+export interface ProjectTaskTransitionInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly request: ProjectTaskTransitionRequest;
+}
+
+export interface ProjectTaskTransitionPort {
+  transition(input: ProjectTaskTransitionInput): Promise<unknown>;
 }
 
 type AuthenticatedSession = {
@@ -548,6 +627,126 @@ class InventoryController {
   }
 }
 
+@Controller('v1/procurement/purchase-orders')
+class ProcurementPurchaseOrderController {
+  constructor(
+    @Inject(purchaseOrderCreateToken)
+    private readonly purchaseOrderCreate: PurchaseOrderCreatePort | undefined,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @RequirePermission('procurement.po.create')
+  async create(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.purchaseOrderCreate) throw new ServiceUnavailableException();
+    const parsed = purchaseOrderCreateRequestSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.purchaseOrderCreate.create({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      request: parsed.data,
+    });
+  }
+}
+
+@Controller('v1/finance/journal-entries')
+class FinanceJournalEntryController {
+  constructor(
+    @Inject(journalEntryCreateToken)
+    private readonly journalEntryCreate: JournalEntryCreatePort | undefined,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @RequirePermission('finance.journal.create')
+  async create(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.journalEntryCreate) throw new ServiceUnavailableException();
+    const parsed = journalEntryCreateRequestSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.journalEntryCreate.create({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      request: parsed.data,
+    });
+  }
+}
+
+@Controller('v1/hr/employees')
+class HrEmployeeController {
+  constructor(
+    @Inject(employeeCreateToken)
+    private readonly employeeCreate: EmployeeCreatePort | undefined,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @RequirePermission('hr.employee.create')
+  async create(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.employeeCreate) throw new ServiceUnavailableException();
+    const parsed = employeeCreateRequestSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.employeeCreate.create({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      request: parsed.data,
+    });
+  }
+}
+
+@Controller('v1/payroll/runs')
+class PayrollRunController {
+  constructor(
+    @Inject(payrollRunCreateToken)
+    private readonly payrollRunCreate: PayrollRunCreatePort | undefined,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @RequirePermission('payroll.run.create')
+  async create(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.payrollRunCreate) throw new ServiceUnavailableException();
+    const parsed = payrollRunCreateRequestSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.payrollRunCreate.create({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      request: parsed.data,
+    });
+  }
+}
+
+@Controller('v1/projects/tasks')
+class ProjectTaskController {
+  constructor(
+    @Inject(projectTaskTransitionToken)
+    private readonly projectTaskTransition: ProjectTaskTransitionPort | undefined,
+  ) {}
+
+  @Post('transition')
+  @HttpCode(200)
+  @RequirePermission('project.task.transition')
+  async transition(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.projectTaskTransition) throw new ServiceUnavailableException();
+    const parsed = projectTaskTransitionRequestSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.projectTaskTransition.transition({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      request: parsed.data,
+    });
+  }
+}
+
 export async function createApp(
   config: Configuration,
   probe: () => Promise<void>,
@@ -559,6 +758,7 @@ export async function createApp(
   inventoryAdjust?: InventoryAdjustPort,
   options: CreateAppOptions = {},
 ): Promise<NestExpressApplication> {
+  const erpPorts = options.erpPorts ?? {};
   const authWindowMs = options.authRateWindowMs ?? DEFAULT_AUTH_RATE_WINDOW_MS;
   const authLimiterConfig: AuthLimiterConfig = {
     store:
@@ -574,6 +774,11 @@ export async function createApp(
       CrmLeadController,
       SalesOrderController,
       InventoryController,
+      ProcurementPurchaseOrderController,
+      FinanceJournalEntryController,
+      HrEmployeeController,
+      PayrollRunController,
+      ProjectTaskController,
       ...additionalControllers,
     ],
     providers: [
@@ -584,6 +789,11 @@ export async function createApp(
       { provide: crmLeadTransitionToken, useValue: crmLeadTransition },
       { provide: salesOrderCreateToken, useValue: salesOrderCreate },
       { provide: inventoryAdjustToken, useValue: inventoryAdjust },
+      { provide: purchaseOrderCreateToken, useValue: erpPorts.purchaseOrderCreate },
+      { provide: journalEntryCreateToken, useValue: erpPorts.journalEntryCreate },
+      { provide: employeeCreateToken, useValue: erpPorts.employeeCreate },
+      { provide: payrollRunCreateToken, useValue: erpPorts.payrollRunCreate },
+      { provide: projectTaskTransitionToken, useValue: erpPorts.projectTaskTransition },
     ],
   })
   class FoundationModule {}

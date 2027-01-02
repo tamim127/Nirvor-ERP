@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { type FormEvent, useMemo, useState } from 'react';
+import { ApiError, type ProjectTaskState, apiTransitionProjectTask } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 import '../erp-advanced.css';
 
@@ -208,6 +210,13 @@ function getNextColumn(col: TaskColumn): TaskColumn {
   return COLUMNS[(idx + 1) % COLUMNS.length] ?? 'To Do';
 }
 
+function toTaskState(col: TaskColumn): ProjectTaskState {
+  if (col === 'In Progress') return 'in_progress';
+  if (col === 'Review') return 'review';
+  if (col === 'Completed') return 'completed';
+  return 'todo';
+}
+
 export default function ProjectsPage() {
   const [tasks, setTasks] = useState<ProjectTask[]>(INITIAL_TASKS);
   const [projects, setProjects] = useState<ProjectRecord[]>(INITIAL_PROJECTS);
@@ -216,6 +225,10 @@ export default function ProjectsPage() {
   const [priorityFilter, setPriorityFilter] = useState<'All' | 'High' | 'Medium' | 'Low'>('All');
   const [activeTab, setActiveTab] = useState('Task Board');
   const [modalOpen, setModalOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   // New project form
   const [newProjName, setNewProjName] = useState('');
@@ -237,12 +250,48 @@ export default function ProjectsPage() {
     });
   }, [tasks, searchQuery, priorityFilter]);
 
-  function handleMoveTask(taskId: string) {
+  async function handleMoveTask(taskId: string) {
+    const currentTask = tasks.find((t) => t.id === taskId);
+    if (!currentTask) return;
+    const nextCol = getNextColumn(currentTask.column);
     setTasks((prev) =>
-      prev.map((task) =>
-        task.id === taskId ? { ...task, column: getNextColumn(task.column) } : task,
-      ),
+      prev.map((task) => (task.id === taskId ? { ...task, column: nextCol } : task)),
     );
+
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      await apiTransitionProjectTask(
+        {
+          commandId: crypto.randomUUID(),
+          taskId: currentTask.id,
+          projectName: currentTask.project,
+          toState: toTaskState(nextCol),
+        },
+        scope,
+      );
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — "${currentTask.title}" moved to ${nextCol}.`,
+      });
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — "${currentTask.title}" moved to ${nextCol} locally and not persisted to the server.`,
+      });
+    }
   }
 
   function handleQuickAddTask(column: TaskColumn) {
@@ -317,6 +366,38 @@ export default function ProjectsPage() {
             </button>
           </div>
         </div>
+
+        {syncStatus ? (
+          <div
+            role="status"
+            aria-live="polite"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: '10px 14px',
+              borderRadius: 10,
+              border: `1px solid ${syncStatus.mode === 'live' ? '#86efac' : '#fcd34d'}`,
+              background: syncStatus.mode === 'live' ? '#f0fdf4' : '#fffbeb',
+              color: syncStatus.mode === 'live' ? '#166534' : '#92400e',
+              fontSize: 13,
+              fontWeight: 500,
+              marginBottom: 14,
+            }}
+          >
+            <span>{syncStatus.message}</span>
+            <button
+              type="button"
+              className="adv-btn-secondary"
+              style={{ minHeight: 30, fontSize: 12, padding: '0 10px' }}
+              onClick={() => setSyncStatus(null)}
+              aria-label="Dismiss sync status"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
 
         {/* 5 KPIs */}
         <section className="adv-kpi-grid" aria-label="Project KPIs">

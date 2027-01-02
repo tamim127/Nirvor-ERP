@@ -80,6 +80,11 @@ export const PERMISSION_CODES = [
   'sales.order.read',
   'inventory.stock.read',
   'inventory.stock.adjust',
+  'procurement.po.create',
+  'finance.journal.create',
+  'hr.employee.create',
+  'payroll.run.create',
+  'project.task.transition',
   'admin.tenant.read',
   'audit.event.read',
 ] as const;

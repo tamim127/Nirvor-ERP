@@ -290,6 +290,22 @@ test('migration 0007 adds authoritative pricing, revocation actor columns, and c
   );
 });
 
+test('migration 0008 adds revision column and in_review status to app.project_tasks', async () => {
+  const sql = await readFile(
+    join(migrationsDir, '0008_project_tasks_revision_and_status.sql'),
+    'utf8',
+  );
+  const sqlWithoutComments = sql.replace(/--[^\r\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  assert.match(
+    sqlWithoutComments,
+    /ALTER\s+TABLE\s+app\.project_tasks\s+ADD\s+COLUMN\s+IF\s+NOT\s+EXISTS\s+revision\s+integer\s+NOT\s+NULL\s+DEFAULT\s+1/i,
+  );
+  assert.match(sqlWithoutComments, /project_tasks_revision_positive_check/i);
+  assert.match(sqlWithoutComments, /project_tasks_status_allowed_check/i);
+  assert.match(sqlWithoutComments, /'in_review'/i);
+});
+
 test('migrations contain zero hardcoded secrets', async () => {
   const files = await getSqlMigrations();
   for (const file of files) {

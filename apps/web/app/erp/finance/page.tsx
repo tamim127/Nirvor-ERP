@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
+import { ApiError, apiCreateJournalEntry } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 import '../erp.css';
 import '../erp-modules.css';
@@ -85,18 +87,24 @@ export default function FinancePage() {
   const [journals, setJournals] = useState<JournalEntry[]>(INITIAL_JOURNALS);
   const [showModal, setShowModal] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   const [particulars, setParticulars] = useState('Warehouse Maintenance – Nov 2026');
   const [account, setAccount] = useState('Operating Expense');
   const [entryType, setEntryType] = useState<'debit' | 'credit'>('debit');
   const [amount, setAmount] = useState('45,000');
 
-  const handleAddJournal = (event: FormEvent<HTMLFormElement>) => {
+  const handleAddJournal = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextNo = 585 + journals.length - INITIAL_JOURNALS.length;
+    const previewVoucher = `JV-2026-0${nextNo}`;
     const entry: JournalEntry = {
       date: 'Dec 01, 2026',
-      voucherNo: `JV-2026-0${nextNo}`,
+      voucherNo: previewVoucher,
       particulars,
       account,
       debit: entryType === 'debit' ? amount : '—',
@@ -105,7 +113,53 @@ export default function FinancePage() {
     };
     setJournals((prev) => [entry, ...prev]);
     setShowModal(false);
-    setToastMsg(`Posted journal voucher ${entry.voucherNo}`);
+    setIsSyncing(true);
+
+    const parsedAmount = Number(amount.replace(/[^0-9.]/g, '')) || 0;
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      const response = await apiCreateJournalEntry(
+        {
+          commandId: crypto.randomUUID(),
+          particulars: entry.particulars,
+          accountName: entry.account,
+          entryType,
+          amountMinor: Math.round(parsedAmount * 100),
+          currency: 'BDT',
+        },
+        scope,
+      );
+      const savedVoucher = response.voucherNo || previewVoucher;
+      setJournals((prev) =>
+        prev.map((j) => (j.voucherNo === previewVoucher ? { ...j, voucherNo: savedVoucher } : j)),
+      );
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — journal voucher ${savedVoucher} posted.`,
+      });
+      setToastMsg(`Posted journal voucher ${savedVoucher}`);
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${previewVoucher} is shown locally and not persisted to the server.`,
+      });
+      setToastMsg('');
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   return (
@@ -147,7 +201,30 @@ export default function FinancePage() {
         </div>
       </header>
 
-      {toastMsg && (
+      {syncStatus && (
+        <div
+          className="erp-toast-banner"
+          role="status"
+          aria-live="polite"
+          style={{
+            borderColor: syncStatus.mode === 'live' ? '#86efac' : '#fcd34d',
+            background: syncStatus.mode === 'live' ? '#f0fdf4' : '#fffbeb',
+            color: syncStatus.mode === 'live' ? '#166534' : '#92400e',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {toastMsg && !syncStatus && (
         <div className="erp-toast-banner" role="status">
           <span>{toastMsg}</span>
           <button type="button" className="erp-btn erp-btn-sm" onClick={() => setToastMsg('')}>
@@ -550,8 +627,8 @@ export default function FinancePage() {
               </label>
             </div>
             <div className="erp-page-actions">
-              <button type="submit" className="erp-btn erp-btn-primary">
-                Post Voucher
+              <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
+                {isSyncing ? 'Posting...' : 'Post Voucher'}
               </button>
               <button type="button" className="erp-btn" onClick={() => setShowModal(false)}>
                 Cancel

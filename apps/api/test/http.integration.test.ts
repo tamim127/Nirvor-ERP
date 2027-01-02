@@ -17,8 +17,18 @@ import {
   type CreateAppOptions,
   type CrmLeadTransitionInput,
   type CrmLeadTransitionPort,
+  type EmployeeCreateInput,
+  type EmployeeCreatePort,
   type InventoryAdjustInput,
   type InventoryAdjustPort,
+  type JournalEntryCreateInput,
+  type JournalEntryCreatePort,
+  type PayrollRunCreateInput,
+  type PayrollRunCreatePort,
+  type ProjectTaskTransitionInput,
+  type ProjectTaskTransitionPort,
+  type PurchaseOrderCreateInput,
+  type PurchaseOrderCreatePort,
   type SalesOrderCreateInput,
   type SalesOrderCreatePort,
 } from '../src/app.js';
@@ -1155,5 +1165,396 @@ test('production NODE_ENV uses __Host-nirvor_session cookie with Secure flag and
     assert.match(cleared, /;\s*Secure\b/);
   } finally {
     await app.close();
+  }
+});
+
+test('5 new ERP endpoints enforce auth, RBAC, strict schemas, fail-closed 503, and server-resolved context', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const token = '7'.repeat(64);
+  let grantedPermissions: PermissionCode[] = [];
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({ token, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === token ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === token && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => false,
+  };
+  const authWithPermissions: AuthPort = {
+    ...auth,
+    resolvePermissions: async () => grantedPermissions,
+  };
+  const headers = {
+    'content-type': 'application/json',
+    cookie: `nirvor_session=${token}`,
+    'x-tenant-id': tenantId,
+    'x-branch-id': branchId,
+  };
+
+  const cases: Array<{
+    name: string;
+    path: string;
+    permission: PermissionCode;
+    validBody: Record<string, unknown>;
+    invalidBodies: Array<Record<string, unknown>>;
+    expectedResponse: Record<string, unknown>;
+  }> = [
+    {
+      name: 'procurement PO create',
+      path: '/v1/procurement/purchase-orders',
+      permission: 'procurement.po.create',
+      validBody: {
+        commandId: 'cmd_po_001',
+        supplierId: 'sup_12345678',
+        currency: 'BDT',
+        lines: [{ productId: 'prod_12345678', quantity: 5, unitCostMinor: 2500 }],
+      },
+      invalidBodies: [
+        {
+          commandId: 'cmd_po_001',
+          supplierId: 'sup_12345678',
+          currency: 'BDT',
+          tenantId: '99999999-9999-4999-8999-999999999999',
+          lines: [{ productId: 'prod_12345678', quantity: 5, unitCostMinor: 2500 }],
+        },
+        {
+          commandId: 'cmd_po_001',
+          supplierId: 'sup_12345678',
+          currency: 'BDT',
+          lines: [{ productId: 'prod_12345678', quantity: 5, unitCostMinor: 25.5 }],
+        },
+      ],
+      expectedResponse: { purchaseOrderId: 'po_12345678', status: 'draft' },
+    },
+    {
+      name: 'finance journal entry create',
+      path: '/v1/finance/journal-entries',
+      permission: 'finance.journal.create',
+      validBody: {
+        commandId: 'cmd_je_001',
+        postingDate: '2027-01-02',
+        currency: 'BDT',
+        lines: [
+          { accountCode: '1000', debitMinor: 5000, creditMinor: 0 },
+          { accountCode: '4000', debitMinor: 0, creditMinor: 5000 },
+        ],
+      },
+      invalidBodies: [
+        {
+          commandId: 'cmd_je_001',
+          postingDate: '2027-01-02',
+          currency: 'BDT',
+          tenantId: '99999999-9999-4999-8999-999999999999',
+          lines: [
+            { accountCode: '1000', debitMinor: 5000, creditMinor: 0 },
+            { accountCode: '4000', debitMinor: 0, creditMinor: 5000 },
+          ],
+        },
+        {
+          commandId: 'cmd_je_001',
+          postingDate: '2027-01-02',
+          currency: 'BDT',
+          lines: [
+            { accountCode: '1000', debitMinor: 5000, creditMinor: 0 },
+            { accountCode: '4000', debitMinor: 0, creditMinor: 4999 },
+          ],
+        },
+      ],
+      expectedResponse: { journalEntryId: 'je_12345678', status: 'posted' },
+    },
+    {
+      name: 'HR employee create',
+      path: '/v1/hr/employees',
+      permission: 'hr.employee.create',
+      validBody: {
+        commandId: 'cmd_emp_001',
+        employeeCode: 'EMP-0001',
+        contactRef: 'cnt_12345678',
+        departmentCode: 'engineering',
+        designationCode: 'senior_eng',
+        branchId,
+        joinedDate: '2027-01-02',
+      },
+      invalidBodies: [
+        {
+          commandId: 'cmd_emp_001',
+          employeeCode: 'EMP-0001',
+          contactRef: 'cnt_12345678',
+          departmentCode: 'engineering',
+          designationCode: 'senior_eng',
+          branchId,
+          joinedDate: '2027-01-02',
+          tenantId: '99999999-9999-4999-8999-999999999999',
+        },
+        {
+          commandId: 'cmd_emp_001',
+          employeeCode: 'bad code',
+          contactRef: 'cnt_12345678',
+          departmentCode: 'engineering',
+          designationCode: 'senior_eng',
+          branchId,
+          joinedDate: '2027-01-02',
+        },
+      ],
+      expectedResponse: { employeeId: 'emp_12345678', status: 'active' },
+    },
+    {
+      name: 'payroll run create',
+      path: '/v1/payroll/runs',
+      permission: 'payroll.run.create',
+      validBody: {
+        commandId: 'cmd_pay_001',
+        period: '2027-01',
+        currency: 'BDT',
+        grossMinor: 100000,
+        deductionMinor: 15000,
+        netMinor: 85000,
+        employeeCount: 10,
+      },
+      invalidBodies: [
+        {
+          commandId: 'cmd_pay_001',
+          period: '2027-01',
+          currency: 'BDT',
+          grossMinor: 100000,
+          deductionMinor: 15000,
+          netMinor: 85000,
+          employeeCount: 10,
+          tenantId: '99999999-9999-4999-8999-999999999999',
+        },
+        {
+          commandId: 'cmd_pay_001',
+          period: '2027-01',
+          currency: 'BDT',
+          grossMinor: 100000,
+          deductionMinor: 15000,
+          netMinor: 90000,
+          employeeCount: 10,
+        },
+      ],
+      expectedResponse: { payrollRunId: 'pay_12345678', status: 'draft' },
+    },
+    {
+      name: 'project task transition',
+      path: '/v1/projects/tasks/transition',
+      permission: 'project.task.transition',
+      validBody: {
+        taskId: 'tsk_12345678',
+        commandId: 'cmd_tsk_001',
+        expectedRevision: 0,
+        nextStatus: 'in_progress',
+      },
+      invalidBodies: [
+        {
+          taskId: 'tsk_12345678',
+          commandId: 'cmd_tsk_001',
+          expectedRevision: 0,
+          nextStatus: 'in_progress',
+          tenantId: '99999999-9999-4999-8999-999999999999',
+        },
+        {
+          taskId: 'tsk_12345678',
+          commandId: 'cmd_tsk_001',
+          expectedRevision: 0,
+          nextStatus: 'invalid_state',
+        },
+      ],
+      expectedResponse: { taskId: 'tsk_12345678', status: 'in_progress', revision: 1 },
+    },
+  ];
+
+  // 1. Fail closed when resolvePermissions is missing on AuthPort
+  {
+    const { app, url } = await fixture({}, async () => {}, auth);
+    try {
+      for (const c of cases) {
+        const res = await fetch(`${url}${c.path}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(c.validBody),
+        });
+        assert.equal(res.status, 403, `${c.name}: missing resolvePermissions must 403`);
+      }
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 2. Fail closed with 503 when authorized but erpPorts are unwired
+  {
+    const { app, url } = await fixture({}, async () => {}, authWithPermissions);
+    try {
+      for (const c of cases) {
+        grantedPermissions = [c.permission];
+        const res = await fetch(`${url}${c.path}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(c.validBody),
+        });
+        assert.equal(res.status, 503, `${c.name}: unwired port must 503`);
+      }
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 3. Full auth 401, RBAC 403, strict schema 400, and wired 200 delegation
+  {
+    const capturedPo: PurchaseOrderCreateInput[] = [];
+    const capturedJe: JournalEntryCreateInput[] = [];
+    const capturedEmp: EmployeeCreateInput[] = [];
+    const capturedPay: PayrollRunCreateInput[] = [];
+    const capturedTask: ProjectTaskTransitionInput[] = [];
+
+    const purchaseOrderCreate: PurchaseOrderCreatePort = {
+      create: async (input) => {
+        capturedPo.push(input);
+        return { purchaseOrderId: 'po_12345678', status: 'draft' };
+      },
+    };
+    const journalEntryCreate: JournalEntryCreatePort = {
+      create: async (input) => {
+        capturedJe.push(input);
+        return { journalEntryId: 'je_12345678', status: 'posted' };
+      },
+    };
+    const employeeCreate: EmployeeCreatePort = {
+      create: async (input) => {
+        capturedEmp.push(input);
+        return { employeeId: 'emp_12345678', status: 'active' };
+      },
+    };
+    const payrollRunCreate: PayrollRunCreatePort = {
+      create: async (input) => {
+        capturedPay.push(input);
+        return { payrollRunId: 'pay_12345678', status: 'draft' };
+      },
+    };
+    const projectTaskTransition: ProjectTaskTransitionPort = {
+      transition: async (input) => {
+        capturedTask.push(input);
+        return { taskId: input.request.taskId, status: input.request.nextStatus, revision: 1 };
+      },
+    };
+
+    const { app, url } = await fixture(
+      {},
+      async () => {},
+      authWithPermissions,
+      undefined,
+      undefined,
+      undefined,
+      {
+        erpPorts: {
+          purchaseOrderCreate,
+          journalEntryCreate,
+          employeeCreate,
+          payrollRunCreate,
+          projectTaskTransition,
+        },
+      },
+    );
+    try {
+      for (const c of cases) {
+        // 401 unauthenticated
+        assert.equal(
+          (
+            await fetch(`${url}${c.path}`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(c.validBody),
+            })
+          ).status,
+          401,
+          `${c.name}: unauthenticated must 401`,
+        );
+
+        // 403 missing permission
+        grantedPermissions = ['crm.lead.read'];
+        assert.equal(
+          (
+            await fetch(`${url}${c.path}`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(c.validBody),
+            })
+          ).status,
+          403,
+          `${c.name}: wrong permission must 403`,
+        );
+
+        // 400 strict schema validation
+        grantedPermissions = [c.permission];
+        for (const badBody of c.invalidBodies) {
+          assert.equal(
+            (
+              await fetch(`${url}${c.path}`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(badBody),
+              })
+            ).status,
+            400,
+            `${c.name}: invalid body must 400`,
+          );
+        }
+
+        // 200 wired success
+        const ok = await fetch(`${url}${c.path}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(c.validBody),
+        });
+        assert.equal(ok.status, 200, `${c.name}: valid authorized request must 200`);
+        assert.deepEqual(await ok.json(), c.expectedResponse, `${c.name}: response body mismatch`);
+      }
+
+      assert.equal(capturedPo.length, 1);
+      assert.deepEqual(capturedPo[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: cases[0]!.validBody,
+      });
+
+      assert.equal(capturedJe.length, 1);
+      assert.deepEqual(capturedJe[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: cases[1]!.validBody,
+      });
+
+      assert.equal(capturedEmp.length, 1);
+      assert.deepEqual(capturedEmp[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: cases[2]!.validBody,
+      });
+
+      assert.equal(capturedPay.length, 1);
+      assert.deepEqual(capturedPay[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: cases[3]!.validBody,
+      });
+
+      assert.equal(capturedTask.length, 1);
+      assert.deepEqual(capturedTask[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: cases[4]!.validBody,
+      });
+    } finally {
+      await app.close();
+    }
   }
 });

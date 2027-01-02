@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { type FormEvent, useMemo, useState } from 'react';
+import { ApiError, apiCreateEmployee } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 import '../erp.css';
 import '../erp-modules.css';
@@ -159,6 +161,11 @@ export default function HrPage() {
   const [selectedEmpId, setSelectedEmpId] = useState<string>(INITIAL_EMPLOYEES[0]?.id ?? 'EMP-001');
   const [showAddModal, setShowAddModal] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -191,10 +198,11 @@ export default function HrPage() {
     setToastMsg(`Leave request updated to ${nextStatus}.`);
   };
 
-  const handleAddEmployee = (event: FormEvent<HTMLFormElement>) => {
+  const handleAddEmployee = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
     const nextNum = 9 + employees.length - INITIAL_EMPLOYEES.length;
+    const previewId = `EMP-00${nextNum}`;
     const initials = newName
       .trim()
       .split(/\s+/)
@@ -203,7 +211,7 @@ export default function HrPage() {
       .join('')
       .toUpperCase();
     const created: Employee = {
-      id: `EMP-00${nextNum}`,
+      id: previewId,
       initials,
       name: newName.trim(),
       email: newEmail.trim(),
@@ -219,7 +227,50 @@ export default function HrPage() {
     setNewName('');
     setNewEmail('');
     setShowAddModal(false);
-    setToastMsg(`Added ${created.name} (${created.id}) to directory.`);
+    setIsSyncing(true);
+
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      const response = await apiCreateEmployee(
+        {
+          commandId: crypto.randomUUID(),
+          fullName: created.name,
+          email: created.email,
+          department: created.department,
+          designation: created.designation,
+        },
+        scope,
+      );
+      const savedId = response.employeeId || previewId;
+      setEmployees((prev) => prev.map((e) => (e.id === previewId ? { ...e, id: savedId } : e)));
+      setSelectedEmpId(savedId);
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — ${created.name} (${savedId}) added to directory.`,
+      });
+      setToastMsg(`Added ${created.name} (${savedId}) to directory.`);
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${created.name} (${previewId}) is shown locally and not persisted to the server.`,
+      });
+      setToastMsg('');
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   return (
@@ -251,7 +302,30 @@ export default function HrPage() {
         </div>
       </header>
 
-      {toastMsg && (
+      {syncStatus && (
+        <div
+          className="erp-toast-banner"
+          role="status"
+          aria-live="polite"
+          style={{
+            borderColor: syncStatus.mode === 'live' ? '#86efac' : '#fcd34d',
+            background: syncStatus.mode === 'live' ? '#f0fdf4' : '#fffbeb',
+            color: syncStatus.mode === 'live' ? '#166534' : '#92400e',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {toastMsg && !syncStatus && (
         <div className="erp-toast-banner" role="status">
           <span>{toastMsg}</span>
           <button type="button" className="erp-btn erp-btn-sm" onClick={() => setToastMsg('')}>
@@ -692,8 +766,8 @@ export default function HrPage() {
               </label>
             </div>
             <div className="erp-page-actions">
-              <button type="submit" className="erp-btn erp-btn-primary">
-                Save Employee
+              <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
+                {isSyncing ? 'Saving...' : 'Save Employee'}
               </button>
               <button type="button" className="erp-btn" onClick={() => setShowAddModal(false)}>
                 Cancel

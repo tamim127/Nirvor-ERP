@@ -3,15 +3,27 @@ import {
   calculateLineTotalMinor,
   calculateSalesOrderTotals,
   crmLeadTransitionRequestSchema,
+  employeeCreateRequestSchema,
   inventoryAdjustRequestSchema,
+  journalEntryCreateRequestSchema,
   leadStateSchema,
+  payrollRunCreateRequestSchema,
   permissionCodeSchema,
+  projectTaskStatusSchema,
+  projectTaskTransitionRequestSchema,
+  purchaseOrderCreateRequestSchema,
   salesOrderCreateRequestSchema,
   type AuthorizedRequestContext,
   type CrmLeadTransitionRequest,
+  type EmployeeCreateRequest,
   type InventoryAdjustRequest,
+  type JournalEntryCreateRequest,
   type LeadStateContract,
+  type PayrollRunCreateRequest,
   type PermissionCode,
+  type ProjectTaskStatus,
+  type ProjectTaskTransitionRequest,
+  type PurchaseOrderCreateRequest,
   type SalesOrderCreateRequest,
 } from '@nirvor/contracts';
 import type { Pool } from 'pg';
@@ -55,6 +67,48 @@ interface CrmLeadRow {
   readonly revision: string | number;
 }
 
+interface ExistingPurchaseOrderRow {
+  readonly id: string;
+  readonly command_id: string;
+  readonly currency_code: string;
+  readonly subtotal_minor: string | number;
+  readonly discount_minor: string | number;
+  readonly tax_minor: string | number;
+  readonly total_minor: string | number;
+  readonly status: string;
+  readonly revision: string | number;
+  readonly request_hash: string | null;
+}
+
+interface ExistingJournalEntryRow {
+  readonly id: string;
+  readonly command_id: string;
+  readonly reference_code: string;
+  readonly entry_date: string | Date;
+  readonly currency_code: string;
+  readonly status: string;
+  readonly request_hash: string | null;
+}
+
+interface ExistingPayrollRunRow {
+  readonly id: string;
+  readonly command_id: string;
+  readonly currency_code: string;
+  readonly period_start: string | Date;
+  readonly period_end: string | Date;
+  readonly gross_minor: string | number;
+  readonly deductions_minor: string | number;
+  readonly net_minor: string | number;
+  readonly status: string;
+  readonly request_hash: string | null;
+}
+
+interface ProjectTaskRow {
+  readonly id: string;
+  readonly status: string;
+  readonly revision: string | number;
+}
+
 export class RepositoryConflictError extends Error {
   readonly statusCode = 409 as const;
 
@@ -83,6 +137,58 @@ export interface InventoryAdjustmentResult {
 export interface CrmLeadTransitionResult {
   readonly leadId: string;
   readonly state: LeadStateContract;
+  readonly revision: number;
+}
+
+export interface PurchaseOrderRecordResult {
+  readonly purchaseOrderId: string;
+  readonly commandId: string;
+  readonly currency: string;
+  readonly subtotalMinor: number;
+  readonly discountMinor: number;
+  readonly taxMinor: number;
+  readonly totalMinor: number;
+  readonly status: string;
+  readonly revision: number;
+  readonly lineCount: number;
+}
+
+export interface JournalEntryRecordResult {
+  readonly journalEntryId: string;
+  readonly commandId: string;
+  readonly referenceCode: string;
+  readonly postingDate: string;
+  readonly currency: string;
+  readonly totalDebitMinor: number;
+  readonly totalCreditMinor: number;
+  readonly lineCount: number;
+  readonly status: string;
+}
+
+export interface EmployeeRecordResult {
+  readonly employeeId: string;
+  readonly employeeCode: string;
+  readonly branchId: string;
+  readonly contactRef: string;
+  readonly hiredOn: string;
+  readonly status: string;
+}
+
+export interface PayrollRunRecordResult {
+  readonly payrollRunId: string;
+  readonly commandId: string;
+  readonly currency: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly grossMinor: number;
+  readonly deductionsMinor: number;
+  readonly netMinor: number;
+  readonly status: string;
+}
+
+export interface ProjectTaskTransitionResult {
+  readonly taskId: string;
+  readonly status: ProjectTaskStatus;
   readonly revision: number;
 }
 
@@ -413,6 +519,441 @@ export async function transitionCrmLeadRecord(
     return {
       leadId: row.id,
       state: leadStateSchema.parse(row.state),
+      revision: Number(row.revision),
+    };
+  });
+}
+
+function formatDateOnly(value: string | Date): string {
+  if (typeof value === 'string') {
+    return value.slice(0, 10);
+  }
+  return value.toISOString().slice(0, 10);
+}
+
+/**
+ * Persists a purchase order inside an RLS-scoped transaction using exact BigInt
+ * minor-unit totals and canonical SHA-256 request_hash idempotency protection.
+ */
+export async function createPurchaseOrderRecord(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  request: PurchaseOrderCreateRequest,
+): Promise<PurchaseOrderRecordResult> {
+  const parsed = purchaseOrderCreateRequestSchema.parse(request);
+  let subtotalMinorBigInt = 0n;
+  for (const line of parsed.lines) {
+    subtotalMinorBigInt += BigInt(line.quantity) * BigInt(line.unitCostMinor);
+  }
+  const maxSafe = BigInt(Number.MAX_SAFE_INTEGER);
+  if (subtotalMinorBigInt > maxSafe) {
+    throw new Error('Purchase order subtotal exceeds safe integer range');
+  }
+  const subtotalMinor = Number(subtotalMinorBigInt);
+  const discountMinor = 0;
+  const taxMinor = 0;
+  const totalMinor = subtotalMinor;
+
+  const requestHash = computeCanonicalRequestHash({
+    commandId: parsed.commandId,
+    supplierId: parsed.supplierId,
+    currency: parsed.currency,
+    expectedRevision: parsed.expectedRevision,
+    lines: parsed.lines,
+  });
+  const purchaseOrderId = randomUUID();
+
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const insertResult = await client.query<{
+      id: string;
+      status: string;
+      revision: string | number;
+    }>(
+      `INSERT INTO app.purchase_orders
+         (id, tenant_id, branch_id, supplier_ref, command_id, request_hash, currency_code,
+          subtotal_minor, discount_minor, tax_minor, total_minor)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (tenant_id, command_id) DO NOTHING
+       RETURNING id, status, revision`,
+      [
+        purchaseOrderId,
+        context.tenantId,
+        context.branchId,
+        parsed.supplierId,
+        parsed.commandId,
+        requestHash,
+        parsed.currency,
+        subtotalMinor,
+        discountMinor,
+        taxMinor,
+        totalMinor,
+      ],
+    );
+
+    const inserted = insertResult.rows[0];
+    if (!inserted) {
+      const existingResult = await client.query<ExistingPurchaseOrderRow>(
+        `SELECT id, command_id, currency_code, subtotal_minor, discount_minor,
+                tax_minor, total_minor, status, revision, request_hash
+           FROM app.purchase_orders
+          WHERE tenant_id = $1
+            AND command_id = $2`,
+        [context.tenantId, parsed.commandId],
+      );
+      const existing = existingResult.rows[0];
+      if (!existing) {
+        throw new RepositoryConflictError('Purchase order command conflict');
+      }
+      if (existing.request_hash !== requestHash) {
+        throw new RepositoryConflictError(
+          'Idempotency key reused with a different purchase order payload',
+        );
+      }
+      return {
+        purchaseOrderId: existing.id,
+        commandId: existing.command_id,
+        currency: existing.currency_code,
+        subtotalMinor: Number(existing.subtotal_minor),
+        discountMinor: Number(existing.discount_minor),
+        taxMinor: Number(existing.tax_minor),
+        totalMinor: Number(existing.total_minor),
+        status: existing.status,
+        revision: Number(existing.revision),
+        lineCount: parsed.lines.length,
+      };
+    }
+
+    return {
+      purchaseOrderId: inserted.id,
+      commandId: parsed.commandId,
+      currency: parsed.currency,
+      subtotalMinor,
+      discountMinor,
+      taxMinor,
+      totalMinor,
+      status: inserted.status,
+      revision: Number(inserted.revision),
+      lineCount: parsed.lines.length,
+    };
+  });
+}
+
+/**
+ * Persists a balanced double-entry journal header and its lines atomically inside
+ * a single RLS-scoped transaction with canonical SHA-256 request_hash idempotency.
+ */
+export async function createJournalEntryRecord(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  request: JournalEntryCreateRequest,
+): Promise<JournalEntryRecordResult> {
+  const parsed = journalEntryCreateRequestSchema.parse(request);
+  let totalDebitBigInt = 0n;
+  let totalCreditBigInt = 0n;
+  for (const line of parsed.lines) {
+    totalDebitBigInt += BigInt(line.debitMinor);
+    totalCreditBigInt += BigInt(line.creditMinor);
+  }
+  if (totalDebitBigInt !== totalCreditBigInt || totalDebitBigInt <= 0n) {
+    throw new Error('Journal entry must be balanced with positive total debit and credit');
+  }
+  const maxSafe = BigInt(Number.MAX_SAFE_INTEGER);
+  if (totalDebitBigInt > maxSafe) {
+    throw new Error('Journal entry total exceeds safe integer range');
+  }
+  const totalMinor = Number(totalDebitBigInt);
+
+  const referenceCode = parsed.reference ?? parsed.commandId;
+  const requestHash = computeCanonicalRequestHash({
+    commandId: parsed.commandId,
+    postingDate: parsed.postingDate,
+    reference: parsed.reference,
+    currency: parsed.currency,
+    description: parsed.description,
+    lines: parsed.lines,
+  });
+  const journalEntryId = randomUUID();
+
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const insertResult = await client.query<{ id: string; status: string }>(
+      `INSERT INTO app.journal_entries
+         (id, tenant_id, branch_id, command_id, request_hash, reference_code,
+          entry_date, currency_code, memo, created_by_user_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       ON CONFLICT (tenant_id, command_id) DO NOTHING
+       RETURNING id, status`,
+      [
+        journalEntryId,
+        context.tenantId,
+        context.branchId,
+        parsed.commandId,
+        requestHash,
+        referenceCode,
+        parsed.postingDate,
+        parsed.currency,
+        parsed.description ?? null,
+        context.userId,
+      ],
+    );
+
+    const inserted = insertResult.rows[0];
+    if (!inserted) {
+      const existingResult = await client.query<ExistingJournalEntryRow>(
+        `SELECT id, command_id, reference_code, entry_date, currency_code, status, request_hash
+           FROM app.journal_entries
+          WHERE tenant_id = $1
+            AND command_id = $2`,
+        [context.tenantId, parsed.commandId],
+      );
+      const existing = existingResult.rows[0];
+      if (!existing) {
+        throw new RepositoryConflictError('Journal entry command conflict');
+      }
+      if (existing.request_hash !== requestHash) {
+        throw new RepositoryConflictError(
+          'Idempotency key reused with a different journal entry payload',
+        );
+      }
+      const lineCountResult = await client.query<LineCountRow>(
+        `SELECT COUNT(*)::int AS line_count
+           FROM app.journal_lines
+          WHERE tenant_id = $1
+            AND journal_entry_id = $2`,
+        [context.tenantId, existing.id],
+      );
+      return {
+        journalEntryId: existing.id,
+        commandId: existing.command_id,
+        referenceCode: existing.reference_code,
+        postingDate: formatDateOnly(existing.entry_date),
+        currency: existing.currency_code,
+        totalDebitMinor: totalMinor,
+        totalCreditMinor: totalMinor,
+        lineCount: Number(lineCountResult.rows[0]?.line_count ?? parsed.lines.length),
+        status: existing.status,
+      };
+    }
+
+    for (const line of parsed.lines) {
+      const lineId = randomUUID();
+      await client.query(
+        `INSERT INTO app.journal_lines
+           (id, tenant_id, journal_entry_id, account_code, debit_minor, credit_minor, line_memo)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          lineId,
+          context.tenantId,
+          inserted.id,
+          line.accountCode,
+          line.debitMinor,
+          line.creditMinor,
+          line.memo ?? null,
+        ],
+      );
+    }
+
+    return {
+      journalEntryId: inserted.id,
+      commandId: parsed.commandId,
+      referenceCode,
+      postingDate: parsed.postingDate,
+      currency: parsed.currency,
+      totalDebitMinor: totalMinor,
+      totalCreditMinor: totalMinor,
+      lineCount: parsed.lines.length,
+      status: inserted.status,
+    };
+  });
+}
+
+/**
+ * Inserts an employee record inside an RLS-scoped transaction using an opaque
+ * contact_ref only (never storing raw PII).
+ */
+export async function createEmployeeRecord(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  request: EmployeeCreateRequest,
+): Promise<EmployeeRecordResult> {
+  const parsed = employeeCreateRequestSchema.parse(request);
+  if (parsed.branchId !== context.branchId) {
+    throw new RepositoryConflictError(
+      'Employee branch does not match active authorized branch context',
+    );
+  }
+  const employeeId = randomUUID();
+
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const insertResult = await client.query<{ id: string; status: string }>(
+      `INSERT INTO app.employees
+         (id, tenant_id, branch_id, employee_code, contact_ref, hired_on)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (tenant_id, employee_code) DO NOTHING
+       RETURNING id, status`,
+      [
+        employeeId,
+        context.tenantId,
+        context.branchId,
+        parsed.employeeCode,
+        parsed.contactRef,
+        parsed.joinedDate,
+      ],
+    );
+
+    const inserted = insertResult.rows[0];
+    if (!inserted) {
+      throw new RepositoryConflictError('Employee code already exists in tenant');
+    }
+
+    return {
+      employeeId: inserted.id,
+      employeeCode: parsed.employeeCode,
+      branchId: context.branchId,
+      contactRef: parsed.contactRef,
+      hiredOn: parsed.joinedDate,
+      status: inserted.status,
+    };
+  });
+}
+
+/**
+ * Persists a payroll run inside an RLS-scoped transaction using exact BigInt
+ * minor-unit arithmetic and canonical SHA-256 request_hash idempotency protection.
+ */
+export async function createPayrollRunRecord(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  request: PayrollRunCreateRequest,
+): Promise<PayrollRunRecordResult> {
+  const parsed = payrollRunCreateRequestSchema.parse(request);
+  const grossBigInt = BigInt(parsed.grossMinor);
+  const deductionsBigInt = BigInt(parsed.deductionMinor);
+  const netBigInt = BigInt(parsed.netMinor);
+  if (deductionsBigInt > grossBigInt || grossBigInt - deductionsBigInt !== netBigInt) {
+    throw new Error('Payroll run netMinor must equal grossMinor minus deductionMinor');
+  }
+
+  const [yearStr, monthStr] = parsed.period.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const periodStart = `${parsed.period}-01`;
+  const periodEnd = `${parsed.period}-${String(lastDay).padStart(2, '0')}`;
+
+  const requestHash = computeCanonicalRequestHash({
+    commandId: parsed.commandId,
+    period: parsed.period,
+    currency: parsed.currency,
+    grossMinor: parsed.grossMinor,
+    deductionMinor: parsed.deductionMinor,
+    netMinor: parsed.netMinor,
+    employeeCount: parsed.employeeCount,
+  });
+  const payrollRunId = randomUUID();
+
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const insertResult = await client.query<{ id: string; status: string }>(
+      `INSERT INTO app.payroll_runs
+         (id, tenant_id, branch_id, command_id, request_hash, currency_code,
+          period_start, period_end, gross_minor, deductions_minor, net_minor)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (tenant_id, command_id) DO NOTHING
+       RETURNING id, status`,
+      [
+        payrollRunId,
+        context.tenantId,
+        context.branchId,
+        parsed.commandId,
+        requestHash,
+        parsed.currency,
+        periodStart,
+        periodEnd,
+        parsed.grossMinor,
+        parsed.deductionMinor,
+        parsed.netMinor,
+      ],
+    );
+
+    const inserted = insertResult.rows[0];
+    if (!inserted) {
+      const existingResult = await client.query<ExistingPayrollRunRow>(
+        `SELECT id, command_id, currency_code, period_start, period_end,
+                gross_minor, deductions_minor, net_minor, status, request_hash
+           FROM app.payroll_runs
+          WHERE tenant_id = $1
+            AND command_id = $2`,
+        [context.tenantId, parsed.commandId],
+      );
+      const existing = existingResult.rows[0];
+      if (!existing) {
+        throw new RepositoryConflictError('Payroll run command conflict');
+      }
+      if (existing.request_hash !== requestHash) {
+        throw new RepositoryConflictError(
+          'Idempotency key reused with a different payroll run payload',
+        );
+      }
+      return {
+        payrollRunId: existing.id,
+        commandId: existing.command_id,
+        currency: existing.currency_code,
+        periodStart: formatDateOnly(existing.period_start),
+        periodEnd: formatDateOnly(existing.period_end),
+        grossMinor: Number(existing.gross_minor),
+        deductionsMinor: Number(existing.deductions_minor),
+        netMinor: Number(existing.net_minor),
+        status: existing.status,
+      };
+    }
+
+    return {
+      payrollRunId: inserted.id,
+      commandId: parsed.commandId,
+      currency: parsed.currency,
+      periodStart,
+      periodEnd,
+      grossMinor: parsed.grossMinor,
+      deductionsMinor: parsed.deductionMinor,
+      netMinor: parsed.netMinor,
+      status: inserted.status,
+    };
+  });
+}
+
+/**
+ * Transitions a project task status under RLS with optimistic concurrency control
+ * via expectedRevision. Throws RepositoryConflictError on revision mismatch or missing task.
+ */
+export async function transitionProjectTaskRecord(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  request: ProjectTaskTransitionRequest,
+): Promise<ProjectTaskTransitionResult> {
+  const parsed = projectTaskTransitionRequestSchema.parse(request);
+
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const updateResult = await client.query<ProjectTaskRow>(
+      `UPDATE app.project_tasks
+          SET status = $3,
+              revision = revision + 1,
+              updated_at = now()
+        WHERE tenant_id = $1
+          AND id = $2
+          AND revision = $4
+        RETURNING id, status, revision`,
+      [context.tenantId, parsed.taskId, parsed.nextStatus, parsed.expectedRevision],
+    );
+
+    const row = updateResult.rows[0];
+    if (!row) {
+      throw new RepositoryConflictError(
+        'Project task transition conflict: expected revision mismatch or task not found',
+      );
+    }
+
+    return {
+      taskId: row.id,
+      status: projectTaskStatusSchema.parse(row.status),
       revision: Number(row.revision),
     };
   });
