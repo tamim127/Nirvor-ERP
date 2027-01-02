@@ -239,7 +239,12 @@ export function HomePage() {
               <p className="section-subtitle">{copy.suite.subtitle}</p>
             </div>
 
-            <div className="suite-cards-track">
+            <div
+              className="suite-cards-track"
+              tabIndex={0}
+              role="region"
+              aria-label={copy.suite.eyebrow}
+            >
               {copy.suite.modules.map((mod) => (
                 <article key={mod.id} className="suite-card">
                   <div className={`suite-icon-box tone-${mod.tone}`}>

@@ -12,7 +12,7 @@ test('homepage renders Nirvor ERP landing experience with WCAG 2.2 AA compliance
     'Run, Grow & Scale Your Business',
   );
   await expect(page.getByText('All Your Business Operations in')).toBeVisible();
-  await expect(page.getByText('Built for')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Built for Bangladesh' })).toBeVisible();
 
   // Interactive dashboard preview tab switch
   await page.getByRole('tab', { name: 'Sales' }).click();
@@ -110,6 +110,8 @@ test('workspace navigation, language persistence and accessible layouts', async 
 
 test('keyboard skip link and unknown route recovery', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('#main')).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');

@@ -288,18 +288,27 @@ export default function ErpOverviewPage() {
 
   useEffect(() => {
     setLocale(readStoredLocale());
-    const session = getAuthSession();
-    if (session) {
-      const namePart = session.fullName.trim().split(/\s+/)[0];
-      if (namePart) setFirstName(namePart);
-      if (session.organizationName) setOrgName(session.organizationName);
-    }
+    const applySession = () => {
+      const session = getAuthSession();
+      if (session) {
+        const namePart = session.fullName.trim().split(/\s+/)[0];
+        setFirstName(namePart || '');
+        if (session.organizationName) setOrgName(session.organizationName);
+      } else {
+        setFirstName('');
+      }
+    };
+    applySession();
     const onLocale = (e: Event) => {
       const next = (e as CustomEvent<AppLocale>).detail;
       if (next === 'en' || next === 'bn') setLocale(next);
     };
     window.addEventListener('nirvor:localechange', onLocale);
-    return () => window.removeEventListener('nirvor:localechange', onLocale);
+    window.addEventListener('nirvor:sessionchange', applySession);
+    return () => {
+      window.removeEventListener('nirvor:localechange', onLocale);
+      window.removeEventListener('nirvor:sessionchange', applySession);
+    };
   }, []);
 
   const isBn = locale === 'bn';

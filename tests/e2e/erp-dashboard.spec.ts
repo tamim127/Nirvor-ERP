@@ -31,7 +31,7 @@ test('ERP overview auth gate, dynamic greeting, translation, date switch & actio
   // Quick Actions menu opens cleanly
   await page.getByRole('button', { name: '+ Quick Actions' }).click();
   await expect(page.getByRole('link', { name: '+ Create Sales Order' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Approve pending request
   await page.getByRole('button', { name: 'Approve' }).first().click();

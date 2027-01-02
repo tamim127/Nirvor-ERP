@@ -102,6 +102,7 @@ export function saveAuthSession(session: Partial<NirvorUserSession>): NirvorUser
     } catch {
       /* Storage may be unavailable in restricted contexts. */
     }
+    window.dispatchEvent(new CustomEvent('nirvor:sessionchange', { detail: next }));
   }
   return next;
 }
@@ -114,6 +115,7 @@ export function clearAuthSession(): void {
   } catch {
     /* Storage may be unavailable. */
   }
+  window.dispatchEvent(new CustomEvent('nirvor:sessionchange', { detail: null }));
 }
 
 function isUnavailableError(error: ApiError): boolean {

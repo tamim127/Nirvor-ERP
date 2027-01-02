@@ -72,7 +72,9 @@ test.describe('Auth guards, form validation, and security states', () => {
 
     // Empty submit shows inline validation error
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('Please enter a valid work email address.');
+    await expect(page.locator('.auth-banner-error')).toContainText(
+      'Please enter a valid work email address.',
+    );
     await expect(page).toHaveURL(/\/sign-in$/);
 
     // Quick Demo Sign-In routes cleanly to /erp
@@ -107,7 +109,7 @@ test.describe('Auth guards, form validation, and security states', () => {
     ).toBeVisible();
 
     const submitButton = page.getByRole('button', { name: 'Create Account' });
-    const alert = page.getByRole('alert');
+    const alert = page.locator('.auth-banner-error');
 
     // Required full name
     await submitButton.click();
