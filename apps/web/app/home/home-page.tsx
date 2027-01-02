@@ -239,11 +239,12 @@ export function HomePage() {
               <p className="section-subtitle">{copy.suite.subtitle}</p>
             </div>
 
-            <div
+            {/* Scrollable horizontal card track requires keyboard focus per WCAG 2.2 AA (scrollable-region-focusable). */}
+            <section
               className="suite-cards-track"
-              tabIndex={0}
-              role="region"
               aria-label={copy.suite.eyebrow}
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: Horizontal overflow container must be keyboard scrollable.
+              tabIndex={0}
             >
               {copy.suite.modules.map((mod) => (
                 <article key={mod.id} className="suite-card">
@@ -254,7 +255,7 @@ export function HomePage() {
                   <p className="suite-card-desc">{mod.description}</p>
                 </article>
               ))}
-            </div>
+            </section>
           </div>
         </section>
 
