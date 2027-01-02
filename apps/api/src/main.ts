@@ -1,13 +1,23 @@
 import { readConfiguration } from '@nirvor/contracts';
 import {
+  appendInventoryAdjustment,
   authenticateUser,
   createPool,
+  createSalesOrderRecord,
   createSession,
-  resolveSession,
-  revokeSession,
   resolveAuthorizedContext,
+  resolveSession,
+  resolveTenantPermissions,
+  revokeSession,
+  transitionCrmLeadRecord,
 } from '@nirvor/database';
-import { createApp, type AuthPort } from './app.js';
+import {
+  createApp,
+  type AuthPort,
+  type CrmLeadTransitionPort,
+  type InventoryAdjustPort,
+  type SalesOrderCreatePort,
+} from './app.js';
 
 try {
   const config = readConfiguration(process.env);
@@ -22,7 +32,35 @@ try {
     resolveSession: (token) => resolveSession(pool, token),
     resolveContext: (token, tenantId, branchId) =>
       resolveAuthorizedContext(pool, token, tenantId, branchId),
+    resolvePermissions: (userId, tenantId, branchId) =>
+      resolveTenantPermissions(pool, { userId, tenantId, branchId, permissions: new Set() }),
     revokeSession: (token) => revokeSession(pool, token),
+  };
+  const crmLeadTransition: CrmLeadTransitionPort = {
+    transition: ({ userId, tenantId, branchId, request }) =>
+      transitionCrmLeadRecord(
+        pool,
+        { userId, tenantId, branchId, permissions: new Set(['crm.lead.transition']) },
+        request,
+      ),
+  };
+  const salesOrderCreate: SalesOrderCreatePort = {
+    create: async ({ userId, tenantId, branchId, request }) => {
+      const record = await createSalesOrderRecord(
+        pool,
+        { userId, tenantId, branchId, permissions: new Set(['sales.order.create']) },
+        request,
+      );
+      return { orderId: record.orderId, status: 'draft' };
+    },
+  };
+  const inventoryAdjust: InventoryAdjustPort = {
+    adjust: ({ userId, tenantId, branchId, request }) =>
+      appendInventoryAdjustment(
+        pool,
+        { userId, tenantId, branchId, permissions: new Set(['inventory.stock.adjust']) },
+        request,
+      ),
   };
   const app = await createApp(
     config,
@@ -32,6 +70,9 @@ try {
     undefined,
     [],
     auth,
+    crmLeadTransition,
+    salesOrderCreate,
+    inventoryAdjust,
   );
   await app.listen(config.API_PORT, config.API_HOST);
   console.log(

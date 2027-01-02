@@ -1,6 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import type { Configuration, ErrorResponse } from '@nirvor/contracts';
+
+export const DEFAULT_AUTH_RATE_LIMIT = 15;
+export const DEFAULT_AUTH_RATE_WINDOW_MS = 60_000;
 
 export interface SafeEvent {
   event: string;
@@ -11,6 +14,10 @@ export interface SafeEvent {
 }
 export type EventSink = (event: SafeEvent) => void;
 
+export interface RateLimiterStore {
+  allow(key: string, now?: number): boolean;
+}
+
 export function sendError(response: Response, status: number, code: string, message: string): void {
   if (response.headersSent) return;
   const payload: ErrorResponse = {
@@ -19,7 +26,7 @@ export function sendError(response: Response, status: number, code: string, mess
   response.status(status).json(payload);
 }
 
-export class WindowLimiter {
+export class WindowLimiter implements RateLimiterStore {
   private readonly entries = new Map<string, { count: number; until: number }>();
   constructor(
     private readonly limit: number,
@@ -42,8 +49,29 @@ export class WindowLimiter {
   }
 }
 
-export function requestControls(config: Configuration, sink: EventSink) {
-  const limiter = new WindowLimiter(config.API_RATE_LIMIT, config.API_RATE_WINDOW_MS);
+/**
+ * Builds a privacy-preserving rate-limit key for authentication attempts.
+ * Normalized email is hashed with SHA-256 so raw email addresses are never held in memory keys.
+ */
+export function createAuthRateLimitKey(remoteAddress: string | undefined, email: string): string {
+  const ip = remoteAddress ?? 'unknown';
+  const emailHash = createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+  return `${ip}:${emailHash}`;
+}
+
+export function createAuthLimiter(
+  limit = DEFAULT_AUTH_RATE_LIMIT,
+  windowMs = DEFAULT_AUTH_RATE_WINDOW_MS,
+  maxKeys = 10000,
+): RateLimiterStore {
+  return new WindowLimiter(limit, windowMs, maxKeys);
+}
+
+export function requestControls(
+  config: Configuration,
+  sink: EventSink,
+  limiter: RateLimiterStore = new WindowLimiter(config.API_RATE_LIMIT, config.API_RATE_WINDOW_MS),
+) {
   let inflight = 0;
   return (request: Request, response: Response, next: NextFunction): void => {
     const start = performance.now();

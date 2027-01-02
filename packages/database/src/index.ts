@@ -1,10 +1,9 @@
-import { Pool, type PoolClient } from 'pg';
+import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
-import {
-  tenantIdSchema,
-  type AuthorizedRequestContext,
-  type AuthorizedTenantContext,
-} from '@nirvor/contracts';
+import type { AuthorizedRequestContext } from '@nirvor/contracts';
+import { withAuthorizedTenant, withTenant } from './tenant-context.js';
+
+export { withAuthorizedTenant, withTenant };
 
 export interface DatabaseOptions {
   connectionString: string;
@@ -29,42 +28,6 @@ export function createPool(options: DatabaseOptions): Pool {
     console.error(JSON.stringify({ event: 'database.pool_error' }));
   });
   return pool;
-}
-
-export async function withTenant<T>(
-  pool: Pool,
-  context: AuthorizedTenantContext,
-  work: (client: PoolClient) => Promise<T>,
-): Promise<T> {
-  const tenantId = tenantIdSchema.parse(context.tenantId);
-  const client = await pool.connect();
-  let discard = false;
-  try {
-    await client.query('BEGIN');
-    await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
-    const result = await work(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (error) {
-    try {
-      await client.query('ROLLBACK');
-    } catch {
-      discard = true;
-    }
-    throw error;
-  } finally {
-    client.release(discard);
-  }
-}
-
-export async function withAuthorizedTenant<T>(
-  pool: Pool,
-  context: AuthorizedRequestContext,
-  work: (client: PoolClient) => Promise<T>,
-): Promise<T> {
-  tenantIdSchema.parse(context.tenantId);
-  tenantIdSchema.parse(context.branchId);
-  return withTenant(pool, context, work);
 }
 
 export interface AuditEventInput {
@@ -113,3 +76,13 @@ export {
   resolveAuthorizedContext,
   verifyPassword,
 } from './auth.js';
+export {
+  RepositoryConflictError,
+  appendInventoryAdjustment,
+  createSalesOrderRecord,
+  resolveTenantPermissions,
+  transitionCrmLeadRecord,
+  type CrmLeadTransitionResult,
+  type InventoryAdjustmentResult,
+  type SalesOrderRecordResult,
+} from './repositories.js';

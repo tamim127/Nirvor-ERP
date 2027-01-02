@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { ApiError, apiCreateSalesOrder } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 
 type OrderStatus = 'Completed' | 'In Delivery' | 'Pending' | 'Cancelled';
@@ -232,6 +234,11 @@ export default function SalesManagementPage() {
   const [newQty, setNewQty] = useState(5);
   const [newPrice, setNewPrice] = useState(75000);
   const [toast, setToast] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -253,14 +260,17 @@ export default function SalesManagementPage() {
     return null;
   }
 
-  const handleCreateOrder = (event: React.FormEvent) => {
+  const handleCreateOrder = async (event: React.FormEvent) => {
     event.preventDefault();
-    const total = Math.max(1, newQty) * Math.max(1, newPrice);
+    const qty = Math.max(1, newQty);
+    const price = Math.max(1, newPrice);
+    const total = qty * price;
+    const customerName = newCustomer.trim() || 'New Customer';
     const nextNum = 149 + (orders.length - SALES_ORDERS.length);
-    const nextId = `SO-2026-0${nextNum}`;
+    const previewId = `SO-2026-0${nextNum}`;
     const created: SalesOrder = {
-      id: nextId,
-      customer: newCustomer.trim() || 'New Customer',
+      id: previewId,
+      customer: customerName,
       customerType: 'Corporate Customer',
       branch: newBranch,
       orderDate: 'Nov 30, 2026',
@@ -276,17 +286,65 @@ export default function SalesManagementPage() {
       items: [
         {
           name: newProduct,
-          qty: Math.max(1, newQty),
-          unitPrice: `BDT ${Math.max(1, newPrice).toLocaleString('en-IN')}`,
+          qty,
+          unitPrice: `BDT ${price.toLocaleString('en-IN')}`,
           amount: `BDT ${total.toLocaleString('en-IN')}`,
         },
       ],
     };
     setOrders((prev) => [created, ...prev]);
-    setSelectedOrderId(nextId);
+    setSelectedOrderId(previewId);
     setCreateOpen(false);
-    setToast(`Created ${nextId} (${created.amount})`);
-    setTimeout(() => setToast(null), 2600);
+    setIsSyncing(true);
+
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      const response = await apiCreateSalesOrder(
+        {
+          commandId: crypto.randomUUID(),
+          customerId: customerName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          currency: 'BDT',
+          lines: [
+            {
+              productId: newProduct.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+              quantity: qty,
+              unitPriceMinor: Math.round(price * 100),
+            },
+          ],
+        },
+        scope,
+      );
+      const savedId = response.orderId || previewId;
+      setOrders((prev) => prev.map((o) => (o.id === previewId ? { ...o, id: savedId } : o)));
+      setSelectedOrderId(savedId);
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — order ${savedId} saved (${created.amount}).`,
+      });
+      setToast(`Synced ${savedId} to backend`);
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${previewId} is shown locally and not persisted to the server.`,
+      });
+      setToast(`Preview only: ${previewId}`);
+    } finally {
+      setIsSyncing(false);
+      setTimeout(() => setToast(null), 2600);
+    }
   };
 
   return (
@@ -324,6 +382,36 @@ export default function SalesManagementPage() {
           </button>
         </div>
       </div>
+
+      {syncStatus ? (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: '10px 14px',
+            marginBottom: '12px',
+            borderRadius: '10px',
+            fontSize: '13px',
+            border: syncStatus.mode === 'live' ? '1px solid #bfe6d4' : '1px solid #f2d59b',
+            background: syncStatus.mode === 'live' ? '#e6f6ef' : '#fff8eb',
+            color: syncStatus.mode === 'live' ? '#066d45' : '#8a5200',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
 
       {/* 5 Sales KPI Cards */}
       <section className="erp-kpi-grid-5" aria-label="Sales KPIs">
@@ -714,8 +802,8 @@ export default function SalesManagementPage() {
                 <button type="button" className="erp-btn" onClick={() => setCreateOpen(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="erp-btn erp-btn-primary">
-                  Save Sales Order
+                <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
+                  {isSyncing ? 'Saving...' : 'Save Sales Order'}
                 </button>
               </div>
             </form>

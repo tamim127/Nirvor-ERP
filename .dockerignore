@@ -1,0 +1,34 @@
+# Dependencies and build outputs
+node_modules
+**/node_modules
+.next
+**/.next
+dist
+**/dist
+**/*.tsbuildinfo
+coverage
+
+# Environment files and local secrets (never bake into images)
+.env
+.env.*
+.local
+
+# Version control and tooling metadata
+.git
+.gitignore
+.gitattributes
+.github
+.agents
+
+# Tests, reports, and generated artifacts
+artifacts
+playwright-report
+test-results
+tests
+playwright.config.ts
+
+# Documentation and OS noise
+docs
+*.log
+.DS_Store
+FILE-INVENTORY.txt

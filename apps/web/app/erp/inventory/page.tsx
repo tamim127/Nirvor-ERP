@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { ApiError, apiAdjustInventory } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 
 type StockStatus = 'In Stock' | 'Low Stock' | 'Out of Stock';
@@ -226,6 +228,11 @@ export default function InventoryPage() {
   const [adjustDelta, setAdjustDelta] = useState(10);
   const [adjustMode, setAdjustMode] = useState<'add' | 'remove'>('add');
   const [toast, setToast] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -243,12 +250,13 @@ export default function InventoryPage() {
     return null;
   }
 
-  const handleAdjustStock = (event: React.FormEvent) => {
+  const handleAdjustStock = async (event: React.FormEvent) => {
     event.preventDefault();
     const delta = Math.max(1, adjustDelta) * (adjustMode === 'add' ? 1 : -1);
+    const targetProduct = selectedProduct;
     setProducts((prev) =>
       prev.map((p) => {
-        if (p.id !== selectedProduct.id) return p;
+        if (p.id !== targetProduct.id) return p;
         const nextStock = Math.max(0, p.stock + delta);
         const nextStatus: StockStatus =
           nextStock === 0 ? 'Out of Stock' : nextStock <= p.reorderLevel ? 'Low Stock' : 'In Stock';
@@ -264,8 +272,49 @@ export default function InventoryPage() {
       }),
     );
     setAdjustOpen(false);
-    setToast(`Updated stock for ${selectedProduct.sku} (${delta > 0 ? `+${delta}` : delta})`);
-    setTimeout(() => setToast(null), 2400);
+    setIsSyncing(true);
+
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+    const deltaLabel = delta > 0 ? `+${delta}` : String(delta);
+
+    try {
+      const response = await apiAdjustInventory(
+        {
+          commandId: crypto.randomUUID(),
+          productId: targetProduct.id,
+          warehouseId: targetProduct.warehouse,
+          deltaQuantity: delta,
+          reasonCode: delta > 0 ? 'MANUAL_ADD' : 'MANUAL_REMOVE',
+        },
+        scope,
+      );
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — adjusted ${targetProduct.sku} (${deltaLabel}, entry ${response.ledgerEntryId}).`,
+      });
+      setToast(`Synced ${targetProduct.sku} (${deltaLabel})`);
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${targetProduct.sku} (${deltaLabel}) is updated locally only and not persisted to the server.`,
+      });
+      setToast(`Preview only: ${targetProduct.sku} (${deltaLabel})`);
+    } finally {
+      setIsSyncing(false);
+      setTimeout(() => setToast(null), 2400);
+    }
   };
 
   return (
@@ -306,6 +355,36 @@ export default function InventoryPage() {
           </button>
         </div>
       </div>
+
+      {syncStatus ? (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: '10px 14px',
+            marginBottom: '12px',
+            borderRadius: '10px',
+            fontSize: '13px',
+            border: syncStatus.mode === 'live' ? '1px solid #bfe6d4' : '1px solid #f2d59b',
+            background: syncStatus.mode === 'live' ? '#e6f6ef' : '#fff8eb',
+            color: syncStatus.mode === 'live' ? '#066d45' : '#8a5200',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
 
       {/* 4 Inventory KPI Cards */}
       <section className="erp-kpi-grid-4" aria-label="Inventory KPIs">
@@ -673,8 +752,8 @@ export default function InventoryPage() {
                 <button type="button" className="erp-btn" onClick={() => setAdjustOpen(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="erp-btn erp-btn-primary">
-                  Apply Adjustment
+                <button type="submit" className="erp-btn erp-btn-primary" disabled={isSyncing}>
+                  {isSyncing ? 'Applying...' : 'Apply Adjustment'}
                 </button>
               </div>
             </form>

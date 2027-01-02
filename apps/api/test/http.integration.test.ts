@@ -3,9 +3,33 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { Controller, Get, Post } from '@nestjs/common';
 import type { AddressInfo } from 'node:net';
-import { errorResponseSchema, healthResponseSchema, readConfiguration } from '@nirvor/contracts';
-import { createApp, PublicEndpoint, type AuthPort } from '../src/app.js';
+import {
+  errorResponseSchema,
+  healthResponseSchema,
+  readConfiguration,
+  type PermissionCode,
+} from '@nirvor/contracts';
+import {
+  createApp,
+  PRODUCTION_SESSION_COOKIE,
+  PublicEndpoint,
+  type AuthPort,
+  type CreateAppOptions,
+  type CrmLeadTransitionInput,
+  type CrmLeadTransitionPort,
+  type InventoryAdjustInput,
+  type InventoryAdjustPort,
+  type SalesOrderCreateInput,
+  type SalesOrderCreatePort,
+} from '../src/app.js';
 import type { SafeEvent } from '../src/controls.js';
+
+class TestRepositoryConflictError extends Error {
+  constructor() {
+    super('secret-internal-constraint-name');
+    this.name = 'RepositoryConflictError';
+  }
+}
 
 @Controller('test')
 class TestController {
@@ -14,6 +38,14 @@ class TestController {
   }
   @Get('error') @PublicEndpoint() failure() {
     throw new Error('internal-sensitive-value');
+  }
+  @Get('conflict-named') @PublicEndpoint() conflictNamed() {
+    throw new TestRepositoryConflictError();
+  }
+  @Get('conflict-status') @PublicEndpoint() conflictStatus() {
+    const error = new Error('internal-db-revision-details') as Error & { statusCode: number };
+    error.statusCode = 409;
+    throw error;
   }
   @Post('body') @PublicEndpoint() body() {
     return { ok: true };
@@ -24,6 +56,10 @@ async function fixture(
   overrides: Record<string, string> = {},
   probe: () => Promise<void> = async () => {},
   auth?: AuthPort,
+  crmLeadTransition?: CrmLeadTransitionPort,
+  salesOrderCreate?: SalesOrderCreatePort,
+  inventoryAdjust?: InventoryAdjustPort,
+  options?: CreateAppOptions,
 ) {
   const config = readConfiguration({
     DATABASE_URL: `postgresql://test:${randomBytes(20).toString('hex')}@localhost/test`,
@@ -31,7 +67,17 @@ async function fixture(
     ...overrides,
   });
   const events: SafeEvent[] = [];
-  const app = await createApp(config, probe, (event) => events.push(event), [TestController], auth);
+  const app = await createApp(
+    config,
+    probe,
+    (event) => events.push(event),
+    [TestController],
+    auth,
+    crmLeadTransition,
+    salesOrderCreate,
+    inventoryAdjust,
+    options,
+  );
   await app.listen(0, '127.0.0.1');
   const address = app.getHttpServer().address() as AddressInfo;
   return { app, events, url: `http://127.0.0.1:${address.port}` };
@@ -254,6 +300,860 @@ test('inflight work is bounded and timeout returns a stable error', async () => 
   } finally {
     release();
     await new Promise((resolve) => setTimeout(resolve, 20));
+    await app.close();
+  }
+});
+
+test('POST /v1/auth/switch-context validates input and denies unowned tenant or branch', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const otherTenantId = '33333333-3333-4333-8333-333333333333';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const otherBranchId = '55555555-5555-4555-8555-555555555555';
+  const token = 'b'.repeat(64);
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({ token, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === token ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === token && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => false,
+  };
+  const { app, url } = await fixture({}, async () => {}, auth);
+  try {
+    const cookie = `nirvor_session=${token}`;
+    // Unauthenticated
+    assert.equal(
+      (
+        await fetch(`${url}/v1/auth/switch-context`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ tenantId, branchId }),
+        })
+      ).status,
+      401,
+    );
+    // Unknown field rejected by .strict()
+    assert.equal(
+      (
+        await fetch(`${url}/v1/auth/switch-context`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie },
+          body: JSON.stringify({ tenantId, branchId, role: 'owner' }),
+        })
+      ).status,
+      400,
+    );
+    // Forged/unowned tenant denied
+    assert.equal(
+      (
+        await fetch(`${url}/v1/auth/switch-context`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie },
+          body: JSON.stringify({ tenantId: otherTenantId, branchId }),
+        })
+      ).status,
+      403,
+    );
+    // Forged/unowned branch denied
+    assert.equal(
+      (
+        await fetch(`${url}/v1/auth/switch-context`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie },
+          body: JSON.stringify({ tenantId, branchId: otherBranchId }),
+        })
+      ).status,
+      403,
+    );
+    // Authorized switch succeeds and returns clean { tenantId, branchId }
+    const ok = await fetch(`${url}/v1/auth/switch-context`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ tenantId, branchId }),
+    });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await ok.json(), { tenantId, branchId });
+    // Root health endpoint stays intact
+    const rootHealth = await fetch(`${url}/health`);
+    assert.equal(rootHealth.status, 200);
+    assert.ok(healthResponseSchema.safeParse(await rootHealth.json()).success);
+  } finally {
+    await app.close();
+  }
+});
+
+test('POST /v1/crm/leads/transition enforces auth, RBAC permission, strict schema, and port wiring', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const token = 'c'.repeat(64);
+  let grantedPermissions: PermissionCode[] = [];
+  let includeResolvePermissions = true;
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({ token, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === token ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === token && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => false,
+  };
+  const authWithPermissions: AuthPort = {
+    ...auth,
+    resolvePermissions: async () => (includeResolvePermissions ? grantedPermissions : []),
+  };
+  const validBody = {
+    leadId: 'lead_12345678',
+    commandId: 'cmd_12345678',
+    expectedRevision: 0,
+    toState: 'qualified',
+  };
+  const headers = {
+    'content-type': 'application/json',
+    cookie: `nirvor_session=${token}`,
+    'x-tenant-id': tenantId,
+    'x-branch-id': branchId,
+  };
+
+  // 1. Fail closed when resolvePermissions is missing on AuthPort
+  {
+    const { app, url } = await fixture({}, async () => {}, auth);
+    try {
+      const res = await fetch(`${url}/v1/crm/leads/transition`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(res.status, 403);
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 2. Fail closed with 503 when authorized but CrmLeadTransitionPort is not wired
+  {
+    grantedPermissions = ['crm.lead.transition'];
+    const { app, url } = await fixture({}, async () => {}, authWithPermissions);
+    try {
+      const res = await fetch(`${url}/v1/crm/leads/transition`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(res.status, 503);
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 3. Full RBAC, strict validation, and server-resolved context passed to port
+  {
+    const captured: CrmLeadTransitionInput[] = [];
+    const crmPort: CrmLeadTransitionPort = {
+      transition: async (input) => {
+        captured.push(input);
+        return { leadId: input.request.leadId, state: input.request.toState, revision: 1 };
+      },
+    };
+    const { app, url } = await fixture({}, async () => {}, authWithPermissions, crmPort);
+    try {
+      // Unauthenticated -> 401
+      assert.equal(
+        (
+          await fetch(`${url}/v1/crm/leads/transition`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(validBody),
+          })
+        ).status,
+        401,
+      );
+
+      // Authenticated without crm.lead.transition permission -> 403
+      grantedPermissions = ['crm.lead.read'];
+      assert.equal(
+        (
+          await fetch(`${url}/v1/crm/leads/transition`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(validBody),
+          })
+        ).status,
+        403,
+      );
+      assert.equal(captured.length, 0);
+
+      // Authenticated with permission, unknown field rejected by .strict() -> 400
+      grantedPermissions = ['crm.lead.transition'];
+      assert.equal(
+        (
+          await fetch(`${url}/v1/crm/leads/transition`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              ...validBody,
+              tenantId: '99999999-9999-4999-8999-999999999999',
+            }),
+          })
+        ).status,
+        400,
+      );
+      assert.equal(captured.length, 0);
+
+      // Authorized valid request delegates to port with server-resolved tenantId/branchId/userId
+      const ok = await fetch(`${url}/v1/crm/leads/transition`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(ok.status, 200);
+      assert.deepEqual(await ok.json(), {
+        leadId: 'lead_12345678',
+        state: 'qualified',
+        revision: 1,
+      });
+      assert.equal(captured.length, 1);
+      assert.deepEqual(captured[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: validBody,
+      });
+    } finally {
+      await app.close();
+    }
+  }
+});
+
+test('POST /v1/sales/orders enforces auth, RBAC permission, strict schema, and port wiring', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const token = 'd'.repeat(64);
+  let grantedPermissions: PermissionCode[] = [];
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({ token, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === token ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === token && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => false,
+  };
+  const authWithPermissions: AuthPort = {
+    ...auth,
+    resolvePermissions: async () => grantedPermissions,
+  };
+  const validBody = {
+    commandId: 'cmd_sales_001',
+    customerId: 'cust_12345678',
+    currency: 'BDT',
+    lines: [{ productId: 'prod_12345678', quantity: 2, unitPriceMinor: 15000 }],
+  };
+  const headers = {
+    'content-type': 'application/json',
+    cookie: `nirvor_session=${token}`,
+    'x-tenant-id': tenantId,
+    'x-branch-id': branchId,
+  };
+
+  // 1. Fail closed when resolvePermissions is missing on AuthPort
+  {
+    const { app, url } = await fixture({}, async () => {}, auth);
+    try {
+      const res = await fetch(`${url}/v1/sales/orders`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(res.status, 403);
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 2. Fail closed with 503 when authorized but SalesOrderCreatePort is not wired
+  {
+    grantedPermissions = ['sales.order.create'];
+    const { app, url } = await fixture({}, async () => {}, authWithPermissions);
+    try {
+      const res = await fetch(`${url}/v1/sales/orders`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(res.status, 503);
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 3. Full RBAC, strict validation, and server-resolved context passed to port
+  {
+    const captured: SalesOrderCreateInput[] = [];
+    const salesPort: SalesOrderCreatePort = {
+      create: async (input) => {
+        captured.push(input);
+        return { orderId: 'ord_12345678', status: 'draft' };
+      },
+    };
+    const { app, url } = await fixture(
+      {},
+      async () => {},
+      authWithPermissions,
+      undefined,
+      salesPort,
+    );
+    try {
+      // Unauthenticated -> 401
+      assert.equal(
+        (
+          await fetch(`${url}/v1/sales/orders`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(validBody),
+          })
+        ).status,
+        401,
+      );
+
+      // Authenticated without sales.order.create permission -> 403
+      grantedPermissions = ['sales.order.read'];
+      assert.equal(
+        (
+          await fetch(`${url}/v1/sales/orders`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(validBody),
+          })
+        ).status,
+        403,
+      );
+      assert.equal(captured.length, 0);
+
+      // Unknown field (tenantId) rejected by .strict() -> 400
+      grantedPermissions = ['sales.order.create'];
+      assert.equal(
+        (
+          await fetch(`${url}/v1/sales/orders`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              ...validBody,
+              tenantId: '99999999-9999-4999-8999-999999999999',
+            }),
+          })
+        ).status,
+        400,
+      );
+      assert.equal(captured.length, 0);
+
+      // Float unitPriceMinor rejected -> 400
+      assert.equal(
+        (
+          await fetch(`${url}/v1/sales/orders`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              ...validBody,
+              lines: [{ productId: 'prod_12345678', quantity: 2, unitPriceMinor: 150.5 }],
+            }),
+          })
+        ).status,
+        400,
+      );
+      assert.equal(captured.length, 0);
+
+      // Authorized valid request delegates to port with server-resolved tenantId/branchId/userId
+      const ok = await fetch(`${url}/v1/sales/orders`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(ok.status, 200);
+      assert.deepEqual(await ok.json(), {
+        orderId: 'ord_12345678',
+        status: 'draft',
+      });
+      assert.equal(captured.length, 1);
+      assert.deepEqual(captured[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: validBody,
+      });
+    } finally {
+      await app.close();
+    }
+  }
+});
+
+test('POST /v1/inventory/adjust enforces auth, RBAC permission, strict schema, and port wiring', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const token = 'e'.repeat(64);
+  let grantedPermissions: PermissionCode[] = [];
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({ token, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === token ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === token && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => false,
+  };
+  const authWithPermissions: AuthPort = {
+    ...auth,
+    resolvePermissions: async () => grantedPermissions,
+  };
+  const validBody = {
+    commandId: 'cmd_inv_001',
+    productId: 'prod_12345678',
+    warehouseId: 'wh_12345678',
+    deltaQuantity: -5,
+    reasonCode: 'stock_damage',
+  };
+  const headers = {
+    'content-type': 'application/json',
+    cookie: `nirvor_session=${token}`,
+    'x-tenant-id': tenantId,
+    'x-branch-id': branchId,
+  };
+
+  // 1. Fail closed when resolvePermissions is missing on AuthPort
+  {
+    const { app, url } = await fixture({}, async () => {}, auth);
+    try {
+      const res = await fetch(`${url}/v1/inventory/adjust`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(res.status, 403);
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 2. Fail closed with 503 when authorized but InventoryAdjustPort is not wired
+  {
+    grantedPermissions = ['inventory.stock.adjust'];
+    const { app, url } = await fixture({}, async () => {}, authWithPermissions);
+    try {
+      const res = await fetch(`${url}/v1/inventory/adjust`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(res.status, 503);
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 3. Full RBAC, strict validation, and server-resolved context passed to port
+  {
+    const captured: InventoryAdjustInput[] = [];
+    const inventoryPort: InventoryAdjustPort = {
+      adjust: async (input) => {
+        captured.push(input);
+        return { ledgerEntryId: 'led_12345678', deltaQuantity: input.request.deltaQuantity };
+      },
+    };
+    const { app, url } = await fixture(
+      {},
+      async () => {},
+      authWithPermissions,
+      undefined,
+      undefined,
+      inventoryPort,
+    );
+    try {
+      // Unauthenticated -> 401
+      assert.equal(
+        (
+          await fetch(`${url}/v1/inventory/adjust`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(validBody),
+          })
+        ).status,
+        401,
+      );
+
+      // Authenticated without inventory.stock.adjust permission -> 403
+      grantedPermissions = ['inventory.stock.read'];
+      assert.equal(
+        (
+          await fetch(`${url}/v1/inventory/adjust`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(validBody),
+          })
+        ).status,
+        403,
+      );
+      assert.equal(captured.length, 0);
+
+      // Unknown field (tenantId) rejected by .strict() -> 400
+      grantedPermissions = ['inventory.stock.adjust'];
+      assert.equal(
+        (
+          await fetch(`${url}/v1/inventory/adjust`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              ...validBody,
+              tenantId: '99999999-9999-4999-8999-999999999999',
+            }),
+          })
+        ).status,
+        400,
+      );
+      assert.equal(captured.length, 0);
+
+      // Zero deltaQuantity rejected -> 400
+      assert.equal(
+        (
+          await fetch(`${url}/v1/inventory/adjust`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              ...validBody,
+              deltaQuantity: 0,
+            }),
+          })
+        ).status,
+        400,
+      );
+      assert.equal(captured.length, 0);
+
+      // Authorized valid request delegates to port with server-resolved tenantId/branchId/userId
+      const ok = await fetch(`${url}/v1/inventory/adjust`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(validBody),
+      });
+      assert.equal(ok.status, 200);
+      assert.deepEqual(await ok.json(), {
+        ledgerEntryId: 'led_12345678',
+        deltaQuantity: -5,
+      });
+      assert.equal(captured.length, 1);
+      assert.deepEqual(captured[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: validBody,
+      });
+    } finally {
+      await app.close();
+    }
+  }
+});
+
+test('duplicate nirvor_session cookies fail closed with 401', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const validToken = 'f'.repeat(64);
+  const otherToken = '0'.repeat(64);
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({ token: validToken, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === validToken ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === validToken && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => false,
+  };
+  const { app, url } = await fixture({}, async () => {}, auth);
+  try {
+    // Control: single valid session cookie succeeds
+    const ok = await fetch(`${url}/auth/session`, {
+      headers: {
+        cookie: `nirvor_session=${validToken}`,
+        'x-tenant-id': tenantId,
+        'x-branch-id': branchId,
+      },
+    });
+    assert.equal(ok.status, 200);
+
+    // Duplicate cookies (valid first, attacker second) -> 401
+    const dupValidFirst = await fetch(`${url}/auth/session`, {
+      headers: {
+        cookie: `nirvor_session=${validToken}; nirvor_session=${otherToken}`,
+        'x-tenant-id': tenantId,
+        'x-branch-id': branchId,
+      },
+    });
+    assert.equal(dupValidFirst.status, 401);
+
+    // Duplicate cookies (empty first, valid second) -> 401
+    const dupEmptyFirst = await fetch(`${url}/auth/session`, {
+      headers: {
+        cookie: `nirvor_session=; nirvor_session=${validToken}`,
+        'x-tenant-id': tenantId,
+        'x-branch-id': branchId,
+      },
+    });
+    assert.equal(dupEmptyFirst.status, 401);
+
+    // Duplicate identical cookies -> 401
+    const dupIdentical = await fetch(`${url}/auth/session`, {
+      headers: {
+        cookie: `nirvor_session=${validToken}; nirvor_session=${validToken}`,
+        'x-tenant-id': tenantId,
+        'x-branch-id': branchId,
+      },
+    });
+    assert.equal(dupIdentical.status, 401);
+  } finally {
+    await app.close();
+  }
+});
+
+test('CSRF defense-in-depth rejects cross-origin mutations with 403 CSRF_ORIGIN_REJECTED', async () => {
+  const { app, url } = await fixture(
+    {},
+    async () => {},
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { allowedOrigins: ['https://app.nirvor.example'] },
+  );
+  try {
+    // Disallowed Origin header -> 403 CSRF_ORIGIN_REJECTED
+    const crossOrigin = await fetch(`${url}/test/body`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'https://evil.example.com',
+      },
+      body: JSON.stringify({ ok: true }),
+    });
+    assert.equal(crossOrigin.status, 403);
+    const crossBody = (await crossOrigin.json()) as { error: { code: string } };
+    assert.ok(errorResponseSchema.safeParse(crossBody).success);
+    assert.equal(crossBody.error.code, 'CSRF_ORIGIN_REJECTED');
+
+    // Disallowed Referer header -> 403 CSRF_ORIGIN_REJECTED
+    const crossReferer = await fetch(`${url}/test/body`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        referer: 'https://evil.example.com/attack',
+      },
+      body: JSON.stringify({ ok: true }),
+    });
+    assert.equal(crossReferer.status, 403);
+    assert.equal(
+      ((await crossReferer.json()) as { error: { code: string } }).error.code,
+      'CSRF_ORIGIN_REJECTED',
+    );
+
+    // Opaque null origin -> 403 CSRF_ORIGIN_REJECTED
+    const nullOrigin = await fetch(`${url}/test/body`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'null',
+      },
+      body: JSON.stringify({ ok: true }),
+    });
+    assert.equal(nullOrigin.status, 403);
+
+    // Allowlisted Origin -> 201
+    const allowed = await fetch(`${url}/test/body`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'https://app.nirvor.example',
+      },
+      body: JSON.stringify({ ok: true }),
+    });
+    assert.equal(allowed.status, 201);
+
+    // Same-host Origin -> 201
+    const sameOrigin = await fetch(`${url}/test/body`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: url,
+      },
+      body: JSON.stringify({ ok: true }),
+    });
+    assert.equal(sameOrigin.status, 201);
+
+    // GET request with cross-origin Origin is not blocked by CSRF mutation guard
+    const safeGet = await fetch(`${url}/health/live`, {
+      headers: { origin: 'https://evil.example.com' },
+    });
+    assert.equal(safeGet.status, 200);
+  } finally {
+    await app.close();
+  }
+});
+
+test('POST /auth/login enforces dedicated auth brute-force rate limit with 429', async () => {
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({
+      token: 'a'.repeat(64),
+      expiresAt: new Date(Date.now() + 60_000),
+    }),
+    resolveSession: async () => null,
+    resolveContext: async () => null,
+    revokeSession: async () => false,
+  };
+  const { app, url } = await fixture({}, async () => {}, auth, undefined, undefined, undefined, {
+    authRateLimit: 2,
+    authRateWindowMs: 60_000,
+  });
+  try {
+    const attempt = (email: string) =>
+      fetch(`${url}/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password: 'wrong password attempt' }),
+      });
+    assert.equal((await attempt('owner@example.com')).status, 401);
+    assert.equal((await attempt('  OWNER@example.com  ')).status, 401);
+    const limited = await attempt('owner@example.com');
+    assert.equal(limited.status, 429);
+    assert.ok(limited.headers.get('retry-after'));
+    const body = (await limited.json()) as { error: { code: string } };
+    assert.ok(errorResponseSchema.safeParse(body).success);
+    assert.equal(body.error.code, 'RATE_LIMITED');
+    // Distinct email hash gets its own bucket
+    assert.equal((await attempt('other@example.com')).status, 401);
+  } finally {
+    await app.close();
+  }
+});
+
+test('conflict errors map cleanly to 409 CONFLICT without leaking internals', async () => {
+  const { app, url } = await fixture();
+  try {
+    for (const path of ['/test/conflict-named', '/test/conflict-status']) {
+      const response = await fetch(`${url}${path}`);
+      assert.equal(response.status, 409);
+      const body = (await response.json()) as { error: { code: string; message: string } };
+      assert.ok(errorResponseSchema.safeParse(body).success);
+      assert.equal(body.error.code, 'CONFLICT');
+      assert.ok(!JSON.stringify(body).includes('secret-internal'));
+      assert.ok(!JSON.stringify(body).includes('internal-db-revision'));
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test('production NODE_ENV uses __Host-nirvor_session cookie with Secure flag and strict duplicates', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const token = '9'.repeat(64);
+  const auth: AuthPort = {
+    authenticate: async (email, password) =>
+      email === 'owner@example.com' && password === 'correct horse battery staple'
+        ? { userId }
+        : null,
+    createSession: async () => ({ token, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === token ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === token && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => true,
+  };
+  const { app, url } = await fixture({ NODE_ENV: 'production' }, async () => {}, auth);
+  try {
+    const login = await fetch(`${url}/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: 'owner@example.com',
+        password: 'correct horse battery staple',
+      }),
+    });
+    assert.equal(login.status, 200);
+    const setCookie = login.headers.get('set-cookie') ?? '';
+    assert.ok(setCookie.startsWith(`${PRODUCTION_SESSION_COOKIE}=${token};`));
+    assert.match(setCookie, /;\s*Secure\b/);
+    assert.match(setCookie, /;\s*HttpOnly\b/);
+    assert.match(setCookie, /;\s*SameSite=Strict\b/);
+    assert.match(setCookie, /;\s*Path=\//);
+    assert.doesNotMatch(setCookie, /;\s*Domain=/i);
+
+    // Non-prefixed cookie is not accepted in production
+    assert.equal(
+      (
+        await fetch(`${url}/auth/session`, {
+          headers: {
+            cookie: `nirvor_session=${token}`,
+            'x-tenant-id': tenantId,
+            'x-branch-id': branchId,
+          },
+        })
+      ).status,
+      401,
+    );
+
+    // __Host-nirvor_session cookie is accepted
+    assert.equal(
+      (
+        await fetch(`${url}/auth/session`, {
+          headers: {
+            cookie: `${PRODUCTION_SESSION_COOKIE}=${token}`,
+            'x-tenant-id': tenantId,
+            'x-branch-id': branchId,
+          },
+        })
+      ).status,
+      200,
+    );
+
+    // Duplicate __Host-nirvor_session cookies fail closed with 401
+    assert.equal(
+      (
+        await fetch(`${url}/auth/session`, {
+          headers: {
+            cookie: `${PRODUCTION_SESSION_COOKIE}=${token}; ${PRODUCTION_SESSION_COOKIE}=${token}`,
+            'x-tenant-id': tenantId,
+            'x-branch-id': branchId,
+          },
+        })
+      ).status,
+      401,
+    );
+
+    // Logout clears __Host-nirvor_session with Max-Age=0 and Secure
+    const logout = await fetch(`${url}/auth/logout`, {
+      method: 'POST',
+      headers: { cookie: `${PRODUCTION_SESSION_COOKIE}=${token}` },
+    });
+    assert.equal(logout.status, 200);
+    const cleared = logout.headers.get('set-cookie') ?? '';
+    assert.ok(cleared.startsWith(`${PRODUCTION_SESSION_COOKIE}=;`));
+    assert.match(cleared, /Max-Age=0/);
+    assert.match(cleared, /;\s*Secure\b/);
+  } finally {
     await app.close();
   }
 });

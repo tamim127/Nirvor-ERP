@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { ApiError, type LeadState, apiTransitionCrmLead } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 
 type DealStage = 'New Lead' | 'Qualified' | 'Proposal' | 'Won';
@@ -316,6 +318,19 @@ function stageBadgeClass(stage: DealStage): string {
   }
 }
 
+function mapStageToLeadState(stage: DealStage): LeadState {
+  switch (stage) {
+    case 'New Lead':
+      return 'new';
+    case 'Qualified':
+      return 'qualified';
+    case 'Proposal':
+      return 'qualified';
+    case 'Won':
+      return 'converted';
+  }
+}
+
 export default function CrmPipelinePage() {
   const [deals, setDeals] = useState<Deal[]>(INITIAL_DEALS);
   const [search, setSearch] = useState('');
@@ -334,6 +349,11 @@ export default function CrmPipelinePage() {
   const [leadContact, setLeadContact] = useState('Nabil Chowdhury');
   const [leadOwner, setLeadOwner] = useState('Tanvir H.');
   const [toast, setToast] = useState<string | null>(null);
+  const [revisions, setRevisions] = useState<Record<string, number>>({});
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   const filteredDeals = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -353,10 +373,48 @@ export default function CrmPipelinePage() {
     return null;
   }
 
-  const updateStage = (dealId: string, nextStage: DealStage) => {
+  const updateStage = async (dealId: string, nextStage: DealStage) => {
     setDeals((prev) => prev.map((d) => (d.id === dealId ? { ...d, stage: nextStage } : d)));
-    setToast(`Moved deal to ${nextStage}`);
-    setTimeout(() => setToast(null), 2400);
+    const expectedRevision = revisions[dealId] ?? 1;
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      await apiTransitionCrmLead(
+        {
+          leadId: dealId,
+          commandId: crypto.randomUUID(),
+          expectedRevision,
+          toState: mapStageToLeadState(nextStage),
+        },
+        scope,
+      );
+      setRevisions((prev) => ({ ...prev, [dealId]: expectedRevision + 1 }));
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — deal ${dealId} moved to ${nextStage}.`,
+      });
+      setToast(`Synced stage: ${nextStage}`);
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — stage change to ${nextStage} is shown locally only and not persisted to the server.`,
+      });
+      setToast(`Preview only: ${nextStage}`);
+    } finally {
+      setTimeout(() => setToast(null), 2400);
+    }
   };
 
   const handleAddLead = (event: React.FormEvent) => {
@@ -426,6 +484,36 @@ export default function CrmPipelinePage() {
           </button>
         </div>
       </div>
+
+      {syncStatus ? (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: '10px 14px',
+            marginBottom: '12px',
+            borderRadius: '10px',
+            fontSize: '13px',
+            border: syncStatus.mode === 'live' ? '1px solid #bfe6d4' : '1px solid #f2d59b',
+            background: syncStatus.mode === 'live' ? '#e6f6ef' : '#fff8eb',
+            color: syncStatus.mode === 'live' ? '#066d45' : '#8a5200',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
 
       {/* 4 CRM KPI Cards */}
       <section className="erp-kpi-grid-4" aria-label="CRM KPIs">

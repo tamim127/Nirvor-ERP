@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { getAuthSession } from '../lib/auth-session';
-import { type AppLocale, readStoredLocale } from '../lib/i18n';
+import { getAuthSession, getCachedAuthSession } from '../lib/auth-session';
+import { type AppLocale, getInitialLocale, readStoredLocale } from '../lib/i18n';
 import { ErpShell } from './erp-shell';
 
 interface RevenuePoint {
@@ -13,7 +13,21 @@ interface RevenuePoint {
   labelBn: string;
   amount: string;
   amountBn: string;
-  y: number;
+  amountNum: number;
+}
+
+function formatBdtCompact(total: number, isBn: boolean): string {
+  const formatted = new Intl.NumberFormat('en-IN').format(total);
+  return isBn ? `৳ ${formatted}` : `BDT ${formatted}`;
+}
+
+const CHART_Y_MAX = 1500000;
+const CHART_TOP_Y = 36;
+const CHART_BOTTOM_Y = 156;
+
+function valueToChartY(amountNum: number): number {
+  const clamped = Math.max(0, Math.min(CHART_Y_MAX, amountNum));
+  return Math.round(CHART_BOTTOM_Y - (clamped / CHART_Y_MAX) * (CHART_BOTTOM_Y - CHART_TOP_Y));
 }
 
 const REVENUE_6M: RevenuePoint[] = [
@@ -24,7 +38,7 @@ const REVENUE_6M: RevenuePoint[] = [
     labelBn: 'জুন ২০২৬',
     amount: 'BDT 5,20,000',
     amountBn: '৳ ৫,২০,০০০',
-    y: 132,
+    amountNum: 520000,
   },
   {
     month: 'Jul',
@@ -33,7 +47,7 @@ const REVENUE_6M: RevenuePoint[] = [
     labelBn: 'জুলাই ২০২৬',
     amount: 'BDT 7,80,000',
     amountBn: '৳ ৭,৮০,০০০',
-    y: 102,
+    amountNum: 780000,
   },
   {
     month: 'Aug',
@@ -42,7 +56,7 @@ const REVENUE_6M: RevenuePoint[] = [
     labelBn: 'আগস্ট ২০২৬',
     amount: 'BDT 9,60,000',
     amountBn: '৳ ৯,৬০,০০০',
-    y: 80,
+    amountNum: 960000,
   },
   {
     month: 'Sep',
@@ -51,7 +65,7 @@ const REVENUE_6M: RevenuePoint[] = [
     labelBn: 'সেপ্টেম্বর ২০২৬',
     amount: 'BDT 7,40,000',
     amountBn: '৳ ৭,৪০,০০০',
-    y: 108,
+    amountNum: 740000,
   },
   {
     month: 'Oct',
@@ -60,7 +74,7 @@ const REVENUE_6M: RevenuePoint[] = [
     labelBn: 'অক্টোবর ২০২৬',
     amount: 'BDT 10,80,000',
     amountBn: '৳ ১০,৮০,০০০',
-    y: 62,
+    amountNum: 1080000,
   },
   {
     month: 'Nov',
@@ -69,7 +83,7 @@ const REVENUE_6M: RevenuePoint[] = [
     labelBn: 'নভেম্বর ২০২৬',
     amount: 'BDT 12,46,000',
     amountBn: '৳ ১২,৪৬,০০০',
-    y: 36,
+    amountNum: 1246000,
   },
 ];
 
@@ -81,7 +95,7 @@ const REVENUE_12M: RevenuePoint[] = [
     labelBn: 'জানুয়ারি ২০২৬',
     amount: 'BDT 4,80,000',
     amountBn: '৳ ৪,৮০,০০০',
-    y: 138,
+    amountNum: 480000,
   },
   {
     month: 'Mar',
@@ -90,7 +104,7 @@ const REVENUE_12M: RevenuePoint[] = [
     labelBn: 'মার্চ ২০২৬',
     amount: 'BDT 6,40,000',
     amountBn: '৳ ৬,৪০,০০০',
-    y: 118,
+    amountNum: 640000,
   },
   {
     month: 'May',
@@ -99,7 +113,7 @@ const REVENUE_12M: RevenuePoint[] = [
     labelBn: 'মে ২০২৬',
     amount: 'BDT 7,90,000',
     amountBn: '৳ ৭,৯০,০০০',
-    y: 98,
+    amountNum: 790000,
   },
   {
     month: 'Jul',
@@ -108,7 +122,7 @@ const REVENUE_12M: RevenuePoint[] = [
     labelBn: 'জুলাই ২০২৬',
     amount: 'BDT 8,60,000',
     amountBn: '৳ ৮,৬০,০০০',
-    y: 86,
+    amountNum: 860000,
   },
   {
     month: 'Sep',
@@ -117,7 +131,7 @@ const REVENUE_12M: RevenuePoint[] = [
     labelBn: 'সেপ্টেম্বর ২০২৬',
     amount: 'BDT 10,10,000',
     amountBn: '৳ ১০,১০,০০০',
-    y: 66,
+    amountNum: 1010000,
   },
   {
     month: 'Nov',
@@ -126,7 +140,7 @@ const REVENUE_12M: RevenuePoint[] = [
     labelBn: 'নভেম্বর ২০২৬',
     amount: 'BDT 12,46,000',
     amountBn: '৳ ১২,৪৬,০০০',
-    y: 36,
+    amountNum: 1246000,
   },
 ];
 
@@ -263,9 +277,14 @@ export default function ErpOverviewPage() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [approvals, setApprovals] = useState<ApprovalItem[]>(INITIAL_APPROVALS);
   const [toast, setToast] = useState<string | null>(null);
-  const [locale, setLocale] = useState<AppLocale>('en');
-  const [firstName, setFirstName] = useState('Ahmed');
-  const [orgName, setOrgName] = useState('ABC Trading Ltd.');
+  const [locale, setLocale] = useState<AppLocale>(() => getInitialLocale());
+  const [firstName, setFirstName] = useState(() => {
+    const cached = getCachedAuthSession();
+    return cached?.fullName.trim().split(/\s+/)[0] || '';
+  });
+  const [orgName, setOrgName] = useState(
+    () => getCachedAuthSession()?.organizationName || 'ABC Trading Ltd.',
+  );
 
   useEffect(() => {
     setLocale(readStoredLocale());
@@ -286,14 +305,17 @@ export default function ErpOverviewPage() {
   const isBn = locale === 'bn';
   const kpi = SNAPSHOT_KPIS[snapshot];
   const series = range === '6m' ? REVENUE_6M : REVENUE_12M;
+  const seriesTotal = series.reduce((sum, pt) => sum + pt.amountNum, 0);
   const fallbackPoint = REVENUE_6M[5] as RevenuePoint;
   const activePoint = series[selectedIndex] ?? series[series.length - 1] ?? fallbackPoint;
   const xCoords = [44, 136, 228, 320, 412, 504];
 
   const linePath = series
-    .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${xCoords[idx] ?? 44} ${pt.y}`)
+    .map(
+      (pt, idx) => `${idx === 0 ? 'M' : 'L'} ${xCoords[idx] ?? 44} ${valueToChartY(pt.amountNum)}`,
+    )
     .join(' ');
-  const areaPath = `${linePath} L ${xCoords[series.length - 1] ?? 504} 160 L ${xCoords[0] ?? 44} 160 Z`;
+  const areaPath = `${linePath} L ${xCoords[series.length - 1] ?? 504} ${CHART_BOTTOM_Y} L ${xCoords[0] ?? 44} ${CHART_BOTTOM_Y} Z`;
 
   const handleApproval = (id: string, code: string, decision: 'Approved' | 'Rejected') => {
     setApprovals((prev) =>
@@ -314,7 +336,13 @@ export default function ErpOverviewPage() {
       <div className="erp-page-header">
         <div>
           <h1 className="erp-page-title">
-            {isBn ? `সুপ্রভাত, ${firstName}` : `Good Morning, ${firstName}`}
+            {isBn
+              ? firstName
+                ? `সুপ্রভাত, ${firstName}`
+                : 'সুপ্রভাত'
+              : firstName
+                ? `Good Morning, ${firstName}`
+                : 'Good Morning'}
           </h1>
           <p className="erp-page-sub">
             {isBn
@@ -520,7 +548,7 @@ export default function ErpOverviewPage() {
                 }}
               >
                 <strong style={{ fontSize: '22px' }} className="erp-tabular">
-                  {range === '6m' ? 'BDT 72,40,000' : 'BDT 1,38,60,000'}
+                  {formatBdtCompact(seriesTotal, isBn)}
                 </strong>
                 <span className="erp-badge erp-badge-success">↑ +18.2%</span>
               </div>
@@ -572,16 +600,16 @@ export default function ErpOverviewPage() {
                 />
               ))}
               <text x="4" y="40" fill="#6d817c" fontSize="11">
-                12M
+                {isBn ? '১৫L' : '15L'}
               </text>
               <text x="4" y="80" fill="#6d817c" fontSize="11">
-                9M
+                {isBn ? '১০L' : '10L'}
               </text>
               <text x="4" y="120" fill="#6d817c" fontSize="11">
-                6M
+                {isBn ? '৫L' : '5L'}
               </text>
               <text x="4" y="160" fill="#6d817c" fontSize="11">
-                3M
+                0
               </text>
 
               <path d={areaPath} fill="url(#erpRevGrad)" />
@@ -596,12 +624,13 @@ export default function ErpOverviewPage() {
 
               {series.map((pt, idx) => {
                 const cx = xCoords[idx];
+                const cy = valueToChartY(pt.amountNum);
                 const isSelected = idx === selectedIndex;
                 return (
                   <g key={pt.month}>
                     <circle
                       cx={cx}
-                      cy={pt.y}
+                      cy={cy}
                       r={isSelected ? 6.5 : 4.5}
                       fill={isSelected ? '#04382c' : '#ffffff'}
                       stroke="#067458"

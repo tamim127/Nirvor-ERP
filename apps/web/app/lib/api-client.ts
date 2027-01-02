@@ -1,0 +1,412 @@
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:4000').replace(
+  /\/+$/,
+  '',
+);
+
+const DEFAULT_TIMEOUT_MS = 8000;
+
+export interface HealthResponse {
+  status: 'ok' | 'ready';
+}
+
+export type LeadState = 'new' | 'qualified' | 'disqualified' | 'converted';
+
+export interface AuthSessionUser {
+  id?: string;
+  email: string;
+  fullName?: string;
+  role?: string;
+}
+
+export interface AuthSessionResponse {
+  authenticated?: boolean;
+  user?: AuthSessionUser;
+  tenantId?: string;
+  branchId?: string;
+  organizationName?: string;
+  branchName?: string;
+  planName?: string;
+  selectedModules?: string[];
+  email?: string;
+  fullName?: string;
+  role?: string;
+}
+
+export interface LogoutResponse {
+  ok?: boolean;
+  loggedOut?: boolean;
+}
+
+export interface SwitchTenantContextRequest {
+  tenantId: string;
+  branchId?: string;
+}
+
+export interface SwitchTenantContextResponse {
+  tenantId: string;
+  branchId?: string;
+}
+
+export interface CrmLeadTransitionRequest {
+  leadId: string;
+  commandId: string;
+  expectedRevision: number;
+  toState: LeadState;
+  contactRef?: string;
+  reasonCode?: string;
+}
+
+export interface SalesOrderLineRequest {
+  productId: string;
+  quantity: number;
+  unitPriceMinor: number;
+}
+
+export interface CreateSalesOrderRequest {
+  commandId: string;
+  customerId: string;
+  currency?: string;
+  lines: SalesOrderLineRequest[];
+}
+
+export interface CreateSalesOrderResponse {
+  orderId: string;
+  status: string;
+}
+
+export interface AdjustInventoryStockRequest {
+  commandId: string;
+  productId: string;
+  warehouseId: string;
+  deltaQuantity: number;
+  reasonCode: string;
+}
+
+export interface AdjustInventoryStockResponse {
+  ledgerEntryId: string;
+  deltaQuantity: number;
+}
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+export interface ScopedRequestOptions extends RequestOptions {
+  tenantId?: string;
+  branchId?: string;
+}
+
+interface ApiErrorPayload {
+  error?: {
+    code?: unknown;
+    message?: unknown;
+    requestId?: unknown;
+  };
+}
+
+const SAFE_ERROR_MESSAGES: Record<number, string> = {
+  400: 'Request is invalid.',
+  401: 'Authentication is required.',
+  403: 'You do not have access to this action.',
+  404: 'Resource not found.',
+  408: 'Request timed out. Please try again.',
+  413: 'Request payload is too large.',
+  429: 'Too many requests. Try again later.',
+  503: 'Service is temporarily unavailable.',
+  504: 'Request timed out. Please try again.',
+};
+
+const SAFE_ERROR_CODE_PATTERN = /^[A-Z][A-Z0-9_]{1,63}$/;
+const SAFE_REQUEST_ID_PATTERN = /^[A-Za-z0-9-]{8,128}$/;
+
+function redactErrorMessage(status: number, rawMessage: unknown): string {
+  const fallback = SAFE_ERROR_MESSAGES[status] ?? 'An unexpected error occurred.';
+  if (typeof rawMessage !== 'string') return fallback;
+  const trimmed = rawMessage.trim();
+  if (!trimmed || trimmed.length > 200) return fallback;
+  // Never surface stack traces, HTML, SQL details, or secrets in client errors.
+  if (
+    /[<>]|stack|select\s+|insert\s+|update\s+|delete\s+|password|secret|token|cookie/i.test(trimmed)
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+function sanitizeCode(rawCode: unknown, status: number): string {
+  if (typeof rawCode === 'string' && SAFE_ERROR_CODE_PATTERN.test(rawCode)) {
+    return rawCode;
+  }
+  if (status === 401) return 'AUTHENTICATION_REQUIRED';
+  if (status === 403) return 'FORBIDDEN';
+  if (status === 404) return 'NOT_FOUND';
+  if (status === 408 || status === 504) return 'REQUEST_TIMEOUT';
+  if (status === 429) return 'RATE_LIMITED';
+  if (status === 503) return 'UNAVAILABLE';
+  if (status >= 400 && status < 500) return 'INVALID_REQUEST';
+  return 'INTERNAL_ERROR';
+}
+
+function sanitizeRequestId(rawId: unknown, fallback: string): string {
+  if (typeof rawId === 'string' && SAFE_REQUEST_ID_PATTERN.test(rawId)) {
+    return rawId;
+  }
+  return fallback;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId: string;
+
+  constructor(options: { status: number; code: string; requestId: string; message: string }) {
+    super(redactErrorMessage(options.status, options.message));
+    this.name = 'ApiError';
+    this.status = options.status;
+    this.code = sanitizeCode(options.code, options.status);
+    this.requestId = options.requestId;
+  }
+}
+
+interface InternalRequestInit extends Omit<RequestInit, 'signal'> {
+  signal?: AbortSignal | undefined;
+  timeoutMs?: number | undefined;
+}
+
+function buildScopeHeaders(options?: ScopedRequestOptions): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (options?.tenantId) headers['x-tenant-id'] = options.tenantId;
+  if (options?.branchId) headers['x-branch-id'] = options.branchId;
+  return headers;
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException
+    ? error.name === 'AbortError'
+    : error instanceof Error && error.name === 'AbortError';
+}
+
+async function requestJson<T>(path: string, init: InternalRequestInit = {}): Promise<T> {
+  const {
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    headers: initHeaders,
+    signal: callerSignal,
+    ...rest
+  } = init;
+  const requestId = crypto.randomUUID();
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort();
+    } else {
+      callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+  }
+
+  const headers = new Headers(initHeaders);
+  headers.set('Accept', 'application/json');
+  if (rest.body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+  }
+  headers.set('X-Request-ID', requestId);
+
+  const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+
+  try {
+    const response = await fetch(url, {
+      ...rest,
+      headers,
+      credentials: 'include',
+      signal: controller.signal,
+    });
+
+    const responseRequestId = sanitizeRequestId(response.headers.get('x-request-id'), requestId);
+
+    let payload: unknown = null;
+    const rawText = await response.text();
+    if (rawText) {
+      try {
+        payload = JSON.parse(rawText) as unknown;
+      } catch {
+        if (!response.ok) {
+          throw new ApiError({
+            status: response.status,
+            code: sanitizeCode(undefined, response.status),
+            requestId: responseRequestId,
+            message: SAFE_ERROR_MESSAGES[response.status] ?? 'An unexpected error occurred.',
+          });
+        }
+        throw new ApiError({
+          status: 502,
+          code: 'INVALID_RESPONSE',
+          requestId: responseRequestId,
+          message: 'Received an invalid response from the server.',
+        });
+      }
+    }
+
+    if (!response.ok) {
+      const errorEnvelope =
+        payload && typeof payload === 'object' ? (payload as ApiErrorPayload).error : undefined;
+      throw new ApiError({
+        status: response.status,
+        code: sanitizeCode(errorEnvelope?.code, response.status),
+        requestId: sanitizeRequestId(errorEnvelope?.requestId, responseRequestId),
+        message: redactErrorMessage(response.status, errorEnvelope?.message),
+      });
+    }
+
+    return payload as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (isAbortError(error)) {
+      throw new ApiError({
+        status: timedOut ? 408 : 0,
+        code: timedOut ? 'REQUEST_TIMEOUT' : 'REQUEST_ABORTED',
+        requestId,
+        message: timedOut ? 'Request timed out. Please try again.' : 'Request was cancelled.',
+      });
+    }
+    throw new ApiError({
+      status: 0,
+      code: 'NETWORK_ERROR',
+      requestId,
+      message: 'Unable to reach the server. Please check your connection.',
+    });
+  } finally {
+    clearTimeout(timer);
+    if (callerSignal) {
+      callerSignal.removeEventListener('abort', onCallerAbort);
+    }
+  }
+}
+
+export function fetchApiHealth(options?: RequestOptions): Promise<HealthResponse> {
+  return requestJson<HealthResponse>('/health', {
+    method: 'GET',
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiLogin(
+  email: string,
+  password: string,
+  options?: RequestOptions,
+): Promise<AuthSessionResponse> {
+  return requestJson<AuthSessionResponse>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiLogout(options?: RequestOptions): Promise<LogoutResponse> {
+  return requestJson<LogoutResponse>('/auth/logout', {
+    method: 'POST',
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiFetchSession(options?: RequestOptions): Promise<AuthSessionResponse> {
+  return requestJson<AuthSessionResponse>('/auth/session', {
+    method: 'GET',
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiSwitchContext(
+  tenantId: string,
+  branchId?: string,
+  options?: RequestOptions,
+): Promise<SwitchTenantContextResponse> {
+  const payload: SwitchTenantContextRequest = branchId ? { tenantId, branchId } : { tenantId };
+  return switchTenantContext(payload, options);
+}
+
+export function switchTenantContext(
+  payload: SwitchTenantContextRequest,
+  options?: RequestOptions,
+): Promise<SwitchTenantContextResponse> {
+  return requestJson<SwitchTenantContextResponse>('/v1/auth/switch-context', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiTransitionCrmLead(
+  payload: CrmLeadTransitionRequest,
+  options?: ScopedRequestOptions,
+): Promise<unknown> {
+  return transitionCrmLead(payload, options);
+}
+
+export function transitionCrmLead(
+  payload: CrmLeadTransitionRequest,
+  options?: ScopedRequestOptions,
+): Promise<unknown> {
+  return requestJson<unknown>('/v1/crm/leads/transition', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify(payload),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiCreateSalesOrder(
+  payload: CreateSalesOrderRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateSalesOrderResponse> {
+  return createSalesOrder(payload, options);
+}
+
+export function createSalesOrder(
+  payload: CreateSalesOrderRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateSalesOrderResponse> {
+  return requestJson<CreateSalesOrderResponse>('/v1/sales/orders', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify({
+      ...payload,
+      currency: payload.currency ?? 'BDT',
+    }),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiAdjustInventory(
+  payload: AdjustInventoryStockRequest,
+  options?: ScopedRequestOptions,
+): Promise<AdjustInventoryStockResponse> {
+  return adjustInventoryStock(payload, options);
+}
+
+export function adjustInventoryStock(
+  payload: AdjustInventoryStockRequest,
+  options?: ScopedRequestOptions,
+): Promise<AdjustInventoryStockResponse> {
+  return requestJson<AdjustInventoryStockResponse>('/v1/inventory/adjust', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify(payload),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}

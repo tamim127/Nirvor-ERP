@@ -38,12 +38,20 @@ interface NavItem {
     | 'dashboard'
     | 'sales'
     | 'pos'
+    | 'ecommerce'
     | 'inventory'
     | 'purchase'
     | 'accounting'
     | 'hr'
+    | 'projects'
+    | 'manufacturing'
+    | 'documents'
     | 'reports'
-    | 'settings';
+    | 'templates'
+    | 'notifications'
+    | 'settings'
+    | 'support'
+    | 'admin';
   matchPaths?: string[];
   children?: { label: string; href: string }[];
 }
@@ -93,7 +101,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'E-commerce',
     href: '/erp/ecommerce',
-    icon: 'pos',
+    icon: 'ecommerce',
     matchPaths: ['/erp/ecommerce', '/erp/ecommerce/analytics'],
     children: [
       { label: 'Online Store & Orders', href: '/erp/ecommerce' },
@@ -171,7 +179,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'Projects',
     href: '/erp/projects',
-    icon: 'reports',
+    icon: 'projects',
     matchPaths: ['/erp/projects', '/erp/projects/timesheets', '/erp/projects/templates'],
     children: [
       { label: 'Projects & Kanban', href: '/erp/projects' },
@@ -182,7 +190,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'Manufacturing',
     href: '/erp/manufacturing',
-    icon: 'inventory',
+    icon: 'manufacturing',
     matchPaths: ['/erp/manufacturing', '/erp/manufacturing/bom', '/erp/manufacturing/execution'],
     children: [
       { label: 'Work Orders', href: '/erp/manufacturing' },
@@ -193,7 +201,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'Documents',
     href: '/erp/documents',
-    icon: 'reports',
+    icon: 'documents',
     matchPaths: ['/erp/documents'],
   },
   {
@@ -209,13 +217,13 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'Industry Templates',
     href: '/erp/templates',
-    icon: 'settings',
+    icon: 'templates',
     matchPaths: ['/erp/templates'],
   },
   {
     label: 'Notifications & Feed',
     href: '/erp/notifications',
-    icon: 'reports',
+    icon: 'notifications',
     matchPaths: ['/erp/notifications'],
   },
   {
@@ -257,8 +265,8 @@ const NAV_ITEMS: NavItem[] = [
     ],
   },
   { label: 'Employee Portal (ESS)', href: '/ess', icon: 'hr', matchPaths: ['/ess'] },
-  { label: 'Support & Help Center', href: '/support', icon: 'reports', matchPaths: ['/support'] },
-  { label: 'Platform Super Admin', href: '/admin', icon: 'settings', matchPaths: ['/admin'] },
+  { label: 'Support & Help Center', href: '/support', icon: 'support', matchPaths: ['/support'] },
+  { label: 'Platform Super Admin', href: '/admin', icon: 'admin', matchPaths: ['/admin'] },
 ];
 
 const QUICK_JUMPS = [
@@ -539,6 +547,132 @@ function NavIcon({ name }: { name: NavItem['icon'] }) {
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        </svg>
+      );
+    case 'ecommerce':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+      );
+    case 'projects':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <rect x="3" y="3" width="6" height="14" rx="1.5" />
+          <rect x="15" y="3" width="6" height="10" rx="1.5" />
+          <rect x="9" y="3" width="6" height="18" rx="1.5" />
+        </svg>
+      );
+    case 'manufacturing':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M2 20h20" />
+          <path d="M4 20V8l6 4V8l6 4V4h4v16" />
+        </svg>
+      );
+    case 'documents':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+          <path d="M14 2v6h6" />
+          <path d="M8 13h8" />
+          <path d="M8 17h5" />
+        </svg>
+      );
+    case 'templates':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <polygon points="12 2 2 7 12 12 22 7 12 2" />
+          <polyline points="2 17 12 22 22 17" />
+          <polyline points="2 12 12 17 22 12" />
+        </svg>
+      );
+    case 'notifications':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+      );
+    case 'support':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+        </svg>
+      );
+    case 'admin':
+      return (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M12 2 4 5v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V5l-8-3Z" />
+          <path d="m9 12 2 2 4-4" />
         </svg>
       );
     case 'reports':
