@@ -18,7 +18,7 @@ test.describe('Auth guards, form validation, and security states', () => {
     const erpGate = page.getByRole('region', { name: 'Sign in required' });
     await expect(erpGate).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Sign In Required' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Continue as Demo Admin' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Continue as Demo Admin/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Sign In to Workspace' })).toBeVisible();
 
     await expect(page.locator('aside[aria-label="ERP Navigation"]')).toHaveCount(0);
@@ -37,7 +37,9 @@ test.describe('Auth guards, form validation, and security states', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Platform Admin Access' }),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Continue as Demo Super Admin' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Continue as Demo Super Admin/i })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole('link', { name: 'Sign In to Platform' })).toBeVisible();
 
     await expect(page.locator('aside[aria-label="Super Admin Navigation"]')).toHaveCount(0);
@@ -53,7 +55,7 @@ test.describe('Auth guards, form validation, and security states', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('/sign-in shows inline validation error on empty submit and Quick Demo Sign-In routes to /erp', async ({
+  test('/sign-in shows inline validation error on empty submit and exposes zero demo bypass buttons', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -70,6 +72,9 @@ test.describe('Auth guards, form validation, and security states', () => {
       page.getByRole('heading', { level: 2, name: 'Sign In to Your Account' }),
     ).toBeVisible();
 
+    // Production builds must never expose demo sign-in bypass buttons
+    await expect(page.getByRole('button', { name: /Quick Demo Sign-In/i })).toHaveCount(0);
+
     // Empty submit shows inline validation error
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
     await expect(page.locator('.auth-banner-error')).toContainText(
@@ -77,15 +82,10 @@ test.describe('Auth guards, form validation, and security states', () => {
     );
     await expect(page).toHaveURL(/\/sign-in$/);
 
-    // Quick Demo Sign-In routes cleanly to /erp
-    await page.getByRole('button', { name: 'Quick Demo Sign-In (Ahmed Rahman)' }).click();
-    await expect(page).toHaveURL(/\/erp$/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good Morning, Ahmed');
-
     const noOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );
-    expect(noOverflow, 'Horizontal overflow detected after demo sign-in').toBe(true);
+    expect(noOverflow, 'Horizontal overflow detected on /sign-in').toBe(true);
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

@@ -3,7 +3,13 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { getAuthSession, getCachedAuthSession } from '../lib/auth-session';
-import { type AppLocale, getInitialLocale, readStoredLocale } from '../lib/i18n';
+import {
+  type AppLocale,
+  formatMoneyLocale,
+  getInitialLocale,
+  readStoredLocale,
+  toBnDigits,
+} from '../lib/i18n';
 import { ErpShell } from './erp-shell';
 
 interface RevenuePoint {
@@ -18,7 +24,7 @@ interface RevenuePoint {
 
 function formatBdtCompact(total: number, isBn: boolean): string {
   const formatted = new Intl.NumberFormat('en-IN').format(total);
-  return isBn ? `৳ ${formatted}` : `BDT ${formatted}`;
+  return isBn ? `৳ ${toBnDigits(formatted)}` : `BDT ${formatted}`;
 }
 
 const CHART_Y_MAX = 1500000;
@@ -197,6 +203,7 @@ interface ApprovalItem {
   titleBn: string;
   code: string;
   value: string;
+  valueBn: string;
   status: 'Awaiting' | 'Pending' | 'Approved' | 'Rejected';
 }
 
@@ -207,6 +214,7 @@ const INITIAL_APPROVALS: ApprovalItem[] = [
     titleBn: 'পারচেজ রিকোয়েস্ট',
     code: 'PR-2026-1184',
     value: 'BDT 3,50,000',
+    valueBn: '৳ ৩,৫০,০০০',
     status: 'Awaiting',
   },
   {
@@ -215,6 +223,7 @@ const INITIAL_APPROVALS: ApprovalItem[] = [
     titleBn: 'ছুটির আবেদন',
     code: 'LEAVE-0942',
     value: 'Nov 30 - Dec 02',
+    valueBn: '৩০ নভে - ০২ ডিসে',
     status: 'Pending',
   },
   {
@@ -223,6 +232,7 @@ const INITIAL_APPROVALS: ApprovalItem[] = [
     titleBn: 'খরচের ক্লেইম',
     code: 'EXP-0716',
     value: 'BDT 12,500',
+    valueBn: '৳ ১২,৫০০',
     status: 'Pending',
   },
   {
@@ -231,6 +241,7 @@ const INITIAL_APPROVALS: ApprovalItem[] = [
     titleBn: 'আইটেম রিকুইজিশন',
     code: 'REQ-2033',
     value: '50 Units',
+    valueBn: '৫০ ইউনিট',
     status: 'Awaiting',
   },
 ];
@@ -241,30 +252,34 @@ const RECENT_ACTIVITY = [
     title: 'New sales invoice created',
     titleBn: 'নতুন সেলস ইনভয়েস তৈরি হয়েছে',
     meta: 'INV-2026-0346 • BDT 1,25,000',
+    metaBn: 'INV-2026-0346 • ৳ ১,২৫,০০০',
     time: '10:24 AM',
-    timeBn: '১০:২৪ AM',
+    timeBn: '১০:২৪ সকাল',
   },
   {
     id: 'r2',
     title: 'New employee added',
     titleBn: 'নতুন কর্মী যুক্ত হয়েছেন',
     meta: 'Tanvir Hasan • Sales Executive',
+    metaBn: 'তানভীর হাসান • সেলস এক্সিকিউটিভ',
     time: '09:58 AM',
-    timeBn: '০৯:৫৮ AM',
+    timeBn: '০৯:৫৮ সকাল',
   },
   {
     id: 'r3',
     title: 'Stock updated',
     titleBn: 'স্টক আপডেট হয়েছে',
     meta: 'Laptop (LP-014) • +10 Units',
+    metaBn: 'ল্যাপটপ (LP-014) • +১০ ইউনিট',
     time: '09:32 AM',
-    timeBn: '০৯:৩২ AM',
+    timeBn: '০৯:৩২ সকাল',
   },
   {
     id: 'r4',
     title: 'Purchase order approved',
     titleBn: 'পারচেজ অর্ডার অনুমোদিত হয়েছে',
     meta: 'PO-2026-0768 • BDT 2,80,000',
+    metaBn: 'PO-2026-0768 • ৳ ২,৮০,০০০',
     time: 'Yesterday',
     timeBn: 'গতকাল',
   },
@@ -461,9 +476,10 @@ export default function ErpOverviewPage() {
           </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">{isBn ? 'মোট বিক্রয়' : 'Total Sales'}</div>
-            <div className="erp-kpi-value">{kpi.sales}</div>
+            <div className="erp-kpi-value">{formatMoneyLocale(kpi.sales, locale)}</div>
             <div className="erp-kpi-trend">
-              ↑ {kpi.salesTrend} <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
+              ↑ {isBn ? toBnDigits(kpi.salesTrend) : kpi.salesTrend}{' '}
+              <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
             </div>
           </div>
         </article>
@@ -486,9 +502,10 @@ export default function ErpOverviewPage() {
           </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">{isBn ? 'মোট ক্রয়' : 'Total Purchase'}</div>
-            <div className="erp-kpi-value">{kpi.purchase}</div>
+            <div className="erp-kpi-value">{formatMoneyLocale(kpi.purchase, locale)}</div>
             <div className="erp-kpi-trend">
-              ↑ {kpi.purchaseTrend} <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
+              ↑ {isBn ? toBnDigits(kpi.purchaseTrend) : kpi.purchaseTrend}{' '}
+              <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
             </div>
           </div>
         </article>
@@ -509,9 +526,10 @@ export default function ErpOverviewPage() {
           </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">{isBn ? 'ইনভেন্টরি মূল্য' : 'Inventory Value'}</div>
-            <div className="erp-kpi-value">{kpi.inventory}</div>
+            <div className="erp-kpi-value">{formatMoneyLocale(kpi.inventory, locale)}</div>
             <div className="erp-kpi-trend">
-              ↑ {kpi.inventoryTrend} <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
+              ↑ {isBn ? toBnDigits(kpi.inventoryTrend) : kpi.inventoryTrend}{' '}
+              <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
             </div>
           </div>
         </article>
@@ -533,9 +551,10 @@ export default function ErpOverviewPage() {
           </div>
           <div className="erp-kpi-body">
             <div className="erp-kpi-label">{isBn ? 'সক্রিয় কর্মী' : 'Active Employees'}</div>
-            <div className="erp-kpi-value">{kpi.employees}</div>
+            <div className="erp-kpi-value">{isBn ? toBnDigits(kpi.employees) : kpi.employees}</div>
             <div className="erp-kpi-trend">
-              ↑ {kpi.employeesTrend} <span>{isBn ? 'এই মাসে নতুন' : 'new this month'}</span>
+              ↑ {isBn ? toBnDigits(kpi.employeesTrend) : kpi.employeesTrend}{' '}
+              <span>{isBn ? 'এই মাসে নতুন' : 'new this month'}</span>
             </div>
           </div>
         </article>
@@ -559,7 +578,9 @@ export default function ErpOverviewPage() {
                 <strong style={{ fontSize: '22px' }} className="erp-tabular">
                   {formatBdtCompact(seriesTotal, isBn)}
                 </strong>
-                <span className="erp-badge erp-badge-success">↑ +18.2%</span>
+                <span className="erp-badge erp-badge-success">
+                  {isBn ? '↑ +১৮.২%' : '↑ +18.2%'}
+                </span>
               </div>
               <div className="erp-list-sub" style={{ marginTop: '2px' }}>
                 {isBn ? 'নির্বাচিত' : 'Selected'}:{' '}
@@ -609,16 +630,16 @@ export default function ErpOverviewPage() {
                 />
               ))}
               <text x="4" y="40" fill="#6d817c" fontSize="11">
-                {isBn ? '১৫L' : '15L'}
+                {isBn ? '১৫লাখ' : '15L'}
               </text>
               <text x="4" y="80" fill="#6d817c" fontSize="11">
-                {isBn ? '১০L' : '10L'}
+                {isBn ? '১০লাখ' : '10L'}
               </text>
               <text x="4" y="120" fill="#6d817c" fontSize="11">
-                {isBn ? '৫L' : '5L'}
+                {isBn ? '৫লাখ' : '5L'}
               </text>
               <text x="4" y="160" fill="#6d817c" fontSize="11">
-                0
+                {isBn ? '০' : '0'}
               </text>
 
               <path d={areaPath} fill="url(#erpRevGrad)" />
@@ -720,7 +741,7 @@ export default function ErpOverviewPage() {
                 transform="rotate(-90 80 80)"
               />
               <text x="80" y="76" textAnchor="middle" fontSize="22" fontWeight="800" fill="#112420">
-                1,248
+                {isBn ? '১,২৪৮' : '1,248'}
               </text>
               <text x="80" y="95" textAnchor="middle" fontSize="11.5" fill="#5b706b">
                 {isBn ? 'মোট আইটেম' : 'Total Items'}
@@ -736,7 +757,7 @@ export default function ErpOverviewPage() {
                     <div className="erp-list-sub">{isBn ? '(৮৯৮ আইটেম)' : '(898 items)'}</div>
                   </div>
                 </div>
-                <strong className="erp-tabular">72%</strong>
+                <strong className="erp-tabular">{isBn ? '৭২%' : '72%'}</strong>
               </div>
 
               <div className="erp-legend-row">
@@ -747,7 +768,7 @@ export default function ErpOverviewPage() {
                     <div className="erp-list-sub">{isBn ? '(২২৪ আইটেম)' : '(224 items)'}</div>
                   </div>
                 </div>
-                <strong className="erp-tabular">18%</strong>
+                <strong className="erp-tabular">{isBn ? '১৮%' : '18%'}</strong>
               </div>
 
               <div className="erp-legend-row">
@@ -758,7 +779,7 @@ export default function ErpOverviewPage() {
                     <div className="erp-list-sub">{isBn ? '(১২৬ আইটেম)' : '(126 items)'}</div>
                   </div>
                 </div>
-                <strong className="erp-tabular">10%</strong>
+                <strong className="erp-tabular">{isBn ? '১০%' : '10%'}</strong>
               </div>
             </div>
           </div>
@@ -770,7 +791,9 @@ export default function ErpOverviewPage() {
         <article className="erp-card">
           <div className="erp-card-head">
             <h2 className="erp-card-title">
-              {isBn ? `অপেক্ষমাণ অনুমোদন (${pendingCount})` : `Pending Approvals (${pendingCount})`}
+              {isBn
+                ? `অপেক্ষমাণ অনুমোদন (${toBnDigits(pendingCount)})`
+                : `Pending Approvals (${pendingCount})`}
             </h2>
             <Link href="/erp/workflows/inbox" className="erp-row-trigger">
               {isBn ? 'সব দেখুন →' : 'View All →'}
@@ -787,7 +810,7 @@ export default function ErpOverviewPage() {
                   <div>
                     <div className="erp-list-title">{isBn ? item.titleBn : item.title}</div>
                     <div className="erp-list-sub">
-                      {item.code} • {item.value}
+                      {item.code} • {isBn ? item.valueBn : item.value}
                     </div>
                   </div>
                 </div>
@@ -835,7 +858,7 @@ export default function ErpOverviewPage() {
               <div key={act.id} className="erp-list-row">
                 <div>
                   <div className="erp-list-title">{isBn ? act.titleBn : act.title}</div>
-                  <div className="erp-list-sub">{act.meta}</div>
+                  <div className="erp-list-sub">{isBn ? act.metaBn : act.meta}</div>
                 </div>
                 <span className="erp-list-sub">{isBn ? act.timeBn : act.time}</span>
               </div>

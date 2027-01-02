@@ -11,13 +11,7 @@ import {
   NirvorLogoMark,
   ShieldCheckIcon,
 } from '../home/icons';
-import {
-  DEFAULT_DEMO_SESSION,
-  getAuthSession,
-  loginWithApi,
-  type NirvorUserSession,
-  saveAuthSession,
-} from '../lib/auth-session';
+import { getAuthSession, loginWithApi, type NirvorUserSession } from '../lib/auth-session';
 import {
   AuthLanguageToggle,
   AuthMiniDashboardPreview,
@@ -70,7 +64,7 @@ export function SignInPage() {
     setSubmitting(false);
     if (result.source === 'unavailable') {
       setApiOfflineMessage(
-        'The authentication API is currently offline or unreachable. Use Quick Demo Sign-In below to explore in local preview mode.',
+        'The authentication API is currently unreachable. Please try again in a moment or contact your system administrator.',
       );
       return;
     }
@@ -78,23 +72,11 @@ export function SignInPage() {
     setErrorMessage(result.error ?? 'Invalid email or password. Please try again.');
   }
 
-  function handleDemoSignIn() {
-    setErrorMessage('');
-    setApiOfflineMessage('');
-    setSubmitting(true);
-    saveAuthSession(DEFAULT_DEMO_SESSION);
-    router.push('/erp');
-  }
-
   function handleSso(provider: 'Google' | 'Microsoft') {
     setErrorMessage('');
-    setApiOfflineMessage('');
-    setSubmitting(true);
-    saveAuthSession({
-      fullName: DEFAULT_DEMO_SESSION.fullName,
-      email: provider === 'Google' ? 'ahmed.google@abctrading.com' : 'ahmed.ms@abctrading.com',
-    });
-    router.push('/erp');
+    setApiOfflineMessage(
+      `${provider} single sign-on is not configured for this workspace yet. Please sign in with your work email and password.`,
+    );
   }
 
   return (
@@ -196,23 +178,7 @@ export function SignInPage() {
                 {apiOfflineMessage ? (
                   <div className="auth-banner auth-banner-info" role="status">
                     <InfoIcon width={18} height={18} />
-                    <span>
-                      {apiOfflineMessage}{' '}
-                      <button
-                        type="button"
-                        className="auth-link"
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          font: 'inherit',
-                          cursor: 'pointer',
-                        }}
-                        onClick={handleDemoSignIn}
-                      >
-                        Quick Demo Sign-In &rarr;
-                      </button>
-                    </span>
+                    <span>{apiOfflineMessage}</span>
                   </div>
                 ) : null}
 
@@ -288,17 +254,6 @@ export function SignInPage() {
                 <button type="submit" className="auth-btn-primary" disabled={submitting}>
                   <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
                   <ArrowRightIcon width={18} height={18} />
-                </button>
-
-                <button
-                  type="button"
-                  className="auth-btn-secondary"
-                  style={{ width: '100%' }}
-                  onClick={handleDemoSignIn}
-                  disabled={submitting}
-                >
-                  <BoltIcon width={17} height={17} />
-                  <span>Quick Demo Sign-In (Ahmed Rahman)</span>
                 </button>
 
                 <div className="auth-divider">or continue with</div>

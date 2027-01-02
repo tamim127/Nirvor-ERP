@@ -122,6 +122,41 @@ export const ADMIN_NAV_BN: Record<string, string> = {
   'Users, Roles & Health': 'ইউজার, রোল ও হেলথ',
 };
 
+export const ERP_COMMON_BN: Record<string, string> = {
+  'System Admin': 'সিস্টেম অ্যাডমিন',
+  'Super Admin': 'সুপার অ্যাডমিন',
+  Manager: 'ম্যানেজার',
+  Admin: 'অ্যাডমিন',
+  Staff: 'স্টাফ',
+  'Professional Plan': 'প্রফেশনাল প্ল্যান',
+  'Starter Plan': 'স্টার্টার প্ল্যান',
+  'Enterprise Plan': 'এন্টারপ্রাইজ প্ল্যান',
+  'Head Office, Dhaka': 'প্রধান কার্যালয়, ঢাকা',
+  'Core ERP': 'কোর ERP',
+  'Retail & Billing': 'রিটেইল ও বিলিং',
+  HR: 'HR',
+  Payroll: 'পেরোল',
+  Finance: 'ফাইন্যান্স',
+  Workflows: 'ওয়ার্কফ্লো',
+  Integrations: 'ইন্টিগ্রেশন',
+  Settings: 'সেটিংস',
+  Security: 'সিকিউরিটি',
+  Auth: 'অথেনটিকেশন',
+  Website: 'ওয়েবসাইট',
+  More: 'আরও',
+};
+
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'] as const;
+
+export function toBnDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (digit) => BN_DIGITS[Number(digit)] ?? digit);
+}
+
+export function formatMoneyLocale(value: string, locale: AppLocale): string {
+  if (locale !== 'bn') return value;
+  return toBnDigits(value.replace(/^BDT\s+/i, '৳ '));
+}
+
 export function tNav(label: string, locale: AppLocale, map: Record<string, string>): string {
   if (locale === 'bn') {
     return map[label] ?? label;

@@ -5,17 +5,16 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   clearAuthSession,
-  DEFAULT_DEMO_SESSION,
   getAuthSession,
   getCachedAuthSession,
   isSessionClientReady,
   markSessionClientReady,
   type NirvorUserSession,
-  saveAuthSession,
 } from '../lib/auth-session';
 import {
   type AppLocale,
   applyLocale,
+  ERP_COMMON_BN,
   ERP_NAV_BN,
   getInitialLocale,
   readStoredLocale,
@@ -798,16 +797,13 @@ export function ErpShell({
     onSearchChange?.(val);
   };
 
-  const handleDemoContinue = () => {
-    const saved = saveAuthSession(DEFAULT_DEMO_SESSION);
-    setSession(saved);
-  };
-
   const handleSignOut = () => {
     clearAuthSession();
     setSession(null);
     router.push('/sign-in');
   };
+
+  const isBn = locale === 'bn';
 
   if (!hydrated) {
     return (
@@ -827,8 +823,12 @@ export function ErpShell({
                 <path d="M4 18V6l8 6 8-6v12" />
               </svg>
             </div>
-            <h1 className="erp-auth-title">Loading Nirvor ERP…</h1>
-            <p className="erp-auth-sub">Verifying workspace session for ABC Trading Ltd.</p>
+            <h1 className="erp-auth-title">
+              {isBn ? 'নির্ভর ERP লোড হচ্ছে…' : 'Loading Nirvor ERP…'}
+            </h1>
+            <p className="erp-auth-sub">
+              {isBn ? 'ওয়ার্কস্পেস সেশন যাচাই করা হচ্ছে।' : 'Verifying workspace session.'}
+            </p>
           </div>
         </div>
       </div>
@@ -853,18 +853,16 @@ export function ErpShell({
                 <path d="M4 18V6l8 6 8-6v12" />
               </svg>
             </div>
-            <h1 className="erp-auth-title">Sign In Required</h1>
+            <h1 className="erp-auth-title">{isBn ? 'সাইন-ইন প্রয়োজন' : 'Sign In Required'}</h1>
             <p className="erp-auth-sub">
-              Your Nirvor ERP workspace is protected. Sign in with your company account or launch
-              the interactive demo workspace as <strong>Ahmed Rahman</strong>.
+              {isBn
+                ? 'আপনার নির্ভর ERP ওয়ার্কস্পেস সুরক্ষিত। এগিয়ে যেতে আপনার অনুমোদিত অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।'
+                : 'Your Nirvor ERP workspace is protected. Sign in with your authorized company account to continue.'}
             </p>
             <div className="erp-auth-actions">
               <Link href="/sign-in" className="erp-btn erp-btn-primary erp-btn-full">
-                Sign In to Workspace
+                {isBn ? 'ওয়ার্কস্পেসে সাইন-ইন করুন' : 'Sign In to Workspace'}
               </Link>
-              <button type="button" className="erp-btn erp-btn-full" onClick={handleDemoContinue}>
-                Continue as Demo Admin
-              </button>
             </div>
           </section>
         </div>
@@ -926,7 +924,7 @@ export function ErpShell({
             </span>
             <span className="erp-org-meta">
               <span className="erp-org-name">{session.organizationName}</span>
-              <span className="erp-org-sub">{session.branchName}</span>
+              <span className="erp-org-sub">{tNav(session.branchName, locale, ERP_COMMON_BN)}</span>
             </span>
             <svg
               width="15"
@@ -1021,7 +1019,7 @@ export function ErpShell({
                   <path d="M5 16 3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z" />
                 </svg>
               </span>
-              <span>{session.planName}</span>
+              <span>{tNav(session.planName, locale, ERP_COMMON_BN)}</span>
             </div>
             <div className="erp-plan-usage">
               {locale === 'bn' ? '৫০ জন ইউজারের মধ্যে ১২ জন ব্যবহৃত' : '12 of 50 users used'}
@@ -1094,18 +1092,18 @@ export function ErpShell({
                       className="erp-notif-title"
                       style={{ marginBottom: '2px', padding: '0 4px' }}
                     >
-                      <span>Quick Jump</span>
+                      <span>{isBn ? 'কুইক জাম্প' : 'Quick Jump'}</span>
                       <button
                         type="button"
                         className="erp-row-trigger"
                         onClick={() => setSearchOpen(false)}
                       >
-                        Esc
+                        {isBn ? 'বন্ধ' : 'Esc'}
                       </button>
                     </div>
                     {quickJumpResults.length === 0 ? (
                       <div className="erp-list-sub" style={{ padding: '6px 10px' }}>
-                        No matching modules.
+                        {isBn ? 'কোনো মিল পাওয়া যায়নি।' : 'No matching modules.'}
                       </div>
                     ) : (
                       quickJumpResults.map((item) => (
@@ -1115,8 +1113,10 @@ export function ErpShell({
                           className="erp-search-result"
                           onClick={() => setSearchOpen(false)}
                         >
-                          <span>{item.label}</span>
-                          <span className="erp-badge erp-badge-neutral">{item.module}</span>
+                          <span>{tNav(item.label, locale, ERP_NAV_BN)}</span>
+                          <span className="erp-badge erp-badge-neutral">
+                            {tNav(item.module, locale, ERP_COMMON_BN)}
+                          </span>
                         </Link>
                       ))
                     )}
@@ -1193,7 +1193,9 @@ export function ErpShell({
                 <span className="erp-avatar">{getInitials(session.fullName)}</span>
                 <span className="erp-profile-text">
                   <span className="erp-profile-name">{session.fullName}</span>
-                  <span className="erp-profile-role">{session.role}</span>
+                  <span className="erp-profile-role">
+                    {tNav(session.role, locale, ERP_COMMON_BN)}
+                  </span>
                 </span>
                 <svg
                   width="14"
@@ -1211,13 +1213,13 @@ export function ErpShell({
               {notifOpen ? (
                 <section className="erp-notif-popover" aria-label="Recent notifications">
                   <div className="erp-notif-title">
-                    <span>Notifications (3)</span>
+                    <span>{isBn ? 'নোটিফিকেশন (৩)' : 'Notifications (3)'}</span>
                     <button
                       type="button"
                       className="erp-row-trigger"
                       onClick={() => setNotifOpen(false)}
                     >
-                      Close
+                      {isBn ? 'বন্ধ' : 'Close'}
                     </button>
                   </div>
                   {NOTIFICATIONS.map((item) => (
@@ -1238,7 +1240,7 @@ export function ErpShell({
                       className="erp-row-trigger"
                       onClick={() => setProfileOpen(false)}
                     >
-                      Close
+                      {isBn ? 'বন্ধ' : 'Close'}
                     </button>
                   </div>
                   <div className="erp-list-sub" style={{ marginBottom: '10px' }}>
@@ -1249,7 +1251,7 @@ export function ErpShell({
                     className="erp-btn erp-btn-sm erp-btn-danger erp-btn-full"
                     onClick={handleSignOut}
                   >
-                    Sign Out
+                    {isBn ? 'সাইন আউট' : 'Sign Out'}
                   </button>
                 </section>
               ) : null}
@@ -1270,7 +1272,7 @@ export function ErpShell({
               className={`erp-bottom-link ${active ? 'erp-bottom-link-active' : ''}`}
             >
               <NavIcon name={tab.icon} />
-              <span>{tab.label}</span>
+              <span>{tNav(tab.label, locale, { ...ERP_NAV_BN, ...ERP_COMMON_BN })}</span>
             </Link>
           );
         })}

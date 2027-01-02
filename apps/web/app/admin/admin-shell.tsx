@@ -5,13 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   clearAuthSession,
-  DEFAULT_DEMO_SESSION,
   getAuthSession,
   getCachedAuthSession,
   isSessionClientReady,
   markSessionClientReady,
   type NirvorUserSession,
-  saveAuthSession,
 } from '../lib/auth-session';
 import {
   ADMIN_NAV_BN,
@@ -127,18 +125,11 @@ export function AdminShell({
           <section className="adm-auth-card" aria-label="Super Admin sign in required">
             <h1 className="adm-page-title">Platform Admin Access</h1>
             <p className="adm-page-sub">
-              Sign in with your Nirvor Platform operator account or continue as Demo Super Admin.
+              Sign in with your authorized Nirvor Platform operator account to continue.
             </p>
             <Link href="/sign-in" className="adm-btn adm-btn-primary adm-btn-full">
               Sign In to Platform
             </Link>
-            <button
-              type="button"
-              className="adm-btn adm-btn-full"
-              onClick={() => setSession(saveAuthSession(DEFAULT_DEMO_SESSION))}
-            >
-              Continue as Demo Super Admin
-            </button>
           </section>
         </div>
       </div>
