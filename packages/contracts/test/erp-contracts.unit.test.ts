@@ -3,10 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { z } from 'zod';
 import {
+  ECOMMERCE_CHANNELS,
   PERMISSION_CODES,
+  POS_PAYMENT_METHODS,
   PROJECT_TASK_STATUSES,
+  TENANT_LIFECYCLE_STATUSES,
+  branchCreateRequestSchema,
   crmLeadTransitionRequestSchema,
   dashboardSummarySchema,
+  ecommerceOrderCreateRequestSchema,
   employeeCreateRequestSchema,
   inventoryAdjustRequestSchema,
   journalEntryCreateRequestSchema,
@@ -16,12 +21,15 @@ import {
   paginationQuerySchema,
   payrollRunCreateRequestSchema,
   permissionCodeSchema,
+  posSaleCreateRequestSchema,
   projectTaskTransitionRequestSchema,
   purchaseOrderCreateRequestSchema,
   purchaseOrderLineRequestSchema,
   salesOrderCreateRequestSchema,
   sessionSummarySchema,
   switchContextRequestSchema,
+  tenantLifecycleUpdateRequestSchema,
+  workOrderCreateRequestSchema,
 } from '../src/index.js';
 
 test('permissionCodeSchema accepts documented permissions and rejects unknown codes', () => {
@@ -506,4 +514,256 @@ test('dashboardSummarySchema validates strict typed summary payload', () => {
     false,
   );
   assert.equal(dashboardSummarySchema.safeParse({ ...valid, asOf: 'today' }).success, false);
+});
+
+test('posSaleCreateRequestSchema validates payment methods, non-negative minor units, default currency, and .strict()', () => {
+  for (const paymentMethod of POS_PAYMENT_METHODS) {
+    const valid = {
+      commandId: 'cmd_pos_0001',
+      registerCode: 'REG-01',
+      paymentMethod,
+      totalMinor: paymentMethod === 'cash' ? 0 : 125000,
+    };
+    const parsed = posSaleCreateRequestSchema.safeParse(valid);
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.currency, 'BDT');
+    }
+  }
+
+  assert.equal(
+    posSaleCreateRequestSchema.safeParse({
+      commandId: 'cmd_pos_0002',
+      registerCode: 'REG-02',
+      paymentMethod: 'bkash',
+      totalMinor: 5000,
+      currency: 'USD',
+    }).success,
+    true,
+  );
+
+  // Invalid paymentMethod enum
+  assert.equal(
+    posSaleCreateRequestSchema.safeParse({
+      commandId: 'cmd_pos_0001',
+      registerCode: 'REG-01',
+      paymentMethod: 'crypto',
+      totalMinor: 1000,
+    }).success,
+    false,
+  );
+
+  // Invalid totalMinor amounts
+  for (const invalidAmount of [-1, 10.5, Number.NaN, Number.POSITIVE_INFINITY, 1e20, '100']) {
+    assert.equal(
+      posSaleCreateRequestSchema.safeParse({
+        commandId: 'cmd_pos_0001',
+        registerCode: 'REG-01',
+        paymentMethod: 'cash',
+        totalMinor: invalidAmount,
+      }).success,
+      false,
+    );
+  }
+
+  // Invalid currency & extra field (.strict())
+  assert.equal(
+    posSaleCreateRequestSchema.safeParse({
+      commandId: 'cmd_pos_0001',
+      registerCode: 'REG-01',
+      paymentMethod: 'card',
+      totalMinor: 1000,
+      currency: 'bdt',
+    }).success,
+    false,
+  );
+  assert.equal(
+    posSaleCreateRequestSchema.safeParse({
+      commandId: 'cmd_pos_0001',
+      registerCode: 'REG-01',
+      paymentMethod: 'nagad',
+      totalMinor: 1000,
+      tenantId: randomUUID(),
+    }).success,
+    false,
+  );
+});
+
+test('ecommerceOrderCreateRequestSchema validates channels, optional courierCode, minor units, and .strict()', () => {
+  for (const channel of ECOMMERCE_CHANNELS) {
+    const valid = {
+      commandId: 'cmd_ecom_0001',
+      channel,
+      totalMinor: 0,
+    };
+    const parsed = ecommerceOrderCreateRequestSchema.safeParse(valid);
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.currency, 'BDT');
+      assert.equal(parsed.data.courierCode, undefined);
+    }
+  }
+
+  assert.equal(
+    ecommerceOrderCreateRequestSchema.safeParse({
+      commandId: 'cmd_ecom_0002',
+      channel: 'facebook',
+      courierCode: 'pathao_dhk',
+      totalMinor: 250000,
+      currency: 'BDT',
+    }).success,
+    true,
+  );
+
+  // Invalid channel enum
+  assert.equal(
+    ecommerceOrderCreateRequestSchema.safeParse({
+      commandId: 'cmd_ecom_0001',
+      channel: 'instagram',
+      totalMinor: 1000,
+    }).success,
+    false,
+  );
+
+  // Invalid totalMinor
+  for (const invalidAmount of [-50, 99.95, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(
+      ecommerceOrderCreateRequestSchema.safeParse({
+        commandId: 'cmd_ecom_0001',
+        channel: 'web',
+        totalMinor: invalidAmount,
+      }).success,
+      false,
+    );
+  }
+
+  // Extra field rejected (.strict())
+  assert.equal(
+    ecommerceOrderCreateRequestSchema.safeParse({
+      commandId: 'cmd_ecom_0001',
+      channel: 'marketplace',
+      totalMinor: 1000,
+      discountOverride: 500,
+    }).success,
+    false,
+  );
+});
+
+test('workOrderCreateRequestSchema validates uuid productId, positive int targetQuantity, ISO date, and .strict()', () => {
+  const valid = {
+    commandId: 'cmd_wo_0001',
+    bomCode: 'BOM-CHAIR-01',
+    productId: randomUUID(),
+    targetQuantity: 50,
+    dueDate: '2027-02-15',
+  };
+  assert.equal(workOrderCreateRequestSchema.safeParse(valid).success, true);
+
+  // Invalid productId (not UUID)
+  assert.equal(
+    workOrderCreateRequestSchema.safeParse({ ...valid, productId: 'prod_000001' }).success,
+    false,
+  );
+
+  // Invalid targetQuantity (must be positive safe int)
+  for (const badQty of [0, -10, 2.5, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(
+      workOrderCreateRequestSchema.safeParse({ ...valid, targetQuantity: badQty }).success,
+      false,
+    );
+  }
+
+  // Invalid dueDate (not ISO YYYY-MM-DD)
+  for (const badDate of ['15-02-2027', '2027-13-01', '2027-02-30', '2027-02-15T00:00:00Z']) {
+    assert.equal(
+      workOrderCreateRequestSchema.safeParse({ ...valid, dueDate: badDate }).success,
+      false,
+    );
+  }
+
+  // Extra field rejected (.strict())
+  assert.equal(
+    workOrderCreateRequestSchema.safeParse({ ...valid, bypassInventoryCheck: true }).success,
+    false,
+  );
+});
+
+test('branchCreateRequestSchema validates fields, optional isHeadOffice, and .strict()', () => {
+  const valid = {
+    code: 'DHK-01',
+    name: 'Dhaka Main Branch',
+    city: 'Dhaka',
+  };
+  assert.equal(branchCreateRequestSchema.safeParse(valid).success, true);
+  assert.equal(branchCreateRequestSchema.safeParse({ ...valid, isHeadOffice: true }).success, true);
+  assert.equal(
+    branchCreateRequestSchema.safeParse({ ...valid, isHeadOffice: false }).success,
+    true,
+  );
+
+  // Invalid code / blank trimmed name or city / non-boolean isHeadOffice
+  assert.equal(branchCreateRequestSchema.safeParse({ ...valid, code: 'bad code!' }).success, false);
+  assert.equal(branchCreateRequestSchema.safeParse({ ...valid, name: '   ' }).success, false);
+  assert.equal(branchCreateRequestSchema.safeParse({ ...valid, city: '' }).success, false);
+  assert.equal(
+    branchCreateRequestSchema.safeParse({ ...valid, isHeadOffice: 'yes' }).success,
+    false,
+  );
+
+  // Extra field rejected (.strict())
+  assert.equal(
+    branchCreateRequestSchema.safeParse({ ...valid, tenantId: randomUUID() }).success,
+    false,
+  );
+});
+
+test('tenantLifecycleUpdateRequestSchema validates UUID, status enum, reasonCode, and .strict()', () => {
+  const tenantId = randomUUID();
+  for (const nextStatus of TENANT_LIFECYCLE_STATUSES) {
+    assert.equal(
+      tenantLifecycleUpdateRequestSchema.safeParse({
+        tenantId,
+        nextStatus,
+        reasonCode: 'policy_review',
+      }).success,
+      true,
+    );
+  }
+
+  // Invalid tenantId / status enum / reasonCode
+  assert.equal(
+    tenantLifecycleUpdateRequestSchema.safeParse({
+      tenantId: 'not-a-uuid',
+      nextStatus: 'active',
+      reasonCode: 'policy_review',
+    }).success,
+    false,
+  );
+  assert.equal(
+    tenantLifecycleUpdateRequestSchema.safeParse({
+      tenantId,
+      nextStatus: 'deleted',
+      reasonCode: 'policy_review',
+    }).success,
+    false,
+  );
+  assert.equal(
+    tenantLifecycleUpdateRequestSchema.safeParse({
+      tenantId,
+      nextStatus: 'suspended',
+      reasonCode: 'BAD REASON',
+    }).success,
+    false,
+  );
+
+  // Extra field rejected (.strict())
+  assert.equal(
+    tenantLifecycleUpdateRequestSchema.safeParse({
+      tenantId,
+      nextStatus: 'closed',
+      reasonCode: 'account_closure',
+      actorRole: 'super_admin',
+    }).success,
+    false,
+  );
 });

@@ -38,6 +38,11 @@ const expectedTenantScopedTablesByMigration: Record<string, string[]> = {
     'projects',
     'project_tasks',
   ],
+  '0009_pos_ecommerce_manufacturing.sql': [
+    'pos_sales',
+    'ecommerce_orders',
+    'manufacturing_work_orders',
+  ],
 };
 
 const secretPatterns: Array<{ name: string; regex: RegExp }> = [
@@ -304,6 +309,102 @@ test('migration 0008 adds revision column and in_review status to app.project_ta
   assert.match(sqlWithoutComments, /project_tasks_revision_positive_check/i);
   assert.match(sqlWithoutComments, /project_tasks_status_allowed_check/i);
   assert.match(sqlWithoutComments, /'in_review'/i);
+});
+
+test('migration 0009 adds POS, ecommerce, and manufacturing tenant-scoped tables with strict constraints and least-privilege grants', async () => {
+  const sql = await readFile(join(migrationsDir, '0009_pos_ecommerce_manufacturing.sql'), 'utf8');
+  const sqlWithoutComments = sql.replace(/--[^\r\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  // Exact BIGINT minor units and zero floating-point types.
+  const totalMinorMatches = sqlWithoutComments.match(
+    /\btotal_minor\s+bigint\s+NOT\s+NULL\s+CHECK\s*\(\s*total_minor\s*>=\s*0\s*\)/gi,
+  );
+  assert.equal(
+    totalMinorMatches?.length,
+    2,
+    'Expected exact BIGINT total_minor >= 0 on pos_sales and ecommerce_orders',
+  );
+  assert.doesNotMatch(
+    sqlWithoutComments,
+    /\b(?:FLOAT|DOUBLE(?:\s+PRECISION)?|REAL)\b/i,
+    'Migration 0009 must not use floating-point types',
+  );
+
+  // Composite PKs, FKs, and command_id + 64-char hex request_hash.
+  const pkMatches = sqlWithoutComments.match(/PRIMARY\s+KEY\s*\(\s*tenant_id\s*,\s*id\s*\)/gi);
+  assert.equal(pkMatches?.length, 3, 'Expected composite (tenant_id, id) PK on all 3 tables');
+  const commandUniqueMatches = sqlWithoutComments.match(
+    /UNIQUE\s*\(\s*tenant_id\s*,\s*command_id\s*\)/gi,
+  );
+  assert.equal(
+    commandUniqueMatches?.length,
+    3,
+    'Expected UNIQUE (tenant_id, command_id) on all 3 tables',
+  );
+  const hashCheckMatches = sqlWithoutComments.match(
+    /char_length\(request_hash\)\s*=\s*64\s+AND\s+request_hash\s*~\s*'\^\[0-9a-fA-F\]\{64\}\$'/gi,
+  );
+  assert.equal(
+    hashCheckMatches?.length,
+    3,
+    'Expected 64-char hex request_hash check on all 3 tables',
+  );
+
+  const branchFkMatches = sqlWithoutComments.match(
+    /FOREIGN\s+KEY\s*\(\s*tenant_id\s*,\s*branch_id\s*\)\s+REFERENCES\s+app\.branches\(\s*tenant_id\s*,\s*id\s*\)\s+ON\s+DELETE\s+RESTRICT/gi,
+  );
+  assert.equal(branchFkMatches?.length, 3, 'Expected composite FK to app.branches on all 3 tables');
+  assert.match(
+    sqlWithoutComments,
+    /FOREIGN\s+KEY\s*\(\s*tenant_id\s*,\s*product_id\s*\)\s+REFERENCES\s+app\.inventory_products\(\s*tenant_id\s*,\s*id\s*\)\s+ON\s+DELETE\s+RESTRICT/i,
+    'Expected composite FK to app.inventory_products on manufacturing_work_orders',
+  );
+
+  // Allowlist checks for payment_method, channel, and status on all 3 tables.
+  assert.match(
+    sqlWithoutComments,
+    /payment_method\s+IN\s*\(\s*'cash'\s*,\s*'card'\s*,\s*'bkash'\s*,\s*'nagad'\s*,\s*'bank'\s*\)/i,
+  );
+  assert.match(
+    sqlWithoutComments,
+    /status\s+IN\s*\(\s*'completed'\s*,\s*'voided'\s*,\s*'refunded'\s*\)/i,
+  );
+  assert.match(
+    sqlWithoutComments,
+    /channel\s+IN\s*\(\s*'web'\s*,\s*'facebook'\s*,\s*'marketplace'\s*\)/i,
+  );
+  assert.match(
+    sqlWithoutComments,
+    /status\s+IN\s*\(\s*'pending'\s*,\s*'confirmed'\s*,\s*'packed'\s*,\s*'shipped'\s*,\s*'delivered'\s*,\s*'returned'\s*,\s*'canceled'\s*\)/i,
+  );
+  assert.match(
+    sqlWithoutComments,
+    /target_quantity\s+integer\s+NOT\s+NULL\s+CHECK\s*\(\s*target_quantity\s*>\s*0\s*\)/i,
+  );
+  assert.match(sqlWithoutComments, /due_date\s+date\s+NOT\s+NULL/i);
+  assert.match(
+    sqlWithoutComments,
+    /revision\s+integer\s+NOT\s+NULL\s+DEFAULT\s+1\s+CHECK\s*\(\s*revision\s*>=\s*1\s*\)/i,
+  );
+  assert.match(
+    sqlWithoutComments,
+    /status\s+IN\s*\(\s*'planned'\s*,\s*'in_progress'\s*,\s*'completed'\s*,\s*'canceled'\s*\)/i,
+  );
+
+  // Least-privilege grants and REVOKE ALL FROM PUBLIC.
+  assert.match(
+    sqlWithoutComments,
+    /REVOKE\s+ALL\s+ON\s+app\.pos_sales\s*,\s*app\.ecommerce_orders\s*,\s*app\.manufacturing_work_orders\s+FROM\s+PUBLIC/i,
+  );
+  assert.match(
+    sqlWithoutComments,
+    /GRANT\s+SELECT,\s*INSERT,\s*UPDATE\s+ON\s+app\.pos_sales\s*,\s*app\.ecommerce_orders\s*,\s*app\.manufacturing_work_orders\s+TO\s+%I/i,
+  );
+  assert.doesNotMatch(
+    sqlWithoutComments,
+    /\bGRANT\s+ALL\b/i,
+    'Migration 0009 must never grant broad ALL privileges',
+  );
 });
 
 test('migrations contain zero hardcoded secrets', async () => {

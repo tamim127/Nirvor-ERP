@@ -85,7 +85,12 @@ export const PERMISSION_CODES = [
   'hr.employee.create',
   'payroll.run.create',
   'project.task.transition',
+  'pos.sale.create',
+  'ecommerce.order.create',
+  'manufacturing.wo.create',
+  'org.branch.create',
   'admin.tenant.read',
+  'admin.tenant.update',
   'audit.event.read',
 ] as const;
 
@@ -356,3 +361,73 @@ export const dashboardSummarySchema = z
   })
   .strict();
 export type DashboardSummary = z.infer<typeof dashboardSummarySchema>;
+
+// ============================================================================
+// Slice 5 Extension Contracts (POS, E-Commerce, Manufacturing, Org, Platform Admin)
+// ============================================================================
+
+export const POS_PAYMENT_METHODS = ['cash', 'card', 'bkash', 'nagad', 'bank'] as const;
+export const posPaymentMethodSchema = z.enum(POS_PAYMENT_METHODS);
+export type PosPaymentMethod = z.infer<typeof posPaymentMethodSchema>;
+
+export const shortCodeSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{1,63}$/);
+
+export const posSaleCreateRequestSchema = z
+  .object({
+    commandId: entityIdentifierSchema,
+    registerCode: shortCodeSchema,
+    paymentMethod: posPaymentMethodSchema,
+    totalMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    currency: currencyCodeSchema.default('BDT'),
+  })
+  .strict();
+export type PosSaleCreateRequest = z.infer<typeof posSaleCreateRequestSchema>;
+
+export const ECOMMERCE_CHANNELS = ['web', 'facebook', 'marketplace'] as const;
+export const ecommerceChannelSchema = z.enum(ECOMMERCE_CHANNELS);
+export type EcommerceChannel = z.infer<typeof ecommerceChannelSchema>;
+
+export const ecommerceOrderCreateRequestSchema = z
+  .object({
+    commandId: entityIdentifierSchema,
+    channel: ecommerceChannelSchema,
+    courierCode: shortCodeSchema.optional(),
+    totalMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    currency: currencyCodeSchema.default('BDT'),
+  })
+  .strict();
+export type EcommerceOrderCreateRequest = z.infer<typeof ecommerceOrderCreateRequestSchema>;
+
+export const workOrderCreateRequestSchema = z
+  .object({
+    commandId: entityIdentifierSchema,
+    bomCode: shortCodeSchema,
+    productId: z.string().uuid(),
+    targetQuantity: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    dueDate: z.iso.date(),
+  })
+  .strict();
+export type WorkOrderCreateRequest = z.infer<typeof workOrderCreateRequestSchema>;
+
+export const branchCreateRequestSchema = z
+  .object({
+    code: shortCodeSchema,
+    name: z.string().trim().min(1).max(120),
+    city: z.string().trim().min(1).max(80),
+    isHeadOffice: z.boolean().optional(),
+  })
+  .strict();
+export type BranchCreateRequest = z.infer<typeof branchCreateRequestSchema>;
+
+export const TENANT_LIFECYCLE_STATUSES = ['trial', 'active', 'suspended', 'closed'] as const;
+export const tenantLifecycleStatusSchema = z.enum(TENANT_LIFECYCLE_STATUSES);
+export type TenantLifecycleStatus = z.infer<typeof tenantLifecycleStatusSchema>;
+
+export const tenantLifecycleUpdateRequestSchema = z
+  .object({
+    tenantId: tenantIdSchema,
+    nextStatus: tenantLifecycleStatusSchema,
+    reasonCode: reasonCodeSchema,
+  })
+  .strict();
+export type TenantLifecycleUpdateRequest = z.infer<typeof tenantLifecycleUpdateRequestSchema>;

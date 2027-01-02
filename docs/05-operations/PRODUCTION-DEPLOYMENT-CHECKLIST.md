@@ -7,7 +7,8 @@
 
 > [!CAUTION]
 > **Production Readiness Verdict: NO-GO.**  
-> Core deployment artifacts (`0005`, `0006`, `Dockerfile.api`, `Dockerfile.web`, `.dockerignore`, and `compose.prod.yaml`) are now created on disk, but several release blockers remain open: lack of live Docker/PostgreSQL verification, lack of Playwright Chromium E2E verification, TLS/HSTS ingress and trusted-proxy/distributed rate-limiting setup, server-backed session & production bootstrap wiring in `apps/api/src/main.ts`, and backup restore drill evidence. Do not deploy to production until every `BLOCKED` or `OPEN` gate below is resolved with evidence.
+> GitHub Actions CI (`main`, run `53278761429`, commit `e2426cc`, `2m48s`) is **VERIFIED GREEN** across formatting, Biome lint, TypeScript typecheck (9 workspaces), boundary checks (151 files), secret checks, dependency audit, full production build (`build:server` + 106/106 Next.js static pages), 88/88 unit tests, 2/2 contract tests, 22/22 live PostgreSQL migration (`0001`–`0008`), RLS isolation, and API HTTP integration tests, and 18/18 Playwright E2E tests (Desktop + Mobile + WCAG 2.2 AA axe-core).  
+> However, production rollout remains **NO-GO** until these remaining blockers are closed with evidence: staging container builds (`Dockerfile.api`, `Dockerfile.web`, `compose.prod.yaml`) & deployed health probes; production HTTPS/TLS reverse proxy, real `DATABASE_URL`, `ALLOWED_ORIGINS`, and `NODE_ENV=production`; complete removal of demo `localStorage` fallback (`C-01`) in production builds; Redis-backed distributed rate limiter for multi-instance topology (`H-03`); and automated backup/restore drill & monitoring/alerting.
 
 ---
 
@@ -15,15 +16,17 @@
 
 Every release candidate must run and pass the repository's actual verification scripts from a clean locked install (`npm ci`) with evidence archived in CI.
 
-| Gate | Command | What It Verifies | Status (Current Audit) |
+**Latest Verified CI Run:** GitHub Actions CI on `main`, run `53278761429`, commit `e2426cc`, duration `2m48s` — **PASS**.
+
+| Gate | Command | What It Verifies | Status (CI Run `53278761429` / `e2426cc`) |
 | --- | --- | --- | --- |
-| Formatting, lint, typecheck, boundaries, secrets | `npm run check` | Runs `format:check` (Prettier), `lint` (Biome), `typecheck` (all workspaces), `test:boundaries` (`scripts/check-boundaries.mjs`), and `security:secrets` (`scripts/check-secrets.mjs`) | **Requires CI/local run evidence** |
-| Dependency vulnerability audit | `npm run security:dependencies` | Runs `npm audit --audit-level=moderate` | **Requires CI/local run evidence** |
-| Full build | `npm run build` | Builds `@nirvor/contracts`, `@nirvor/crm`, `@nirvor/database`, `@nirvor/modules`, `@nirvor/projects`, `@nirvor/saas`, `@nirvor/ui`, `@nirvor/api`, and `@nirvor/web` | **Requires CI/local run evidence** |
-| Unit tests | `npm run test:unit` | Runs unit test suite (`node scripts/test.mjs unit`) | **Requires CI/local run evidence** |
-| Contract tests | `npm run test:contracts` | Runs API/schema contract tests (`node scripts/test.mjs contract`) | **Requires CI/local run evidence** |
-| Integration, migration & RLS isolation tests | `npm run test:integration` | Runs PostgreSQL-backed integration tests (`node --env-file-if-exists=.env.local scripts/test.mjs integration`) | **BLOCKED — requires live Docker/PostgreSQL** |
-| End-to-end browser tests | `npm run test:e2e` | Runs Playwright desktop and mobile checks (with `@axe-core/playwright`) | **BLOCKED — requires Playwright Chromium binaries** |
+| Formatting, lint, typecheck, boundaries, secrets | `npm run check` | Runs `format:check` (Prettier), `lint` (Biome), `typecheck` (all 9 workspaces), `test:boundaries` (`scripts/check-boundaries.mjs`), and `security:secrets` (`scripts/check-secrets.mjs`) | **PASS** (Biome 0 errors, all 9 workspaces, 151 boundary-checked files, secret checks) |
+| Dependency vulnerability audit | `npm run security:dependencies` | Runs `npm audit --audit-level=moderate` | **PASS** |
+| Full build | `npm run build` | Builds `@nirvor/contracts`, `@nirvor/crm`, `@nirvor/database`, `@nirvor/modules`, `@nirvor/projects`, `@nirvor/saas`, `@nirvor/ui`, `@nirvor/api`, and `@nirvor/web` | **PASS** (`build:server` + 106/106 Next.js static pages) |
+| Unit tests | `npm run test:unit` | Runs unit test suite (`node scripts/test.mjs unit`) | **PASS** (88/88) |
+| Contract tests | `npm run test:contracts` | Runs API/schema contract tests (`node scripts/test.mjs contract`) | **PASS** (2/2) |
+| Integration, migration & RLS isolation tests | `npm run test:integration` | Runs PostgreSQL-backed integration tests (`node --env-file-if-exists=.env.local scripts/test.mjs integration`) | **PASS** (22/22 — live PostgreSQL migrations `0001`–`0008`, RLS isolation, and API HTTP integration) |
+| End-to-end browser tests | `npm run test:e2e` | Runs Playwright desktop and mobile checks (with `@axe-core/playwright`) | **PASS** (18/18 — Desktop + Mobile + WCAG 2.2 AA axe-core) |
 
 Additional pre-release controls:
 - Confirm `npm ci` was executed against an unmodified `package-lock.json`.
@@ -33,7 +36,7 @@ Additional pre-release controls:
 
 ---
 
-## 2. Database Migration Rollout Sequence (`0001`–`0006`)
+## 2. Database Migration Rollout Sequence (`0001`–`0008`)
 
 Migrations are applied via the versioned runner [`packages/database/src/migrate.ts`](../../packages/database/src/migrate.ts) (`npm run db:migrate`), which:
 - Acquires PostgreSQL advisory lock `61523891` to prevent concurrent migration runners.
@@ -57,8 +60,9 @@ Migrations are applied via the versioned runner [`packages/database/src/migrate.
 | 2 | `0002_database_defaults.sql` | Present in `packages/database/migrations/` | Database defaults and baseline hardening |
 | 3 | `0003_identity_tenant_access.sql` | Present in `packages/database/migrations/` | Identity, tenants, users, memberships, branches |
 | 4 | `0004_phase2_rls_remediation_and_rbac.sql` | Present (see [`ROLLOUT-0004.md`](../../packages/database/migrations/ROLLOUT-0004.md)) | Additive RBAC tables, `branch_access_scopes`, append-only `security_audit_events`, forced RLS, explicit `EXECUTE` grant on `app.current_tenant_id()` |
-| 5 | `0005_core_erp_sales_inventory_crm.sql` | Present (see [`ROLLOUT-0005.md`](../../packages/database/migrations/ROLLOUT-0005.md)) | Core ERP tables (CRM, Sales, Inventory) — **not yet executed against a live DB in this environment** |
-| 6 | `0006_security_hardening_triggers_and_status.sql` | Present (see [`ROLLOUT-0006.md`](../../packages/database/migrations/ROLLOUT-0006.md)) | Security hardening triggers and status guards — **not yet executed against a live DB in this environment** |
+| 5 | `0005_core_erp_sales_inventory_crm.sql` | Present (see [`ROLLOUT-0005.md`](../../packages/database/migrations/ROLLOUT-0005.md)) | Core ERP tables (CRM, Sales, Inventory) — verified in live PostgreSQL CI run `53278761429` (`e2426cc`) |
+| 6 | `0006_security_hardening_triggers_and_status.sql` | Present (see [`ROLLOUT-0006.md`](../../packages/database/migrations/ROLLOUT-0006.md)) | Security hardening triggers and status guards — verified in live PostgreSQL CI run `53278761429` (`e2426cc`) |
+| 7–8 | `0007`–`0008` | Verified in CI run `53278761429` (`e2426cc`) | Included in 22/22 live PostgreSQL migration (`0001`–`0008`), RLS isolation, and API HTTP integration test suite |
 
 Execution order:
 1. Verify `migration_meta.history` contains previously applied migrations with unmodified checksums.
@@ -90,13 +94,14 @@ Run against the target database after applying migrations (see [`ROLLOUT-0004.md
 
 Verified against [`apps/api/src/app.ts`](../../apps/api/src/app.ts), [`apps/api/src/controls.ts`](../../apps/api/src/controls.ts), and [`apps/api/src/main.ts`](../../apps/api/src/main.ts):
 
-- [ ] **Non-root containers:** `Dockerfile.api`, `Dockerfile.web`, `.dockerignore`, and `compose.prod.yaml` are created with non-root `USER node`, `security_opt: ["no-new-privileges:true"]`, `cap_drop: ["ALL"]`, `read_only: true` + `tmpfs: ["/tmp"]` on `api`, and internal-only networking for `postgres`. *(OPEN: images have not yet been built, vulnerability-scanned, digest-pinned, or deployed against a live Docker daemon.)*
-- [ ] **HTTPS / HSTS:** Terminate TLS at the ingress/reverse proxy; redirect HTTP to HTTPS; enforce HSTS (`Strict-Transport-Security`). `helmet()` is enabled in `createApp(...)`, and edge proxy must preserve/enforce HSTS policy for the domain.
+- [ ] **Non-root containers:** `Dockerfile.api`, `Dockerfile.web`, `.dockerignore`, and `compose.prod.yaml` are created with non-root `USER node`, `security_opt: ["no-new-privileges:true"]`, `cap_drop: ["ALL"]`, `read_only: true` + `tmpfs: ["/tmp"]` on `api`, and internal-only networking for `postgres`. *(OPEN: staging container builds for `Dockerfile.api`, `Dockerfile.web`, and `compose.prod.yaml` have not yet been executed, vulnerability-scanned, digest-pinned, or deployed with live health probes.)*
+- [ ] **HTTPS / HSTS & production runtime env:** Terminate TLS at the ingress/reverse proxy; redirect HTTP to HTTPS; enforce HSTS (`Strict-Transport-Security`). `helmet()` is enabled in `createApp(...)`, and edge proxy must preserve/enforce HSTS policy for the domain. Configure real `DATABASE_URL`, `ALLOWED_ORIGINS`, and `NODE_ENV=production` in deployed environments.
+- [ ] **Demo fallback removal (`C-01`):** Complete removal of demo `localStorage` fallback in production builds before go-live.
 - [ ] **Session cookies:** Verified in `setSessionCookie()` — sets `nirvor_session=<token>; Max-Age=28800; Path=/; HttpOnly; SameSite=Strict` and appends `; Secure` when `NODE_ENV === 'production'`. Confirm `NODE_ENV=production` is explicitly set in every deployed environment.
 - [ ] **Secrets management:** Inject all credentials (`DATABASE_URL`, `MIGRATION_DATABASE_URL`, session/signing keys, provider secrets) from a secrets manager or runtime environment only. Never store secrets in source code, images, logs, tests, or committed env files. Verify `apps/api/src/main.ts` continues to suppress credential values in startup failure logs.
 - [ ] **Database least privilege:** Runtime API connects solely as `nirvor_runtime` (no `SUPERUSER`, `BYPASSRLS`, `CREATEDB`, `CREATEROLE`, or schema DDL rights). Migrations run under `nirvor_migrator` in a separate deploy step.
 - [ ] **Rate limits & overload protection:** Verified `WindowLimiter` enforces `API_RATE_LIMIT` per `API_RATE_WINDOW_MS` (capped at `10000` keys) returning `429` + `Retry-After`, plus `API_MAX_INFLIGHT` (`503`), `API_REQUEST_TIMEOUT_MS` (`504`), JSON payload cap `16kb` (`strict: true`), and HTTP timeouts (`headersTimeout: 10000`, `requestTimeout: 15000`, `keepAliveTimeout: 5000`, `maxRequestsPerSocket: 1000`).
-  - *Gap to resolve before scaling:* `trust proxy` is `false` and `WindowLimiter` is in-memory per process. Behind a load balancer/reverse proxy, configure explicit trusted proxy hops and/or move rate limiting to a shared store (ADR required) so clients cannot share a single proxy IP bucket or bypass limits across replicas.
+  - *Gap to resolve before scaling (`H-03`):* `trust proxy` is `false` and `WindowLimiter` is in-memory per process. Behind a load balancer/reverse proxy or in a multi-instance topology, configure explicit trusted proxy hops and replace the in-memory limiter with a Redis-backed distributed rate limiter so clients cannot share a single proxy IP bucket or bypass limits across replicas.
 - [ ] **Health & readiness probes:**
   - `GET /health/live` (public, lightweight liveness check, returns `{ "status": "ok" }`, no DB query).
   - `GET /health/ready` (public, runs `SELECT 1` against the PostgreSQL pool, returns `{ "status": "ready" }` or `503 Service Unavailable`).
@@ -127,19 +132,18 @@ Execute immediately after deployment before announcing availability:
 
 | Gate / Criterion | Owner | Evidence Required | Current Status |
 | --- | --- | --- | --- |
-| `npm run check` (`format:check`, `lint`, `typecheck`, `test:boundaries`, `security:secrets`) | Engineering | Passing CI run log | **PENDING** |
-| `npm run security:dependencies` | Security / DevOps | Zero unmitigated moderate+ findings | **PENDING** |
-| `npm run build` | Engineering | Clean artifact build from `main` SHA | **PENDING** |
-| `npm run test:unit` & `npm run test:contracts` | Engineering | Passing test output | **PENDING** |
-| `npm run test:integration` (migrations + RLS isolation) | DB / QA | Passing run against live PostgreSQL 18.7 | **BLOCKED (no live Docker/PostgreSQL in current env)** |
-| `npm run test:e2e` (desktop + mobile + a11y) | QA | Passing Playwright report | **BLOCKED (no Playwright Chromium binaries in current env)** |
-| Migrations `0005` & `0006` files and rollout notes | Database | Committed SQL + `ROLLOUT-0005.md` / `ROLLOUT-0006.md` + live DB test run | **FILES CREATED — LIVE DB RUN BLOCKED** |
-| Pre-migration backup & verified restore drill | DevOps / SRE | Backup ID + restore test log | **OPEN** |
-| Production container definitions (`Dockerfile.api`, `Dockerfile.web`, `.dockerignore`, `compose.prod.yaml`) | DevOps / SRE | Non-root images built, scanned & digest-pinned | **FILES CREATED — BUILD/SCAN PENDING** |
-| Production bootstrap wiring (`resolvePermissions`, domain ports & server-backed sessions) | Backend | Verified integration/smoke tests | **OPEN** |
-| TLS/HSTS ingress, trusted proxy & distributed rate limiting | DevOps / Security | Staging ingress test evidence | **OPEN** |
-| Alerts, dashboards, on-call & rollback drill | SRE | Live runbook & alert verification | **OPEN** |
-| **Final Release Decision** | **Release Manager** | **All blockers closed** | **NO-GO** |
+| `npm run check` (`format:check`, `lint`, `typecheck`, `test:boundaries`, `security:secrets`) | Engineering | Passing CI run log | **PASS** (GitHub Actions `main`, run `53278761429`, commit `e2426cc` — Biome 0 errors, 9 workspaces, 151 boundary files, secret checks) |
+| `npm run security:dependencies` | Security / DevOps | Zero unmitigated moderate+ findings | **PASS** (CI run `53278761429`, `e2426cc`) |
+| `npm run build` | Engineering | Clean artifact build from `main` SHA | **PASS** (CI run `53278761429`, `e2426cc` — `build:server` + 106/106 Next.js static pages) |
+| `npm run test:unit` & `npm run test:contracts` | Engineering | Passing test output | **PASS** (CI run `53278761429`, `e2426cc` — 88/88 unit, 2/2 contract) |
+| `npm run test:integration` (migrations `0001`–`0008` + RLS isolation + API HTTP) | DB / QA | Passing run against live PostgreSQL 18.7 | **PASS** (CI run `53278761429`, `e2426cc` — 22/22 live PostgreSQL migration, RLS, and API HTTP integration tests) |
+| `npm run test:e2e` (desktop + mobile + WCAG 2.2 AA a11y) | QA | Passing Playwright report | **PASS** (CI run `53278761429`, `e2426cc` — 18/18 Desktop + Mobile + WCAG 2.2 AA axe-core) |
+| Staging container builds (`Dockerfile.api`, `Dockerfile.web`, `compose.prod.yaml`) & deployed health probes | DevOps / SRE | Non-root images built, scanned, digest-pinned & live probe verification | **OPEN** |
+| Production HTTPS/TLS reverse proxy, real `DATABASE_URL`, `ALLOWED_ORIGINS`, `NODE_ENV=production` | DevOps / Security | Staging/prod ingress & env verification evidence | **OPEN** |
+| Complete removal of demo `localStorage` fallback (`C-01`) in production builds | Frontend / Security | Verified production build without demo `localStorage` fallback | **OPEN** |
+| Redis-backed distributed rate limiter for multi-instance topology (`H-03`) | Backend / DevOps | ADR + multi-instance rate-limit test evidence | **OPEN** |
+| Automated backup/restore drill & monitoring/alerting | SRE | Backup ID, restore drill log, active alerts & dashboards | **OPEN** |
+| **Final Release Decision** | **Release Manager** | **All open blockers closed** | **NO-GO** |
 
 ---
 
