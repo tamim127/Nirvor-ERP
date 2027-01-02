@@ -2,24 +2,25 @@ import type { SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement>;
 
-export function NirvorLogoMark(props: IconProps) {
+export function NirvorLogoMark({
+  className,
+  width = 36,
+  height = 36,
+}: {
+  className?: string;
+  width?: number | string;
+  height?: number | string;
+}) {
   return (
-    <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" {...props}>
-      <rect x="2" y="2" width="32" height="32" rx="9" fill="#08735E" />
-      <path
-        d="M11 24.5V12.5L18 8.5L25 12.5V24.5L18 28.5L11 24.5Z"
-        stroke="#FFFFFF"
-        strokeWidth="2.1"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M14.5 21.5V15.2L21.5 20.8V14.5"
-        stroke="#A7F3D0"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <img
+      src="/brand/app-icon-transparent.svg"
+      alt=""
+      aria-hidden="true"
+      className={className}
+      width={width}
+      height={height}
+      style={{ objectFit: 'contain', display: 'block' }}
+    />
   );
 }
 

@@ -67,8 +67,13 @@ export function SiteHeader({
     <header className={`home-header ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="home-container header-inner">
         <Link href="/" className="home-brand" aria-label={copy.brandName}>
-          <NirvorLogoMark className="home-brand-logo" />
-          <span className="home-brand-text">{copy.brandName}</span>
+          <img
+            src="/brand/logo-color.svg"
+            alt={copy.brandName}
+            width={156}
+            height={33}
+            style={{ height: '32px', width: 'auto', display: 'block' }}
+          />
         </Link>
 
         <nav className="desktop-nav" aria-label="Primary navigation">
@@ -252,8 +257,13 @@ export function SiteFooter({ lang }: { lang: HomeLanguage }) {
         <div className="footer-top">
           <div className="footer-brand-col">
             <Link href="/" className="home-brand" aria-label={copy.brandName}>
-              <NirvorLogoMark className="home-brand-logo" />
-              <span className="home-brand-text">{copy.brandName}</span>
+              <img
+                src="/brand/logo-slogan.svg"
+                alt={copy.brandName}
+                width={176}
+                height={47}
+                style={{ height: '42px', width: 'auto', display: 'block' }}
+              />
             </Link>
           </div>
 
