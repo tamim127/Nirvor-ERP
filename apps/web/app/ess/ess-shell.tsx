@@ -3,8 +3,13 @@
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
 import { NirvorLogoMark } from '../home/icons';
-import { DEFAULT_DEMO_SESSION, getAuthSession, type NirvorUserSession } from '../lib/auth-session';
-import { type AppLocale, applyLocale, readStoredLocale } from '../lib/i18n';
+import {
+  DEFAULT_DEMO_SESSION,
+  getAuthSession,
+  getCachedAuthSession,
+  type NirvorUserSession,
+} from '../lib/auth-session';
+import { type AppLocale, applyLocale, getInitialLocale, readStoredLocale } from '../lib/i18n';
 import './ess.css';
 
 export type EssTab = 'home' | 'leave' | 'attendance' | 'payslips' | 'expenses' | 'profile';
@@ -57,8 +62,10 @@ export function EssShell({
   onSelectTab: (tab: EssTab) => void;
   children: (session: NirvorUserSession) => ReactNode;
 }) {
-  const [session, setSession] = useState<NirvorUserSession>(DEFAULT_DEMO_SESSION);
-  const [locale, setLocale] = useState<AppLocale>('en');
+  const [session, setSession] = useState<NirvorUserSession>(
+    () => getCachedAuthSession() ?? DEFAULT_DEMO_SESSION,
+  );
+  const [locale, setLocale] = useState<AppLocale>(() => getInitialLocale());
 
   useEffect(() => {
     const stored = getAuthSession();

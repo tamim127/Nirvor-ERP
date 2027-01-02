@@ -2,16 +2,30 @@ export type AppLocale = 'en' | 'bn';
 
 export const LOCALE_STORAGE_KEY = 'nirvor.language';
 
+let localeReady = false;
+let memoryLocale: AppLocale = 'en';
+
+export function getInitialLocale(): AppLocale {
+  return localeReady ? memoryLocale : 'en';
+}
+
 export function readStoredLocale(): AppLocale {
   if (typeof window === 'undefined') return 'en';
   try {
-    return window.localStorage.getItem(LOCALE_STORAGE_KEY) === 'bn' ? 'bn' : 'en';
+    const resolved: AppLocale =
+      window.localStorage.getItem(LOCALE_STORAGE_KEY) === 'bn' ? 'bn' : 'en';
+    memoryLocale = resolved;
+    localeReady = true;
+    return resolved;
   } catch {
+    localeReady = true;
     return 'en';
   }
 }
 
 export function applyLocale(locale: AppLocale): void {
+  memoryLocale = locale;
+  localeReady = true;
   if (typeof window === 'undefined') return;
   document.documentElement.lang = locale;
   try {

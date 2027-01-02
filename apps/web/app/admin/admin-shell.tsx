@@ -7,10 +7,20 @@ import {
   clearAuthSession,
   DEFAULT_DEMO_SESSION,
   getAuthSession,
+  getCachedAuthSession,
+  isSessionClientReady,
+  markSessionClientReady,
   type NirvorUserSession,
   saveAuthSession,
 } from '../lib/auth-session';
-import { ADMIN_NAV_BN, type AppLocale, applyLocale, readStoredLocale, tNav } from '../lib/i18n';
+import {
+  ADMIN_NAV_BN,
+  type AppLocale,
+  applyLocale,
+  getInitialLocale,
+  readStoredLocale,
+  tNav,
+} from '../lib/i18n';
 import './admin.css';
 
 interface AdminShellProps {
@@ -46,16 +56,17 @@ export function AdminShell({
 }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [hydrated, setHydrated] = useState(false);
-  const [session, setSession] = useState<NirvorUserSession | null>(null);
+  const [hydrated, setHydrated] = useState<boolean>(() => isSessionClientReady());
+  const [session, setSession] = useState<NirvorUserSession | null>(() => getCachedAuthSession());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
-  const [locale, setLocale] = useState<AppLocale>('en');
+  const [locale, setLocale] = useState<AppLocale>(() => getInitialLocale());
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    markSessionClientReady();
     setSession(getAuthSession());
     setLocale(readStoredLocale());
     setHydrated(true);

@@ -227,6 +227,53 @@ a {
   border-color: rgba(6, 118, 71, 0.14);
 }
 
+/* Smooth Route Transitions & Non-Blinking Top Progress Bar */
+@keyframes nirvorContentEnter {
+  from {
+    opacity: 0.9;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nirvorLoadingSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.erp-content,
+.adm-content,
+.ess-main {
+  animation: nirvorContentEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.route-loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9999;
+  overflow: hidden;
+  background: rgba(6, 116, 88, 0.12);
+  pointer-events: none;
+}
+
+.route-loading-fill {
+  width: 34%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand) 0%, var(--brand-bright) 100%);
+  border-radius: 999px;
+  animation: nirvorLoadingSlide 0.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

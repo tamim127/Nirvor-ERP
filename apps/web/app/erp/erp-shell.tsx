@@ -7,11 +7,23 @@ import {
   clearAuthSession,
   DEFAULT_DEMO_SESSION,
   getAuthSession,
+  getCachedAuthSession,
+  isSessionClientReady,
+  markSessionClientReady,
   type NirvorUserSession,
   saveAuthSession,
 } from '../lib/auth-session';
-import { type AppLocale, applyLocale, ERP_NAV_BN, readStoredLocale, tNav } from '../lib/i18n';
+import {
+  type AppLocale,
+  applyLocale,
+  ERP_NAV_BN,
+  getInitialLocale,
+  readStoredLocale,
+  tNav,
+} from '../lib/i18n';
 import './erp.css';
+
+const persistedExpandedGroups: Record<string, boolean> = {};
 
 interface ErpShellProps {
   children: ReactNode;
@@ -571,18 +583,21 @@ export function ErpShell({
 }: ErpShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [hydrated, setHydrated] = useState(false);
-  const [session, setSession] = useState<NirvorUserSession | null>(null);
+  const [hydrated, setHydrated] = useState<boolean>(() => isSessionClientReady());
+  const [session, setSession] = useState<NirvorUserSession | null>(() => getCachedAuthSession());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
-  const [locale, setLocale] = useState<AppLocale>('en');
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [locale, setLocale] = useState<AppLocale>(() => getInitialLocale());
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => ({
+    ...persistedExpandedGroups,
+  }));
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    markSessionClientReady();
     setSession(getAuthSession());
     setLocale(readStoredLocale());
     setHydrated(true);
@@ -597,12 +612,17 @@ export function ErpShell({
   useEffect(() => {
     const activeGroup = NAV_ITEMS.find((item) => item.matchPaths?.includes(pathname));
     if (activeGroup?.children) {
+      persistedExpandedGroups[activeGroup.label] = true;
       setExpandedGroups((prev) => ({ ...prev, [activeGroup.label]: true }));
     }
   }, [pathname]);
 
   const toggleGroup = (label: string) => {
-    setExpandedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
+    setExpandedGroups((prev) => {
+      const nextVal = !prev[label];
+      persistedExpandedGroups[label] = nextVal;
+      return { ...prev, [label]: nextVal };
+    });
   };
 
   const toggleLocale = () => {
@@ -869,12 +889,14 @@ export function ErpShell({
               </span>
               <span>{session.planName}</span>
             </div>
-            <div className="erp-plan-usage">12 of 50 users used</div>
+            <div className="erp-plan-usage">
+              {locale === 'bn' ? '৫০ জন ইউজারের মধ্যে ১২ জন ব্যবহৃত' : '12 of 50 users used'}
+            </div>
             <div className="erp-plan-bar" aria-hidden="true">
               <div className="erp-plan-fill" />
             </div>
-            <Link href="/erp" className="erp-plan-btn">
-              Manage Plan →
+            <Link href="/erp/organization/subscription" className="erp-plan-btn">
+              {locale === 'bn' ? 'প্ল্যান ম্যানেজ করুন →' : 'Manage Plan →'}
             </Link>
           </div>
         </aside>
@@ -923,7 +945,11 @@ export function ErpShell({
                   value={searchValue}
                   onFocus={() => setSearchOpen(true)}
                   onChange={(e) => handleSearch(e.target.value)}
-                  placeholder={searchPlaceholder}
+                  placeholder={
+                    locale === 'bn'
+                      ? 'যেকোনো কিছু খুঁজুন... (ইনভয়েস, প্রোডাক্ট, এমপ্লয়ি)'
+                      : searchPlaceholder
+                  }
                   aria-label="Global ERP search"
                 />
                 <span className="erp-kbd">Ctrl K</span>

@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
-    <main className="standalone" role="status">
-      Loading workspace…
-    </main>
+    <div className="route-loading-bar" role="status" aria-label="Loading page">
+      <div className="route-loading-fill" />
+    </div>
   );
 }

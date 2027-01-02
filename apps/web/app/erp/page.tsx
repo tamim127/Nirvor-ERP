@@ -1,37 +1,186 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getAuthSession } from '../lib/auth-session';
+import { type AppLocale, readStoredLocale } from '../lib/i18n';
 import { ErpShell } from './erp-shell';
 
 interface RevenuePoint {
   month: string;
+  monthBn: string;
   label: string;
+  labelBn: string;
   amount: string;
+  amountBn: string;
   y: number;
 }
 
 const REVENUE_6M: RevenuePoint[] = [
-  { month: 'Jun', label: 'Jun 2026', amount: 'BDT 5,20,000', y: 145 },
-  { month: 'Jul', label: 'Jul 2026', amount: 'BDT 7,80,000', y: 112 },
-  { month: 'Aug', label: 'Aug 2026', amount: 'BDT 9,60,000', y: 90 },
-  { month: 'Sep', label: 'Sep 2026', amount: 'BDT 7,40,000', y: 116 },
-  { month: 'Oct', label: 'Oct 2026', amount: 'BDT 10,80,000', y: 72 },
-  { month: 'Nov', label: 'Nov 2026', amount: 'BDT 12,46,000', y: 46 },
+  {
+    month: 'Jun',
+    monthBn: 'জুন',
+    label: 'Jun 2026',
+    labelBn: 'জুন ২০২৬',
+    amount: 'BDT 5,20,000',
+    amountBn: '৳ ৫,২০,০০০',
+    y: 132,
+  },
+  {
+    month: 'Jul',
+    monthBn: 'জুলাই',
+    label: 'Jul 2026',
+    labelBn: 'জুলাই ২০২৬',
+    amount: 'BDT 7,80,000',
+    amountBn: '৳ ৭,৮০,০০০',
+    y: 102,
+  },
+  {
+    month: 'Aug',
+    monthBn: 'আগস্ট',
+    label: 'Aug 2026',
+    labelBn: 'আগস্ট ২০২৬',
+    amount: 'BDT 9,60,000',
+    amountBn: '৳ ৯,৬০,০০০',
+    y: 80,
+  },
+  {
+    month: 'Sep',
+    monthBn: 'সেপ্টে',
+    label: 'Sep 2026',
+    labelBn: 'সেপ্টেম্বর ২০২৬',
+    amount: 'BDT 7,40,000',
+    amountBn: '৳ ৭,৪০,০০০',
+    y: 108,
+  },
+  {
+    month: 'Oct',
+    monthBn: 'অক্টো',
+    label: 'Oct 2026',
+    labelBn: 'অক্টোবর ২০২৬',
+    amount: 'BDT 10,80,000',
+    amountBn: '৳ ১০,৮০,০০০',
+    y: 62,
+  },
+  {
+    month: 'Nov',
+    monthBn: 'নভে',
+    label: 'Nov 2026',
+    labelBn: 'নভেম্বর ২০২৬',
+    amount: 'BDT 12,46,000',
+    amountBn: '৳ ১২,৪৬,০০০',
+    y: 36,
+  },
 ];
 
 const REVENUE_12M: RevenuePoint[] = [
-  { month: 'Jan', label: 'Jan 2026', amount: 'BDT 4,80,000', y: 150 },
-  { month: 'Mar', label: 'Mar 2026', amount: 'BDT 6,40,000', y: 128 },
-  { month: 'May', label: 'May 2026', amount: 'BDT 7,90,000', y: 108 },
-  { month: 'Jul', label: 'Jul 2026', amount: 'BDT 8,60,000', y: 96 },
-  { month: 'Sep', label: 'Sep 2026', amount: 'BDT 10,10,000', y: 78 },
-  { month: 'Nov', label: 'Nov 2026', amount: 'BDT 12,46,000', y: 46 },
+  {
+    month: 'Jan',
+    monthBn: 'জানু',
+    label: 'Jan 2026',
+    labelBn: 'জানুয়ারি ২০২৬',
+    amount: 'BDT 4,80,000',
+    amountBn: '৳ ৪,৮০,০০০',
+    y: 138,
+  },
+  {
+    month: 'Mar',
+    monthBn: 'মার্চ',
+    label: 'Mar 2026',
+    labelBn: 'মার্চ ২০২৬',
+    amount: 'BDT 6,40,000',
+    amountBn: '৳ ৬,৪০,০০০',
+    y: 118,
+  },
+  {
+    month: 'May',
+    monthBn: 'মে',
+    label: 'May 2026',
+    labelBn: 'মে ২০২৬',
+    amount: 'BDT 7,90,000',
+    amountBn: '৳ ৭,৯০,০০০',
+    y: 98,
+  },
+  {
+    month: 'Jul',
+    monthBn: 'জুলাই',
+    label: 'Jul 2026',
+    labelBn: 'জুলাই ২০২৬',
+    amount: 'BDT 8,60,000',
+    amountBn: '৳ ৮,৬০,০০০',
+    y: 86,
+  },
+  {
+    month: 'Sep',
+    monthBn: 'সেপ্টে',
+    label: 'Sep 2026',
+    labelBn: 'সেপ্টেম্বর ২০২৬',
+    amount: 'BDT 10,10,000',
+    amountBn: '৳ ১০,১০,০০০',
+    y: 66,
+  },
+  {
+    month: 'Nov',
+    monthBn: 'নভে',
+    label: 'Nov 2026',
+    labelBn: 'নভেম্বর ২০২৬',
+    amount: 'BDT 12,46,000',
+    amountBn: '৳ ১২,৪৬,০০০',
+    y: 36,
+  },
 ];
+
+type DateSnapshot = 'today' | 'yesterday' | 'month';
+
+const SNAPSHOT_KPIS: Record<
+  DateSnapshot,
+  {
+    sales: string;
+    salesTrend: string;
+    purchase: string;
+    purchaseTrend: string;
+    inventory: string;
+    inventoryTrend: string;
+    employees: string;
+    employeesTrend: string;
+  }
+> = {
+  today: {
+    sales: 'BDT 12,46,000',
+    salesTrend: '+12.5%',
+    purchase: 'BDT 8,20,500',
+    purchaseTrend: '+4.1%',
+    inventory: 'BDT 24,75,000',
+    inventoryTrend: '+2.8%',
+    employees: '48',
+    employeesTrend: '+2',
+  },
+  yesterday: {
+    sales: 'BDT 10,85,400',
+    salesTrend: '+8.2%',
+    purchase: 'BDT 6,95,000',
+    purchaseTrend: '+2.4%',
+    inventory: 'BDT 24,42,000',
+    inventoryTrend: '+1.9%',
+    employees: '48',
+    employeesTrend: '+2',
+  },
+  month: {
+    sales: 'BDT 72,40,000',
+    salesTrend: '+18.2%',
+    purchase: 'BDT 46,10,000',
+    purchaseTrend: '+6.7%',
+    inventory: 'BDT 24,75,000',
+    inventoryTrend: '+2.8%',
+    employees: '48',
+    employeesTrend: '+2',
+  },
+};
 
 interface ApprovalItem {
   id: string;
   title: string;
+  titleBn: string;
   code: string;
   value: string;
   status: 'Awaiting' | 'Pending' | 'Approved' | 'Rejected';
@@ -41,6 +190,7 @@ const INITIAL_APPROVALS: ApprovalItem[] = [
   {
     id: 'a1',
     title: 'Purchase Request',
+    titleBn: 'পারচেজ রিকোয়েস্ট',
     code: 'PR-2026-1184',
     value: 'BDT 3,50,000',
     status: 'Awaiting',
@@ -48,115 +198,206 @@ const INITIAL_APPROVALS: ApprovalItem[] = [
   {
     id: 'a2',
     title: 'Leave Request',
+    titleBn: 'ছুটির আবেদন',
     code: 'LEAVE-0942',
     value: 'Nov 30 - Dec 02',
     status: 'Pending',
   },
-  { id: 'a3', title: 'Expense Claim', code: 'EXP-0716', value: 'BDT 12,500', status: 'Pending' },
-  { id: 'a4', title: 'Item Requisition', code: 'REQ-2033', value: '50 Units', status: 'Awaiting' },
+  {
+    id: 'a3',
+    title: 'Expense Claim',
+    titleBn: 'খরচের ক্লেইম',
+    code: 'EXP-0716',
+    value: 'BDT 12,500',
+    status: 'Pending',
+  },
+  {
+    id: 'a4',
+    title: 'Item Requisition',
+    titleBn: 'আইটেম রিকুইজিশন',
+    code: 'REQ-2033',
+    value: '50 Units',
+    status: 'Awaiting',
+  },
 ];
 
 const RECENT_ACTIVITY = [
   {
     id: 'r1',
     title: 'New sales invoice created',
+    titleBn: 'নতুন সেলস ইনভয়েস তৈরি হয়েছে',
     meta: 'INV-2026-0346 • BDT 1,25,000',
     time: '10:24 AM',
+    timeBn: '১০:২৪ AM',
   },
   {
     id: 'r2',
     title: 'New employee added',
+    titleBn: 'নতুন কর্মী যুক্ত হয়েছেন',
     meta: 'Tanvir Hasan • Sales Executive',
     time: '09:58 AM',
+    timeBn: '০৯:৫৮ AM',
   },
-  { id: 'r3', title: 'Stock updated', meta: 'Laptop (LP-014) • +10 Units', time: '09:32 AM' },
+  {
+    id: 'r3',
+    title: 'Stock updated',
+    titleBn: 'স্টক আপডেট হয়েছে',
+    meta: 'Laptop (LP-014) • +10 Units',
+    time: '09:32 AM',
+    timeBn: '০৯:৩২ AM',
+  },
   {
     id: 'r4',
     title: 'Purchase order approved',
+    titleBn: 'পারচেজ অর্ডার অনুমোদিত হয়েছে',
     meta: 'PO-2026-0768 • BDT 2,80,000',
     time: 'Yesterday',
+    timeBn: 'গতকাল',
   },
 ];
 
 export default function ErpOverviewPage() {
   const [range, setRange] = useState<'6m' | '12m'>('6m');
+  const [snapshot, setSnapshot] = useState<DateSnapshot>('today');
   const [selectedIndex, setSelectedIndex] = useState(5);
   const [quickOpen, setQuickOpen] = useState(false);
   const [approvals, setApprovals] = useState<ApprovalItem[]>(INITIAL_APPROVALS);
   const [toast, setToast] = useState<string | null>(null);
+  const [locale, setLocale] = useState<AppLocale>('en');
+  const [firstName, setFirstName] = useState('Ahmed');
+  const [orgName, setOrgName] = useState('ABC Trading Ltd.');
 
+  useEffect(() => {
+    setLocale(readStoredLocale());
+    const session = getAuthSession();
+    if (session) {
+      const namePart = session.fullName.trim().split(/\s+/)[0];
+      if (namePart) setFirstName(namePart);
+      if (session.organizationName) setOrgName(session.organizationName);
+    }
+    const onLocale = (e: Event) => {
+      const next = (e as CustomEvent<AppLocale>).detail;
+      if (next === 'en' || next === 'bn') setLocale(next);
+    };
+    window.addEventListener('nirvor:localechange', onLocale);
+    return () => window.removeEventListener('nirvor:localechange', onLocale);
+  }, []);
+
+  const isBn = locale === 'bn';
+  const kpi = SNAPSHOT_KPIS[snapshot];
   const series = range === '6m' ? REVENUE_6M : REVENUE_12M;
-  const fallbackPoint: RevenuePoint = {
-    month: 'Nov',
-    label: 'Nov 2026',
-    amount: 'BDT 12,46,000',
-    y: 46,
-  };
+  const fallbackPoint = REVENUE_6M[5] as RevenuePoint;
   const activePoint = series[selectedIndex] ?? series[series.length - 1] ?? fallbackPoint;
   const xCoords = [44, 136, 228, 320, 412, 504];
 
   const linePath = series
     .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${xCoords[idx] ?? 44} ${pt.y}`)
     .join(' ');
-  const areaPath = `${linePath} L ${xCoords[series.length - 1] ?? 504} 176 L ${xCoords[0] ?? 44} 176 Z`;
+  const areaPath = `${linePath} L ${xCoords[series.length - 1] ?? 504} 160 L ${xCoords[0] ?? 44} 160 Z`;
 
   const handleApproval = (id: string, code: string, decision: 'Approved' | 'Rejected') => {
     setApprovals((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status: decision } : item)),
     );
-    setToast(`${decision} ${code}`);
+    const label =
+      decision === 'Approved' ? (isBn ? 'অনুমোদিত' : 'Approved') : isBn ? 'প্রত্যাখ্যাত' : 'Rejected';
+    setToast(`${label}: ${code}`);
     setTimeout(() => setToast(null), 2600);
   };
+
+  const pendingCount = approvals.filter(
+    (a) => a.status === 'Awaiting' || a.status === 'Pending',
+  ).length;
 
   return (
     <ErpShell>
       <div className="erp-page-header">
         <div>
-          <h1 className="erp-page-title">Good Morning, Ahmed</h1>
+          <h1 className="erp-page-title">
+            {isBn ? `সুপ্রভাত, ${firstName}` : `Good Morning, ${firstName}`}
+          </h1>
           <p className="erp-page-sub">
-            Here&apos;s what&apos;s happening at ABC Trading Ltd. today.
+            {isBn
+              ? `আজ ${orgName}-এ আপনার ব্যবসার সারসংক্ষেপ দেখুন।`
+              : `Here's what's happening at ${orgName} today.`}
           </p>
         </div>
 
-        <div className="erp-header-actions">
-          <select className="erp-select" aria-label="Dashboard date">
-            <option>Nov 30, 2026</option>
-            <option>Nov 29, 2026</option>
-            <option>This Month</option>
+        <div className="erp-header-actions" style={{ position: 'relative' }}>
+          <select
+            className="erp-select"
+            value={snapshot}
+            onChange={(e) => setSnapshot(e.target.value as DateSnapshot)}
+            aria-label={isBn ? 'ড্যাশবোর্ডের তারিখ নির্বাচন' : 'Dashboard date'}
+          >
+            <option value="today">{isBn ? '৩০ নভেম্বর, ২০২৬' : 'Nov 30, 2026'}</option>
+            <option value="yesterday">{isBn ? '২৯ নভেম্বর, ২০২৬' : 'Nov 29, 2026'}</option>
+            <option value="month">{isBn ? 'চলতি মাস' : 'This Month'}</option>
           </select>
 
           <button
             type="button"
             className="erp-btn erp-btn-primary"
+            aria-expanded={quickOpen}
             onClick={() => setQuickOpen((prev) => !prev)}
           >
-            + Quick Actions
+            {isBn ? '+ কুইক অ্যাকশন' : '+ Quick Actions'}
           </button>
 
           {quickOpen ? (
             <div className="erp-notif-popover" role="menu" aria-label="Quick actions">
               <div className="erp-notif-title">
-                <span>Quick Actions</span>
+                <span>{isBn ? 'কুইক অ্যাকশন' : 'Quick Actions'}</span>
                 <button
                   type="button"
                   className="erp-row-trigger"
                   onClick={() => setQuickOpen(false)}
                 >
-                  Close
+                  {isBn ? 'বন্ধ' : 'Close'}
                 </button>
               </div>
               <div className="erp-list-stack">
-                <Link href="/erp/sales" className="erp-btn erp-btn-sm">
-                  + Create Sales Order
+                <Link
+                  href="/erp/sales"
+                  className="erp-btn erp-btn-sm"
+                  onClick={() => setQuickOpen(false)}
+                >
+                  {isBn ? '+ নতুন সেলস অর্ডার' : '+ Create Sales Order'}
                 </Link>
-                <Link href="/erp/pos" className="erp-btn erp-btn-sm">
-                  Open Point of Sale
+                <Link
+                  href="/erp/pos"
+                  className="erp-btn erp-btn-sm"
+                  onClick={() => setQuickOpen(false)}
+                >
+                  {isBn ? 'পয়েন্ট অব সেল (POS) খুলুন' : 'Open Point of Sale'}
                 </Link>
-                <Link href="/erp/crm" className="erp-btn erp-btn-sm">
-                  + Add CRM Lead
+                <Link
+                  href="/erp/crm"
+                  className="erp-btn erp-btn-sm"
+                  onClick={() => setQuickOpen(false)}
+                >
+                  {isBn ? '+ নতুন CRM লিড' : '+ Add CRM Lead'}
                 </Link>
-                <Link href="/erp/inventory" className="erp-btn erp-btn-sm">
-                  + Add Inventory Product
+                <Link
+                  href="/erp/procurement"
+                  className="erp-btn erp-btn-sm"
+                  onClick={() => setQuickOpen(false)}
+                >
+                  {isBn ? '+ নতুন পারচেজ অর্ডার' : '+ Create Purchase Order'}
+                </Link>
+                <Link
+                  href="/erp/inventory"
+                  className="erp-btn erp-btn-sm"
+                  onClick={() => setQuickOpen(false)}
+                >
+                  {isBn ? '+ নতুন প্রোডাক্ট যোগ করুন' : '+ Add Inventory Product'}
+                </Link>
+                <Link
+                  href="/erp/finance/expenses"
+                  className="erp-btn erp-btn-sm"
+                  onClick={() => setQuickOpen(false)}
+                >
+                  {isBn ? '+ খরচ এন্ট্রি করুন' : '+ Record Expense'}
                 </Link>
               </div>
             </div>
@@ -182,10 +423,10 @@ export default function ErpOverviewPage() {
             </svg>
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Total Sales</div>
-            <div className="erp-kpi-value">BDT 12,46,000</div>
+            <div className="erp-kpi-label">{isBn ? 'মোট বিক্রয়' : 'Total Sales'}</div>
+            <div className="erp-kpi-value">{kpi.sales}</div>
             <div className="erp-kpi-trend">
-              ↑ +12.5% <span>vs. last month</span>
+              ↑ {kpi.salesTrend} <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
             </div>
           </div>
         </article>
@@ -207,10 +448,10 @@ export default function ErpOverviewPage() {
             </svg>
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Total Purchase</div>
-            <div className="erp-kpi-value">BDT 8,20,500</div>
+            <div className="erp-kpi-label">{isBn ? 'মোট ক্রয়' : 'Total Purchase'}</div>
+            <div className="erp-kpi-value">{kpi.purchase}</div>
             <div className="erp-kpi-trend">
-              ↑ +4.1% <span>vs. last month</span>
+              ↑ {kpi.purchaseTrend} <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
             </div>
           </div>
         </article>
@@ -230,10 +471,10 @@ export default function ErpOverviewPage() {
             </svg>
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Inventory Value</div>
-            <div className="erp-kpi-value">BDT 24,75,000</div>
+            <div className="erp-kpi-label">{isBn ? 'ইনভেন্টরি মূল্য' : 'Inventory Value'}</div>
+            <div className="erp-kpi-value">{kpi.inventory}</div>
             <div className="erp-kpi-trend">
-              ↑ +2.8% <span>vs. last month</span>
+              ↑ {kpi.inventoryTrend} <span>{isBn ? 'গত মাসের তুলনায়' : 'vs. last month'}</span>
             </div>
           </div>
         </article>
@@ -254,10 +495,10 @@ export default function ErpOverviewPage() {
             </svg>
           </div>
           <div className="erp-kpi-body">
-            <div className="erp-kpi-label">Active Employees</div>
-            <div className="erp-kpi-value">48</div>
+            <div className="erp-kpi-label">{isBn ? 'সক্রিয় কর্মী' : 'Active Employees'}</div>
+            <div className="erp-kpi-value">{kpi.employees}</div>
             <div className="erp-kpi-trend">
-              ↑ +2 <span>new this month</span>
+              ↑ {kpi.employeesTrend} <span>{isBn ? 'এই মাসে নতুন' : 'new this month'}</span>
             </div>
           </div>
         </article>
@@ -268,15 +509,27 @@ export default function ErpOverviewPage() {
         <article className="erp-card">
           <div className="erp-card-head">
             <div>
-              <h2 className="erp-card-title">Revenue Overview</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-                <strong style={{ fontSize: '22px' }}>
+              <h2 className="erp-card-title">{isBn ? 'আয়ের সারসংক্ষেপ' : 'Revenue Overview'}</h2>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginTop: '6px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <strong style={{ fontSize: '22px' }} className="erp-tabular">
                   {range === '6m' ? 'BDT 72,40,000' : 'BDT 1,38,60,000'}
                 </strong>
                 <span className="erp-badge erp-badge-success">↑ +18.2%</span>
               </div>
-              <div className="erp-list-sub">
-                Selected: <strong>{activePoint.label}</strong> — {activePoint.amount}
+              <div className="erp-list-sub" style={{ marginTop: '2px' }}>
+                {isBn ? 'নির্বাচিত' : 'Selected'}:{' '}
+                <strong>{isBn ? activePoint.labelBn : activePoint.label}</strong> —{' '}
+                <span className="erp-tabular">
+                  {isBn ? activePoint.amountBn : activePoint.amount}
+                </span>
               </div>
             </div>
 
@@ -287,57 +540,58 @@ export default function ErpOverviewPage() {
                 setRange(e.target.value === '12m' ? '12m' : '6m');
                 setSelectedIndex(5);
               }}
-              aria-label="Revenue timeframe"
+              aria-label={isBn ? 'আয়ের সময়সীমা' : 'Revenue timeframe'}
             >
-              <option value="6m">Last 6 Months</option>
-              <option value="12m">Last 12 Months</option>
+              <option value="6m">{isBn ? 'গত ৬ মাস' : 'Last 6 Months'}</option>
+              <option value="12m">{isBn ? 'গত ১২ মাস' : 'Last 12 Months'}</option>
             </select>
           </div>
 
           <div className="erp-chart-wrap">
             <svg
-              viewBox="0 0 540 205"
+              viewBox="0 0 540 185"
               className="erp-chart-svg"
               role="img"
               aria-label="Revenue trend chart"
             >
               <defs>
                 <linearGradient id="erpRevGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0ea469" stopOpacity="0.28" />
+                  <stop offset="0%" stopColor="#0ea469" stopOpacity="0.26" />
                   <stop offset="100%" stopColor="#0ea469" stopOpacity="0.02" />
                 </linearGradient>
               </defs>
-              {[50, 90, 130, 170].map((gy) => (
+              {[36, 76, 116, 156].map((gy) => (
                 <line
                   key={gy}
-                  x1="36"
+                  x1="40"
                   y1={gy}
                   x2="520"
                   y2={gy}
-                  stroke="#e9f0ed"
+                  stroke="#e7eeec"
                   strokeDasharray="4 4"
                 />
               ))}
-              <text x="6" y="54" fill="#6d817c" fontSize="11">
-                8.0M
+              <text x="4" y="40" fill="#6d817c" fontSize="11">
+                12M
               </text>
-              <text x="6" y="94" fill="#6d817c" fontSize="11">
-                6.0M
+              <text x="4" y="80" fill="#6d817c" fontSize="11">
+                9M
               </text>
-              <text x="6" y="134" fill="#6d817c" fontSize="11">
-                4.0M
+              <text x="4" y="120" fill="#6d817c" fontSize="11">
+                6M
               </text>
-              <text x="6" y="174" fill="#6d817c" fontSize="11">
-                2.0M
+              <text x="4" y="160" fill="#6d817c" fontSize="11">
+                3M
               </text>
 
               <path d={areaPath} fill="url(#erpRevGrad)" />
               <path
                 d={linePath}
                 fill="none"
-                stroke="#0a8f5b"
+                stroke="#067458"
                 strokeWidth="3"
                 strokeLinecap="round"
+                strokeLinejoin="round"
               />
 
               {series.map((pt, idx) => {
@@ -348,20 +602,20 @@ export default function ErpOverviewPage() {
                     <circle
                       cx={cx}
                       cy={pt.y}
-                      r={isSelected ? 6 : 4.5}
+                      r={isSelected ? 6.5 : 4.5}
                       fill={isSelected ? '#04382c' : '#ffffff'}
-                      stroke="#0a8f5b"
+                      stroke="#067458"
                       strokeWidth="2.5"
                     />
                     <text
                       x={cx}
-                      y="196"
+                      y="178"
                       textAnchor="middle"
-                      fill="#5b706b"
+                      fill={isSelected ? '#0f2320' : '#5b706b'}
                       fontSize="11.5"
                       fontWeight={isSelected ? 700 : 500}
                     >
-                      {pt.month}
+                      {isBn ? pt.monthBn : pt.month}
                     </text>
                   </g>
                 );
@@ -369,7 +623,7 @@ export default function ErpOverviewPage() {
             </svg>
           </div>
 
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '10px' }}>
             {series.map((pt, idx) => (
               <button
                 key={pt.month}
@@ -377,7 +631,8 @@ export default function ErpOverviewPage() {
                 className={`erp-btn erp-btn-sm ${idx === selectedIndex ? 'erp-btn-primary' : ''}`}
                 onClick={() => setSelectedIndex(idx)}
               >
-                {pt.month}: {pt.amount.replace('BDT ', '৳')}
+                {isBn ? pt.monthBn : pt.month}:{' '}
+                {isBn ? pt.amountBn : pt.amount.replace('BDT ', '৳')}
               </button>
             ))}
           </div>
@@ -385,9 +640,9 @@ export default function ErpOverviewPage() {
 
         <article className="erp-card">
           <div className="erp-card-head">
-            <h2 className="erp-card-title">Stock Status</h2>
+            <h2 className="erp-card-title">{isBn ? 'স্টকের অবস্থা' : 'Stock Status'}</h2>
             <Link href="/erp/inventory" className="erp-row-trigger">
-              Inventory →
+              {isBn ? 'ইনভেন্টরি →' : 'Inventory →'}
             </Link>
           </div>
 
@@ -399,7 +654,7 @@ export default function ErpOverviewPage() {
                 cy="80"
                 r="56"
                 fill="none"
-                stroke="#0a8f5b"
+                stroke="#067458"
                 strokeWidth="22"
                 strokeDasharray="253 352"
                 transform="rotate(-90 80 80)"
@@ -430,42 +685,42 @@ export default function ErpOverviewPage() {
                 1,248
               </text>
               <text x="80" y="95" textAnchor="middle" fontSize="11.5" fill="#5b706b">
-                Total Items
+                {isBn ? 'মোট আইটেম' : 'Total Items'}
               </text>
             </svg>
 
             <div className="erp-donut-legend">
               <div className="erp-legend-row">
                 <div className="erp-legend-left">
-                  <span className="erp-legend-dot" style={{ background: '#0a8f5b' }} />
+                  <span className="erp-legend-dot" style={{ background: '#067458' }} />
                   <div>
-                    <div className="erp-list-title">In Stock</div>
-                    <div className="erp-list-sub">(898 items)</div>
+                    <div className="erp-list-title">{isBn ? 'স্টকে আছে' : 'In Stock'}</div>
+                    <div className="erp-list-sub">{isBn ? '(৮৯৮ আইটেম)' : '(898 items)'}</div>
                   </div>
                 </div>
-                <strong>72%</strong>
+                <strong className="erp-tabular">72%</strong>
               </div>
 
               <div className="erp-legend-row">
                 <div className="erp-legend-left">
                   <span className="erp-legend-dot" style={{ background: '#f5b82e' }} />
                   <div>
-                    <div className="erp-list-title">Low Stock</div>
-                    <div className="erp-list-sub">(224 items)</div>
+                    <div className="erp-list-title">{isBn ? 'কম স্টক' : 'Low Stock'}</div>
+                    <div className="erp-list-sub">{isBn ? '(২২৪ আইটেম)' : '(224 items)'}</div>
                   </div>
                 </div>
-                <strong>18%</strong>
+                <strong className="erp-tabular">18%</strong>
               </div>
 
               <div className="erp-legend-row">
                 <div className="erp-legend-left">
                   <span className="erp-legend-dot" style={{ background: '#f497a9' }} />
                   <div>
-                    <div className="erp-list-title">Out of Stock</div>
-                    <div className="erp-list-sub">(126 items)</div>
+                    <div className="erp-list-title">{isBn ? 'স্টক শেষ' : 'Out of Stock'}</div>
+                    <div className="erp-list-sub">{isBn ? '(১২৬ আইটেম)' : '(126 items)'}</div>
                   </div>
                 </div>
-                <strong>10%</strong>
+                <strong className="erp-tabular">10%</strong>
               </div>
             </div>
           </div>
@@ -477,11 +732,10 @@ export default function ErpOverviewPage() {
         <article className="erp-card">
           <div className="erp-card-head">
             <h2 className="erp-card-title">
-              Pending Approvals (
-              {approvals.filter((a) => a.status === 'Awaiting' || a.status === 'Pending').length})
+              {isBn ? `অপেক্ষমাণ অনুমোদন (${pendingCount})` : `Pending Approvals (${pendingCount})`}
             </h2>
-            <Link href="/erp/sales" className="erp-row-trigger">
-              View All →
+            <Link href="/erp/workflows/inbox" className="erp-row-trigger">
+              {isBn ? 'সব দেখুন →' : 'View All →'}
             </Link>
           </div>
 
@@ -493,16 +747,20 @@ export default function ErpOverviewPage() {
                     ✓
                   </div>
                   <div>
-                    <div className="erp-list-title">{item.title}</div>
+                    <div className="erp-list-title">{isBn ? item.titleBn : item.title}</div>
                     <div className="erp-list-sub">
                       {item.code} • {item.value}
                     </div>
                   </div>
                 </div>
                 {item.status === 'Approved' ? (
-                  <span className="erp-badge erp-badge-success">Approved</span>
+                  <span className="erp-badge erp-badge-success">
+                    {isBn ? 'অনুমোদিত' : 'Approved'}
+                  </span>
                 ) : item.status === 'Rejected' ? (
-                  <span className="erp-badge erp-badge-danger">Rejected</span>
+                  <span className="erp-badge erp-badge-danger">
+                    {isBn ? 'প্রত্যাখ্যাত' : 'Rejected'}
+                  </span>
                 ) : (
                   <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
                     <button
@@ -510,14 +768,14 @@ export default function ErpOverviewPage() {
                       className="erp-btn erp-btn-sm erp-btn-primary"
                       onClick={() => handleApproval(item.id, item.code, 'Approved')}
                     >
-                      Approve
+                      {isBn ? 'অনুমোদন' : 'Approve'}
                     </button>
                     <button
                       type="button"
                       className="erp-btn erp-btn-sm erp-btn-danger"
                       onClick={() => handleApproval(item.id, item.code, 'Rejected')}
                     >
-                      Reject
+                      {isBn ? 'বাতিল' : 'Reject'}
                     </button>
                   </div>
                 )}
@@ -528,9 +786,9 @@ export default function ErpOverviewPage() {
 
         <article className="erp-card">
           <div className="erp-card-head">
-            <h2 className="erp-card-title">Recent Activity</h2>
-            <Link href="/erp/sales" className="erp-row-trigger">
-              View All →
+            <h2 className="erp-card-title">{isBn ? 'সাম্প্রতিক কার্যক্রম' : 'Recent Activity'}</h2>
+            <Link href="/erp/notifications" className="erp-row-trigger">
+              {isBn ? 'সব দেখুন →' : 'View All →'}
             </Link>
           </div>
 
@@ -538,10 +796,10 @@ export default function ErpOverviewPage() {
             {RECENT_ACTIVITY.map((act) => (
               <div key={act.id} className="erp-list-row">
                 <div>
-                  <div className="erp-list-title">{act.title}</div>
+                  <div className="erp-list-title">{isBn ? act.titleBn : act.title}</div>
                   <div className="erp-list-sub">{act.meta}</div>
                 </div>
-                <span className="erp-list-sub">{act.time}</span>
+                <span className="erp-list-sub">{isBn ? act.timeBn : act.time}</span>
               </div>
             ))}
           </div>
@@ -549,33 +807,51 @@ export default function ErpOverviewPage() {
 
         <article className="erp-card">
           <div className="erp-card-head">
-            <h2 className="erp-card-title">Business Insights</h2>
+            <h2 className="erp-card-title">{isBn ? 'ব্যবসায়িক বিশ্লেষণ' : 'Business Insights'}</h2>
           </div>
 
           <div className="erp-list-stack">
-            <div className="erp-insight-item">
+            <Link href="/erp/analytics" className="erp-insight-item erp-insight-link">
               <span className="erp-badge erp-badge-success">↑</span>
               <div>
-                <div className="erp-list-title">Sales are up by 12.5%</div>
-                <div className="erp-list-sub">Compared to last month. Keep the momentum!</div>
+                <div className="erp-list-title">
+                  {isBn ? 'বিক্রয় ১২.৫% বৃদ্ধি পেয়েছে' : 'Sales are up by 12.5%'}
+                </div>
+                <div className="erp-list-sub">
+                  {isBn
+                    ? 'গত মাসের তুলনায় ভালো অগ্রগতি!'
+                    : 'Compared to last month. Keep the momentum!'}
+                </div>
               </div>
-            </div>
+            </Link>
 
-            <div className="erp-insight-item">
+            <Link href="/erp/inventory" className="erp-insight-item erp-insight-link">
               <span className="erp-badge erp-badge-warning">!</span>
               <div>
-                <div className="erp-list-title">224 items are running low</div>
-                <div className="erp-list-sub">Consider restocking soon to avoid disruption.</div>
+                <div className="erp-list-title">
+                  {isBn ? '২২৪টি আইটেমের স্টক কম' : '224 items are running low'}
+                </div>
+                <div className="erp-list-sub">
+                  {isBn
+                    ? 'সরবরাহ ব্যাহত হওয়া এড়াতে দ্রুত রিস্টক করুন।'
+                    : 'Consider restocking soon to avoid disruption.'}
+                </div>
               </div>
-            </div>
+            </Link>
 
-            <div className="erp-insight-item">
+            <Link href="/erp/finance/expenses" className="erp-insight-item erp-insight-link">
               <span className="erp-badge erp-badge-info">৳</span>
               <div>
-                <div className="erp-list-title">Collection outstanding: BDT 4,28,000</div>
-                <div className="erp-list-sub">Follow up with 8 overdue customers.</div>
+                <div className="erp-list-title">
+                  {isBn ? 'বকেয়া পাওনা: ৳ ৪,২৮,০০০' : 'Collection outstanding: BDT 4,28,000'}
+                </div>
+                <div className="erp-list-sub">
+                  {isBn
+                    ? '৮ জন বকেয়া গ্রাহকের সাথে ফলো-আপ করুন।'
+                    : 'Follow up with 8 overdue customers.'}
+                </div>
               </div>
-            </div>
+            </Link>
           </div>
         </article>
       </section>
