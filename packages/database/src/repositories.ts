@@ -3,28 +3,38 @@ import {
   calculateLineTotalMinor,
   calculateSalesOrderTotals,
   crmLeadTransitionRequestSchema,
+  ecommerceChannelSchema,
+  ecommerceOrderCreateRequestSchema,
   employeeCreateRequestSchema,
   inventoryAdjustRequestSchema,
   journalEntryCreateRequestSchema,
   leadStateSchema,
   payrollRunCreateRequestSchema,
   permissionCodeSchema,
+  posPaymentMethodSchema,
+  posSaleCreateRequestSchema,
   projectTaskStatusSchema,
   projectTaskTransitionRequestSchema,
   purchaseOrderCreateRequestSchema,
   salesOrderCreateRequestSchema,
+  workOrderCreateRequestSchema,
   type AuthorizedRequestContext,
   type CrmLeadTransitionRequest,
+  type EcommerceChannel,
+  type EcommerceOrderCreateRequest,
   type EmployeeCreateRequest,
   type InventoryAdjustRequest,
   type JournalEntryCreateRequest,
   type LeadStateContract,
   type PayrollRunCreateRequest,
   type PermissionCode,
+  type PosPaymentMethod,
+  type PosSaleCreateRequest,
   type ProjectTaskStatus,
   type ProjectTaskTransitionRequest,
   type PurchaseOrderCreateRequest,
   type SalesOrderCreateRequest,
+  type WorkOrderCreateRequest,
 } from '@nirvor/contracts';
 import type { Pool } from 'pg';
 import { withAuthorizedTenant } from './tenant-context.js';
@@ -109,6 +119,39 @@ interface ProjectTaskRow {
   readonly revision: string | number;
 }
 
+interface ExistingPosSaleRow {
+  readonly id: string;
+  readonly command_id: string;
+  readonly payment_method: string;
+  readonly total_minor: string | number;
+  readonly currency: string;
+  readonly status: string;
+  readonly request_hash: string | null;
+}
+
+interface ExistingEcommerceOrderRow {
+  readonly id: string;
+  readonly command_id: string;
+  readonly channel: string;
+  readonly courier_code: string | null;
+  readonly total_minor: string | number;
+  readonly currency: string;
+  readonly status: string;
+  readonly request_hash: string | null;
+}
+
+interface ExistingWorkOrderRow {
+  readonly id: string;
+  readonly command_id: string;
+  readonly product_id: string;
+  readonly bom_code: string | null;
+  readonly target_quantity: string | number;
+  readonly due_date: string | Date;
+  readonly revision: string | number;
+  readonly status: string;
+  readonly request_hash: string | null;
+}
+
 export class RepositoryConflictError extends Error {
   readonly statusCode = 409 as const;
 
@@ -190,6 +233,36 @@ export interface ProjectTaskTransitionResult {
   readonly taskId: string;
   readonly status: ProjectTaskStatus;
   readonly revision: number;
+}
+
+export interface PosSaleRecordResult {
+  readonly saleId: string;
+  readonly commandId: string;
+  readonly paymentMethod: PosPaymentMethod;
+  readonly totalMinor: number;
+  readonly currency: string;
+  readonly status: string;
+}
+
+export interface EcommerceOrderRecordResult {
+  readonly orderId: string;
+  readonly commandId: string;
+  readonly channel: EcommerceChannel;
+  readonly courierCode: string | null;
+  readonly totalMinor: number;
+  readonly currency: string;
+  readonly status: string;
+}
+
+export interface WorkOrderRecordResult {
+  readonly workOrderId: string;
+  readonly commandId: string;
+  readonly productId: string;
+  readonly bomCode: string | null;
+  readonly targetQuantity: number;
+  readonly dueDate: string;
+  readonly revision: number;
+  readonly status: string;
 }
 
 function canonicalizeJson(value: unknown): string {
@@ -955,6 +1028,253 @@ export async function transitionProjectTaskRecord(
       taskId: row.id,
       status: projectTaskStatusSchema.parse(row.status),
       revision: Number(row.revision),
+    };
+  });
+}
+
+/**
+ * Persists a POS sale inside an RLS-scoped transaction using exact BIGINT
+ * minor units and canonical SHA-256 request_hash idempotency protection.
+ */
+export async function createPosSaleRecord(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  request: PosSaleCreateRequest,
+): Promise<PosSaleRecordResult> {
+  const parsed = posSaleCreateRequestSchema.parse(request);
+  const requestHash = computeCanonicalRequestHash({
+    commandId: parsed.commandId,
+    registerCode: parsed.registerCode,
+    paymentMethod: parsed.paymentMethod,
+    totalMinor: parsed.totalMinor,
+    currency: parsed.currency,
+  });
+  const saleId = randomUUID();
+
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const insertResult = await client.query<{ id: string; status: string }>(
+      `INSERT INTO app.pos_sales
+         (id, tenant_id, branch_id, command_id, request_hash, payment_method, total_minor, currency)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (tenant_id, command_id) DO NOTHING
+       RETURNING id, status`,
+      [
+        saleId,
+        context.tenantId,
+        context.branchId,
+        parsed.commandId,
+        requestHash,
+        parsed.paymentMethod,
+        parsed.totalMinor,
+        parsed.currency,
+      ],
+    );
+
+    const inserted = insertResult.rows[0];
+    if (!inserted) {
+      const existingResult = await client.query<ExistingPosSaleRow>(
+        `SELECT id, command_id, payment_method, total_minor, currency, status, request_hash
+           FROM app.pos_sales
+          WHERE tenant_id = $1
+            AND command_id = $2`,
+        [context.tenantId, parsed.commandId],
+      );
+      const existing = existingResult.rows[0];
+      if (!existing) {
+        throw new RepositoryConflictError('POS sale command conflict');
+      }
+      if (existing.request_hash !== requestHash) {
+        throw new RepositoryConflictError(
+          'Idempotency key reused with a different POS sale payload',
+        );
+      }
+      return {
+        saleId: existing.id,
+        commandId: existing.command_id,
+        paymentMethod: posPaymentMethodSchema.parse(existing.payment_method),
+        totalMinor: Number(existing.total_minor),
+        currency: existing.currency,
+        status: existing.status,
+      };
+    }
+
+    return {
+      saleId: inserted.id,
+      commandId: parsed.commandId,
+      paymentMethod: parsed.paymentMethod,
+      totalMinor: parsed.totalMinor,
+      currency: parsed.currency,
+      status: inserted.status,
+    };
+  });
+}
+
+/**
+ * Persists an ecommerce order inside an RLS-scoped transaction using exact BIGINT
+ * minor units and canonical SHA-256 request_hash idempotency protection.
+ */
+export async function createEcommerceOrderRecord(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  request: EcommerceOrderCreateRequest,
+): Promise<EcommerceOrderRecordResult> {
+  const parsed = ecommerceOrderCreateRequestSchema.parse(request);
+  const courierCode = parsed.courierCode ?? null;
+  const requestHash = computeCanonicalRequestHash({
+    commandId: parsed.commandId,
+    channel: parsed.channel,
+    courierCode: parsed.courierCode,
+    totalMinor: parsed.totalMinor,
+    currency: parsed.currency,
+  });
+  const orderId = randomUUID();
+
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const insertResult = await client.query<{ id: string; status: string }>(
+      `INSERT INTO app.ecommerce_orders
+         (id, tenant_id, branch_id, command_id, request_hash, channel, courier_code,
+          total_minor, currency)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (tenant_id, command_id) DO NOTHING
+       RETURNING id, status`,
+      [
+        orderId,
+        context.tenantId,
+        context.branchId,
+        parsed.commandId,
+        requestHash,
+        parsed.channel,
+        courierCode,
+        parsed.totalMinor,
+        parsed.currency,
+      ],
+    );
+
+    const inserted = insertResult.rows[0];
+    if (!inserted) {
+      const existingResult = await client.query<ExistingEcommerceOrderRow>(
+        `SELECT id, command_id, channel, courier_code, total_minor, currency, status, request_hash
+           FROM app.ecommerce_orders
+          WHERE tenant_id = $1
+            AND command_id = $2`,
+        [context.tenantId, parsed.commandId],
+      );
+      const existing = existingResult.rows[0];
+      if (!existing) {
+        throw new RepositoryConflictError('Ecommerce order command conflict');
+      }
+      if (existing.request_hash !== requestHash) {
+        throw new RepositoryConflictError(
+          'Idempotency key reused with a different ecommerce order payload',
+        );
+      }
+      return {
+        orderId: existing.id,
+        commandId: existing.command_id,
+        channel: ecommerceChannelSchema.parse(existing.channel),
+        courierCode: existing.courier_code,
+        totalMinor: Number(existing.total_minor),
+        currency: existing.currency,
+        status: existing.status,
+      };
+    }
+
+    return {
+      orderId: inserted.id,
+      commandId: parsed.commandId,
+      channel: parsed.channel,
+      courierCode,
+      totalMinor: parsed.totalMinor,
+      currency: parsed.currency,
+      status: inserted.status,
+    };
+  });
+}
+
+/**
+ * Persists a manufacturing work order inside an RLS-scoped transaction with
+ * canonical SHA-256 request_hash idempotency protection.
+ */
+export async function createWorkOrderRecord(
+  pool: Pool,
+  context: AuthorizedRequestContext,
+  request: WorkOrderCreateRequest,
+): Promise<WorkOrderRecordResult> {
+  const parsed = workOrderCreateRequestSchema.parse(request);
+  const requestHash = computeCanonicalRequestHash({
+    commandId: parsed.commandId,
+    bomCode: parsed.bomCode,
+    productId: parsed.productId,
+    targetQuantity: parsed.targetQuantity,
+    dueDate: parsed.dueDate,
+  });
+  const workOrderId = randomUUID();
+
+  return withAuthorizedTenant(pool, context, async (client) => {
+    const insertResult = await client.query<{
+      id: string;
+      status: string;
+      revision: string | number;
+    }>(
+      `INSERT INTO app.manufacturing_work_orders
+         (id, tenant_id, branch_id, product_id, command_id, request_hash,
+          bom_code, target_quantity, due_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (tenant_id, command_id) DO NOTHING
+       RETURNING id, status, revision`,
+      [
+        workOrderId,
+        context.tenantId,
+        context.branchId,
+        parsed.productId,
+        parsed.commandId,
+        requestHash,
+        parsed.bomCode,
+        parsed.targetQuantity,
+        parsed.dueDate,
+      ],
+    );
+
+    const inserted = insertResult.rows[0];
+    if (!inserted) {
+      const existingResult = await client.query<ExistingWorkOrderRow>(
+        `SELECT id, command_id, product_id, bom_code, target_quantity, due_date,
+                revision, status, request_hash
+           FROM app.manufacturing_work_orders
+          WHERE tenant_id = $1
+            AND command_id = $2`,
+        [context.tenantId, parsed.commandId],
+      );
+      const existing = existingResult.rows[0];
+      if (!existing) {
+        throw new RepositoryConflictError('Work order command conflict');
+      }
+      if (existing.request_hash !== requestHash) {
+        throw new RepositoryConflictError(
+          'Idempotency key reused with a different work order payload',
+        );
+      }
+      return {
+        workOrderId: existing.id,
+        commandId: existing.command_id,
+        productId: existing.product_id,
+        bomCode: existing.bom_code,
+        targetQuantity: Number(existing.target_quantity),
+        dueDate: formatDateOnly(existing.due_date),
+        revision: Number(existing.revision),
+        status: existing.status,
+      };
+    }
+
+    return {
+      workOrderId: inserted.id,
+      commandId: parsed.commandId,
+      productId: parsed.productId,
+      bomCode: parsed.bomCode,
+      targetQuantity: parsed.targetQuantity,
+      dueDate: parsed.dueDate,
+      revision: Number(inserted.revision),
+      status: inserted.status,
     };
   });
 }

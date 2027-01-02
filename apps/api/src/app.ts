@@ -29,29 +29,35 @@ import type { Request, Response } from 'express';
 import helmet from 'helmet';
 import {
   crmLeadTransitionRequestSchema,
+  ecommerceOrderCreateRequestSchema,
   employeeCreateRequestSchema,
   inventoryAdjustRequestSchema,
   journalEntryCreateRequestSchema,
   loginRequestSchema,
   payrollRunCreateRequestSchema,
+  posSaleCreateRequestSchema,
   projectTaskTransitionRequestSchema,
   purchaseOrderCreateRequestSchema,
   salesOrderCreateRequestSchema,
   sessionTokenSchema,
   switchContextRequestSchema,
   tenantIdSchema,
+  workOrderCreateRequestSchema,
   type AuthorizedRequestContext,
   type Configuration,
   type CrmLeadTransitionRequest,
+  type EcommerceOrderCreateRequest,
   type EmployeeCreateRequest,
   type HealthResponse,
   type InventoryAdjustRequest,
   type JournalEntryCreateRequest,
   type PayrollRunCreateRequest,
   type PermissionCode,
+  type PosSaleCreateRequest,
   type ProjectTaskTransitionRequest,
   type PurchaseOrderCreateRequest,
   type SalesOrderCreateRequest,
+  type WorkOrderCreateRequest,
 } from '@nirvor/contracts';
 import {
   createAuthLimiter,
@@ -81,6 +87,9 @@ export const journalEntryCreateToken = Symbol('finance.journal.create.port');
 export const employeeCreateToken = Symbol('hr.employee.create.port');
 export const payrollRunCreateToken = Symbol('payroll.run.create.port');
 export const projectTaskTransitionToken = Symbol('project.task.transition.port');
+export const posSaleCreateToken = Symbol('pos.sale.create.port');
+export const ecommerceOrderCreateToken = Symbol('ecommerce.order.create.port');
+export const workOrderCreateToken = Symbol('manufacturing.wo.create.port');
 
 export const PRODUCTION_SESSION_COOKIE = '__Host-nirvor_session';
 export const DEV_SESSION_COOKIE = 'nirvor_session';
@@ -99,6 +108,9 @@ export interface ErpPorts {
   readonly employeeCreate?: EmployeeCreatePort;
   readonly payrollRunCreate?: PayrollRunCreatePort;
   readonly projectTaskTransition?: ProjectTaskTransitionPort;
+  readonly posSaleCreate?: PosSaleCreatePort;
+  readonly ecommerceOrderCreate?: EcommerceOrderCreatePort;
+  readonly workOrderCreate?: WorkOrderCreatePort;
 }
 
 export interface CreateAppOptions {
@@ -222,6 +234,39 @@ export interface ProjectTaskTransitionInput {
 
 export interface ProjectTaskTransitionPort {
   transition(input: ProjectTaskTransitionInput): Promise<unknown>;
+}
+
+export interface PosSaleCreateInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly request: PosSaleCreateRequest;
+}
+
+export interface PosSaleCreatePort {
+  create(input: PosSaleCreateInput): Promise<unknown>;
+}
+
+export interface EcommerceOrderCreateInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly request: EcommerceOrderCreateRequest;
+}
+
+export interface EcommerceOrderCreatePort {
+  create(input: EcommerceOrderCreateInput): Promise<unknown>;
+}
+
+export interface WorkOrderCreateInput {
+  readonly tenantId: string;
+  readonly branchId: string;
+  readonly userId: string;
+  readonly request: WorkOrderCreateRequest;
+}
+
+export interface WorkOrderCreatePort {
+  create(input: WorkOrderCreateInput): Promise<unknown>;
 }
 
 type AuthenticatedSession = {
@@ -747,6 +792,78 @@ class ProjectTaskController {
   }
 }
 
+@Controller('v1/pos/sales')
+class PosSaleController {
+  constructor(
+    @Inject(posSaleCreateToken)
+    private readonly posSaleCreate: PosSaleCreatePort | undefined,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @RequirePermission('pos.sale.create')
+  async create(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.posSaleCreate) throw new ServiceUnavailableException();
+    const parsed = posSaleCreateRequestSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.posSaleCreate.create({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      request: parsed.data,
+    });
+  }
+}
+
+@Controller('v1/ecommerce/orders')
+class EcommerceOrderController {
+  constructor(
+    @Inject(ecommerceOrderCreateToken)
+    private readonly ecommerceOrderCreate: EcommerceOrderCreatePort | undefined,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @RequirePermission('ecommerce.order.create')
+  async create(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.ecommerceOrderCreate) throw new ServiceUnavailableException();
+    const parsed = ecommerceOrderCreateRequestSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.ecommerceOrderCreate.create({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      request: parsed.data,
+    });
+  }
+}
+
+@Controller('v1/manufacturing/work-orders')
+class ManufacturingWorkOrderController {
+  constructor(
+    @Inject(workOrderCreateToken)
+    private readonly workOrderCreate: WorkOrderCreatePort | undefined,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @RequirePermission('manufacturing.wo.create')
+  async create(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    if (!request.auth) throw new UnauthorizedException();
+    if (!this.workOrderCreate) throw new ServiceUnavailableException();
+    const parsed = workOrderCreateRequestSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException();
+    return this.workOrderCreate.create({
+      tenantId: request.auth.tenantId,
+      branchId: request.auth.branchId,
+      userId: request.auth.userId,
+      request: parsed.data,
+    });
+  }
+}
+
 export async function createApp(
   config: Configuration,
   probe: () => Promise<void>,
@@ -779,6 +896,9 @@ export async function createApp(
       HrEmployeeController,
       PayrollRunController,
       ProjectTaskController,
+      PosSaleController,
+      EcommerceOrderController,
+      ManufacturingWorkOrderController,
       ...additionalControllers,
     ],
     providers: [
@@ -794,6 +914,9 @@ export async function createApp(
       { provide: employeeCreateToken, useValue: erpPorts.employeeCreate },
       { provide: payrollRunCreateToken, useValue: erpPorts.payrollRunCreate },
       { provide: projectTaskTransitionToken, useValue: erpPorts.projectTaskTransition },
+      { provide: posSaleCreateToken, useValue: erpPorts.posSaleCreate },
+      { provide: ecommerceOrderCreateToken, useValue: erpPorts.ecommerceOrderCreate },
+      { provide: workOrderCreateToken, useValue: erpPorts.workOrderCreate },
     ],
   })
   class FoundationModule {}

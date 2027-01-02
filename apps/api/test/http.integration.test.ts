@@ -17,6 +17,8 @@ import {
   type CreateAppOptions,
   type CrmLeadTransitionInput,
   type CrmLeadTransitionPort,
+  type EcommerceOrderCreateInput,
+  type EcommerceOrderCreatePort,
   type EmployeeCreateInput,
   type EmployeeCreatePort,
   type InventoryAdjustInput,
@@ -25,12 +27,16 @@ import {
   type JournalEntryCreatePort,
   type PayrollRunCreateInput,
   type PayrollRunCreatePort,
+  type PosSaleCreateInput,
+  type PosSaleCreatePort,
   type ProjectTaskTransitionInput,
   type ProjectTaskTransitionPort,
   type PurchaseOrderCreateInput,
   type PurchaseOrderCreatePort,
   type SalesOrderCreateInput,
   type SalesOrderCreatePort,
+  type WorkOrderCreateInput,
+  type WorkOrderCreatePort,
 } from '../src/app.js';
 import type { SafeEvent } from '../src/controls.js';
 
@@ -1552,6 +1558,305 @@ test('5 new ERP endpoints enforce auth, RBAC, strict schemas, fail-closed 503, a
         branchId,
         userId,
         request: cases[4]!.validBody,
+      });
+    } finally {
+      await app.close();
+    }
+  }
+});
+
+test('Slice 5 endpoints (POS, E-Commerce, Manufacturing) enforce auth, RBAC, strict schema, fail-closed 503, and wired 200', async () => {
+  const userId = '22222222-2222-4222-8222-222222222222';
+  const tenantId = '11111111-1111-4111-8111-111111111111';
+  const branchId = '44444444-4444-4444-8444-444444444444';
+  const productId = '66666666-6666-4666-8666-666666666666';
+  const token = 'f'.repeat(64);
+  let grantedPermissions: PermissionCode[] = [];
+  const auth: AuthPort = {
+    authenticate: async () => null,
+    createSession: async () => ({ token, expiresAt: new Date(Date.now() + 60_000) }),
+    resolveSession: async (candidate) =>
+      candidate === token ? { userId, tenantIds: [tenantId] } : null,
+    resolveContext: async (candidate, reqTenant, reqBranch) =>
+      candidate === token && reqTenant === tenantId && reqBranch === branchId
+        ? { userId, tenantId, branchId }
+        : null,
+    revokeSession: async () => false,
+  };
+  const authWithPermissions: AuthPort = {
+    ...auth,
+    resolvePermissions: async () => grantedPermissions,
+  };
+  const headers = {
+    'content-type': 'application/json',
+    cookie: `nirvor_session=${token}`,
+    'x-tenant-id': tenantId,
+    'x-branch-id': branchId,
+  };
+
+  const cases = [
+    {
+      name: 'POS sale',
+      path: '/v1/pos/sales',
+      permission: 'pos.sale.create' as PermissionCode,
+      validBody: {
+        commandId: 'cmd_pos_0001',
+        registerCode: 'REG-01',
+        paymentMethod: 'bkash',
+        totalMinor: 250000,
+        currency: 'BDT',
+      },
+      invalidBodies: [
+        {
+          commandId: 'cmd_pos_0001',
+          registerCode: 'REG-01',
+          paymentMethod: 'bkash',
+          totalMinor: 250000,
+          currency: 'BDT',
+          tenantId: '99999999-9999-4999-8999-999999999999',
+        },
+        {
+          commandId: 'cmd_pos_0001',
+          registerCode: 'REG-01',
+          paymentMethod: 'crypto',
+          totalMinor: 250000,
+          currency: 'BDT',
+        },
+        {
+          commandId: 'cmd_pos_0001',
+          registerCode: 'REG-01',
+          paymentMethod: 'cash',
+          totalMinor: -100,
+          currency: 'BDT',
+        },
+      ],
+      expectedResponse: { saleId: 'pos_12345678', status: 'completed' },
+    },
+    {
+      name: 'E-Commerce order',
+      path: '/v1/ecommerce/orders',
+      permission: 'ecommerce.order.create' as PermissionCode,
+      validBody: {
+        commandId: 'cmd_ecom_0001',
+        channel: 'web',
+        courierCode: 'PATHAO',
+        totalMinor: 185000,
+        currency: 'BDT',
+      },
+      invalidBodies: [
+        {
+          commandId: 'cmd_ecom_0001',
+          channel: 'web',
+          totalMinor: 185000,
+          currency: 'BDT',
+          role: 'owner',
+        },
+        {
+          commandId: 'cmd_ecom_0001',
+          channel: 'instagram',
+          totalMinor: 185000,
+          currency: 'BDT',
+        },
+        {
+          commandId: 'cmd_ecom_0001',
+          channel: 'marketplace',
+          totalMinor: 185.5,
+          currency: 'BDT',
+        },
+      ],
+      expectedResponse: { orderId: 'ecom_12345678', status: 'pending' },
+    },
+    {
+      name: 'Manufacturing work order',
+      path: '/v1/manufacturing/work-orders',
+      permission: 'manufacturing.wo.create' as PermissionCode,
+      validBody: {
+        commandId: 'cmd_wo_00001',
+        bomCode: 'BOM-2026-01',
+        productId,
+        targetQuantity: 50,
+        dueDate: '2027-02-15',
+      },
+      invalidBodies: [
+        {
+          commandId: 'cmd_wo_00001',
+          bomCode: 'BOM-2026-01',
+          productId,
+          targetQuantity: 50,
+          dueDate: '2027-02-15',
+          tenantId: '99999999-9999-4999-8999-999999999999',
+        },
+        {
+          commandId: 'cmd_wo_00001',
+          bomCode: 'BOM-2026-01',
+          productId: 'not-a-uuid',
+          targetQuantity: 50,
+          dueDate: '2027-02-15',
+        },
+        {
+          commandId: 'cmd_wo_00001',
+          bomCode: 'BOM-2026-01',
+          productId,
+          targetQuantity: 0,
+          dueDate: '2027-02-15',
+        },
+      ],
+      expectedResponse: { workOrderId: 'wo_12345678', status: 'planned' },
+    },
+  ];
+
+  // 1. Fail closed when resolvePermissions is missing on AuthPort
+  {
+    const { app, url } = await fixture({}, async () => {}, auth);
+    try {
+      for (const c of cases) {
+        const res = await fetch(`${url}${c.path}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(c.validBody),
+        });
+        assert.equal(res.status, 403, `${c.name}: missing resolvePermissions must 403`);
+      }
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 2. Fail closed with 503 when authorized but ports are not wired
+  {
+    const { app, url } = await fixture({}, async () => {}, authWithPermissions);
+    try {
+      for (const c of cases) {
+        grantedPermissions = [c.permission];
+        const res = await fetch(`${url}${c.path}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(c.validBody),
+        });
+        assert.equal(res.status, 503, `${c.name}: unwired port must 503`);
+      }
+    } finally {
+      await app.close();
+    }
+  }
+
+  // 3. Full auth 401, RBAC 403, strict schema 400, and wired 200 delegation
+  {
+    const capturedPos: PosSaleCreateInput[] = [];
+    const capturedEcom: EcommerceOrderCreateInput[] = [];
+    const capturedWo: WorkOrderCreateInput[] = [];
+
+    const posSaleCreate: PosSaleCreatePort = {
+      create: async (input) => {
+        capturedPos.push(input);
+        return { saleId: 'pos_12345678', status: 'completed' };
+      },
+    };
+    const ecommerceOrderCreate: EcommerceOrderCreatePort = {
+      create: async (input) => {
+        capturedEcom.push(input);
+        return { orderId: 'ecom_12345678', status: 'pending' };
+      },
+    };
+    const workOrderCreate: WorkOrderCreatePort = {
+      create: async (input) => {
+        capturedWo.push(input);
+        return { workOrderId: 'wo_12345678', status: 'planned' };
+      },
+    };
+
+    const { app, url } = await fixture(
+      {},
+      async () => {},
+      authWithPermissions,
+      undefined,
+      undefined,
+      undefined,
+      {
+        erpPorts: {
+          posSaleCreate,
+          ecommerceOrderCreate,
+          workOrderCreate,
+        },
+      },
+    );
+    try {
+      for (const c of cases) {
+        // 401 unauthenticated
+        assert.equal(
+          (
+            await fetch(`${url}${c.path}`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(c.validBody),
+            })
+          ).status,
+          401,
+          `${c.name}: unauthenticated must 401`,
+        );
+
+        // 403 missing permission
+        grantedPermissions = ['crm.lead.read'];
+        assert.equal(
+          (
+            await fetch(`${url}${c.path}`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(c.validBody),
+            })
+          ).status,
+          403,
+          `${c.name}: wrong permission must 403`,
+        );
+
+        // 400 strict schema validation
+        grantedPermissions = [c.permission];
+        for (const badBody of c.invalidBodies) {
+          assert.equal(
+            (
+              await fetch(`${url}${c.path}`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(badBody),
+              })
+            ).status,
+            400,
+            `${c.name}: invalid body must 400`,
+          );
+        }
+
+        // 200 wired success
+        const ok = await fetch(`${url}${c.path}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(c.validBody),
+        });
+        assert.equal(ok.status, 200, `${c.name}: valid authorized request must 200`);
+        assert.deepEqual(await ok.json(), c.expectedResponse, `${c.name}: response body mismatch`);
+      }
+
+      assert.equal(capturedPos.length, 1);
+      assert.deepEqual(capturedPos[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: cases[0]!.validBody,
+      });
+
+      assert.equal(capturedEcom.length, 1);
+      assert.deepEqual(capturedEcom[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: cases[1]!.validBody,
+      });
+
+      assert.equal(capturedWo.length, 1);
+      assert.deepEqual(capturedWo[0], {
+        tenantId,
+        branchId,
+        userId,
+        request: cases[2]!.validBody,
       });
     } finally {
       await app.close();

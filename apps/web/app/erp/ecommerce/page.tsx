@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { ApiError, apiCreateEcommerceOrder } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 import '../erp-stage2-ops.css';
 
@@ -159,10 +161,67 @@ export default function EcommercePage() {
   const [bkashEnabled, setBkashEnabled] = useState(true);
   const [codEnabled, setCodEnabled] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2500);
+  };
+
+  const handleAdvanceOrder = async (order: OnlineOrder) => {
+    if (isSyncing) return;
+    const nextStatus: OnlineOrder['status'] =
+      order.status === 'Processing' ? 'Shipped' : 'Delivered';
+    setOrders((prev) => prev.map((x) => (x.id === order.id ? { ...x, status: nextStatus } : x)));
+    setIsSyncing(true);
+
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      const response = await apiCreateEcommerceOrder(
+        {
+          commandId: crypto.randomUUID(),
+          orderId: order.id,
+          customerName: order.customer,
+          channel: order.channel,
+          paymentMethod: order.payment,
+          city: order.city,
+          totalMinor: Math.round(order.total * 100),
+          currency: 'BDT',
+          status: nextStatus,
+        },
+        scope,
+      );
+      const savedId = response.orderId || order.id;
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — order ${savedId} updated to ${nextStatus}.`,
+      });
+      notify(`Updated fulfillment for ${savedId}`);
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${order.id} is updated locally and not persisted to the server.`,
+      });
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const filteredOrders = useMemo(() => {
@@ -224,6 +283,29 @@ export default function EcommercePage() {
           </button>
         </div>
       </div>
+
+      {syncStatus ? (
+        <div
+          className="erp-toast-banner"
+          role="status"
+          aria-live="polite"
+          style={{
+            borderColor: syncStatus.mode === 'live' ? '#86efac' : '#fcd34d',
+            background: syncStatus.mode === 'live' ? '#f0fdf4' : '#fffbeb',
+            color: syncStatus.mode === 'live' ? '#166534' : '#92400e',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
 
       <section className="erp-kpi-grid-4" aria-label="E-commerce KPIs">
         <article className="erp-kpi-card">
@@ -386,18 +468,14 @@ export default function EcommercePage() {
             <button
               type="button"
               className="erp-btn erp-btn-primary erp-btn-full"
-              onClick={() => {
-                setOrders((prev) =>
-                  prev.map((x) =>
-                    x.id === selectedOrder.id
-                      ? { ...x, status: x.status === 'Processing' ? 'Shipped' : 'Delivered' }
-                      : x,
-                  ),
-                );
-                notify(`Updated fulfillment for ${selectedOrder.id}`);
-              }}
+              disabled={isSyncing}
+              onClick={() => void handleAdvanceOrder(selectedOrder)}
             >
-              {selectedOrder.status === 'Processing' ? 'Dispatch Shipment →' : 'Mark Delivered ✓'}
+              {isSyncing
+                ? 'Syncing…'
+                : selectedOrder.status === 'Processing'
+                  ? 'Dispatch Shipment →'
+                  : 'Mark Delivered ✓'}
             </button>
           </aside>
         </div>

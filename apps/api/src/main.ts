@@ -2,13 +2,16 @@ import { readConfiguration } from '@nirvor/contracts';
 import {
   appendInventoryAdjustment,
   authenticateUser,
+  createEcommerceOrderRecord,
   createEmployeeRecord,
   createJournalEntryRecord,
   createPayrollRunRecord,
   createPool,
+  createPosSaleRecord,
   createPurchaseOrderRecord,
   createSalesOrderRecord,
   createSession,
+  createWorkOrderRecord,
   resolveAuthorizedContext,
   resolveSession,
   resolveTenantPermissions,
@@ -106,6 +109,30 @@ try {
         transitionProjectTaskRecord(
           pool,
           { userId, tenantId, branchId, permissions: new Set(['project.task.transition']) },
+          request,
+        ),
+    },
+    posSaleCreate: {
+      create: ({ userId, tenantId, branchId, request }) =>
+        createPosSaleRecord(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['pos.sale.create']) },
+          request,
+        ),
+    },
+    ecommerceOrderCreate: {
+      create: ({ userId, tenantId, branchId, request }) =>
+        createEcommerceOrderRecord(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['ecommerce.order.create']) },
+          request,
+        ),
+    },
+    workOrderCreate: {
+      create: ({ userId, tenantId, branchId, request }) =>
+        createWorkOrderRecord(
+          pool,
+          { userId, tenantId, branchId, permissions: new Set(['manufacturing.wo.create']) },
           request,
         ),
     },

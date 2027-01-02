@@ -5,11 +5,14 @@ import type { Pool, PoolClient, QueryResult } from 'pg';
 import {
   RepositoryConflictError,
   appendInventoryAdjustment,
+  createEcommerceOrderRecord,
   createEmployeeRecord,
   createJournalEntryRecord,
   createPayrollRunRecord,
+  createPosSaleRecord,
   createPurchaseOrderRecord,
   createSalesOrderRecord,
+  createWorkOrderRecord,
   resolveTenantPermissions,
   transitionCrmLeadRecord,
   transitionProjectTaskRecord,
@@ -917,6 +920,251 @@ test('transitionProjectTaskRecord throws RepositoryConflictError (409) on expect
       err instanceof RepositoryConflictError &&
       err.statusCode === 409 &&
       /revision/i.test(err.message),
+  );
+
+  assert.equal(state.queries.at(-1)?.text, 'ROLLBACK');
+});
+
+test('createPosSaleRecord inserts POS sale with exact minor units and request_hash under RLS', async () => {
+  const { pool, state } = createFakePool(async (text, values) => {
+    if (text.includes('INSERT INTO app.pos_sales')) {
+      return { rows: [{ id: values[0], status: 'completed' }], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+
+  const result = await createPosSaleRecord(pool, sampleContext, {
+    commandId: 'cmd_pos_0001',
+    registerCode: 'REG-01',
+    paymentMethod: 'bkash',
+    totalMinor: 25500,
+    currency: 'BDT',
+  });
+
+  assert.equal(result.commandId, 'cmd_pos_0001');
+  assert.equal(result.paymentMethod, 'bkash');
+  assert.equal(result.totalMinor, 25500);
+  assert.equal(result.currency, 'BDT');
+  assert.equal(result.status, 'completed');
+  assert.match(result.saleId, /^[0-9a-f-]{36}$/);
+
+  assert.equal(state.queries[0]?.text, 'BEGIN');
+  assert.equal(state.queries[1]?.text, "SELECT set_config('app.tenant_id', $1, true)");
+  const insertQuery = state.queries[2];
+  assert.match(insertQuery?.text ?? '', /INSERT INTO app\.pos_sales/);
+  assert.equal(insertQuery?.values[1], sampleContext.tenantId);
+  assert.equal(insertQuery?.values[2], sampleContext.branchId);
+  assert.equal(insertQuery?.values[3], 'cmd_pos_0001');
+  assert.match(String(insertQuery?.values[4]), /^[0-9a-f]{64}$/);
+  assert.equal(insertQuery?.values[5], 'bkash');
+  assert.equal(insertQuery?.values[6], 25500);
+  assert.equal(insertQuery?.values[7], 'BDT');
+  assert.equal(state.queries[3]?.text, 'COMMIT');
+  assert.equal(state.released, true);
+});
+
+test('createPosSaleRecord throws RepositoryConflictError (409) when duplicate command_id has different request_hash', async () => {
+  const { pool, state } = createFakePool(async (text) => {
+    if (text.includes('INSERT INTO app.pos_sales')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (text.includes('FROM app.pos_sales')) {
+      return {
+        rows: [
+          {
+            id: '13131313-1313-4313-8313-131313131313',
+            command_id: 'cmd_pos_conflict',
+            payment_method: 'cash',
+            total_minor: 10000,
+            currency: 'BDT',
+            status: 'completed',
+            request_hash: 'd'.repeat(64),
+          },
+        ],
+        rowCount: 1,
+      };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+
+  await assert.rejects(
+    createPosSaleRecord(pool, sampleContext, {
+      commandId: 'cmd_pos_conflict',
+      registerCode: 'REG-01',
+      paymentMethod: 'card',
+      totalMinor: 25500,
+      currency: 'BDT',
+    }),
+    (err: unknown) =>
+      err instanceof RepositoryConflictError &&
+      err.statusCode === 409 &&
+      /different/i.test(err.message),
+  );
+
+  assert.equal(state.queries.at(-1)?.text, 'ROLLBACK');
+});
+
+test('createEcommerceOrderRecord inserts ecommerce order with exact minor units and request_hash under RLS', async () => {
+  const { pool, state } = createFakePool(async (text, values) => {
+    if (text.includes('INSERT INTO app.ecommerce_orders')) {
+      return { rows: [{ id: values[0], status: 'pending' }], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+
+  const result = await createEcommerceOrderRecord(pool, sampleContext, {
+    commandId: 'cmd_ecom_0001',
+    channel: 'facebook',
+    courierCode: 'pathao',
+    totalMinor: 149900,
+    currency: 'BDT',
+  });
+
+  assert.equal(result.commandId, 'cmd_ecom_0001');
+  assert.equal(result.channel, 'facebook');
+  assert.equal(result.courierCode, 'pathao');
+  assert.equal(result.totalMinor, 149900);
+  assert.equal(result.currency, 'BDT');
+  assert.equal(result.status, 'pending');
+  assert.match(result.orderId, /^[0-9a-f-]{36}$/);
+
+  assert.equal(state.queries[0]?.text, 'BEGIN');
+  assert.equal(state.queries[1]?.text, "SELECT set_config('app.tenant_id', $1, true)");
+  const insertQuery = state.queries[2];
+  assert.match(insertQuery?.text ?? '', /INSERT INTO app\.ecommerce_orders/);
+  assert.equal(insertQuery?.values[1], sampleContext.tenantId);
+  assert.equal(insertQuery?.values[2], sampleContext.branchId);
+  assert.equal(insertQuery?.values[3], 'cmd_ecom_0001');
+  assert.match(String(insertQuery?.values[4]), /^[0-9a-f]{64}$/);
+  assert.equal(insertQuery?.values[5], 'facebook');
+  assert.equal(insertQuery?.values[6], 'pathao');
+  assert.equal(insertQuery?.values[7], 149900);
+  assert.equal(insertQuery?.values[8], 'BDT');
+  assert.equal(state.queries[3]?.text, 'COMMIT');
+  assert.equal(state.released, true);
+});
+
+test('createEcommerceOrderRecord throws RepositoryConflictError (409) when duplicate command_id has different request_hash', async () => {
+  const { pool, state } = createFakePool(async (text) => {
+    if (text.includes('INSERT INTO app.ecommerce_orders')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (text.includes('FROM app.ecommerce_orders')) {
+      return {
+        rows: [
+          {
+            id: '14141414-1414-4414-8414-141414141414',
+            command_id: 'cmd_ecom_conflict',
+            channel: 'web',
+            courier_code: null,
+            total_minor: 50000,
+            currency: 'BDT',
+            status: 'pending',
+            request_hash: 'e'.repeat(64),
+          },
+        ],
+        rowCount: 1,
+      };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+
+  await assert.rejects(
+    createEcommerceOrderRecord(pool, sampleContext, {
+      commandId: 'cmd_ecom_conflict',
+      channel: 'marketplace',
+      courierCode: 'steadfast',
+      totalMinor: 75000,
+      currency: 'BDT',
+    }),
+    (err: unknown) =>
+      err instanceof RepositoryConflictError &&
+      err.statusCode === 409 &&
+      /different/i.test(err.message),
+  );
+
+  assert.equal(state.queries.at(-1)?.text, 'ROLLBACK');
+});
+
+test('createWorkOrderRecord inserts manufacturing work order with request_hash under RLS', async () => {
+  const { pool, state } = createFakePool(async (text, values) => {
+    if (text.includes('INSERT INTO app.manufacturing_work_orders')) {
+      return { rows: [{ id: values[0], status: 'planned', revision: 1 }], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+
+  const result = await createWorkOrderRecord(pool, sampleContext, {
+    commandId: 'cmd_wo_0001',
+    bomCode: 'BOM-SHIRT-01',
+    productId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    targetQuantity: 250,
+    dueDate: '2026-04-30',
+  });
+
+  assert.equal(result.commandId, 'cmd_wo_0001');
+  assert.equal(result.bomCode, 'BOM-SHIRT-01');
+  assert.equal(result.productId, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(result.targetQuantity, 250);
+  assert.equal(result.dueDate, '2026-04-30');
+  assert.equal(result.revision, 1);
+  assert.equal(result.status, 'planned');
+  assert.match(result.workOrderId, /^[0-9a-f-]{36}$/);
+
+  assert.equal(state.queries[0]?.text, 'BEGIN');
+  assert.equal(state.queries[1]?.text, "SELECT set_config('app.tenant_id', $1, true)");
+  const insertQuery = state.queries[2];
+  assert.match(insertQuery?.text ?? '', /INSERT INTO app\.manufacturing_work_orders/);
+  assert.equal(insertQuery?.values[1], sampleContext.tenantId);
+  assert.equal(insertQuery?.values[2], sampleContext.branchId);
+  assert.equal(insertQuery?.values[3], 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(insertQuery?.values[4], 'cmd_wo_0001');
+  assert.match(String(insertQuery?.values[5]), /^[0-9a-f]{64}$/);
+  assert.equal(insertQuery?.values[6], 'BOM-SHIRT-01');
+  assert.equal(insertQuery?.values[7], 250);
+  assert.equal(insertQuery?.values[8], '2026-04-30');
+  assert.equal(state.queries[3]?.text, 'COMMIT');
+  assert.equal(state.released, true);
+});
+
+test('createWorkOrderRecord throws RepositoryConflictError (409) when duplicate command_id has different request_hash', async () => {
+  const { pool, state } = createFakePool(async (text) => {
+    if (text.includes('INSERT INTO app.manufacturing_work_orders')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (text.includes('FROM app.manufacturing_work_orders')) {
+      return {
+        rows: [
+          {
+            id: '15151515-1515-4515-8515-151515151515',
+            command_id: 'cmd_wo_conflict',
+            product_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            bom_code: 'BOM-SHIRT-01',
+            target_quantity: 100,
+            due_date: '2026-04-15',
+            revision: 1,
+            status: 'planned',
+            request_hash: '9'.repeat(64),
+          },
+        ],
+        rowCount: 1,
+      };
+    }
+    return { rows: [], rowCount: 0 };
+  });
+
+  await assert.rejects(
+    createWorkOrderRecord(pool, sampleContext, {
+      commandId: 'cmd_wo_conflict',
+      bomCode: 'BOM-SHIRT-02',
+      productId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      targetQuantity: 250,
+      dueDate: '2026-04-30',
+    }),
+    (err: unknown) =>
+      err instanceof RepositoryConflictError &&
+      err.statusCode === 409 &&
+      /different/i.test(err.message),
   );
 
   assert.equal(state.queries.at(-1)?.text, 'ROLLBACK');

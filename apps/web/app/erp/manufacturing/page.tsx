@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { type FormEvent, useMemo, useState } from 'react';
+import { ApiError, apiCreateWorkOrder } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 import '../erp-advanced.css';
 
@@ -202,6 +204,11 @@ export default function ManufacturingPage() {
   const [activeTab, setActiveTab] = useState('Work Orders');
   const [factory, setFactory] = useState('Main Factory (Gazipur)');
   const [modalOpen, setModalOpen] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
 
   // New Work Order form state
   const [newProduct, setNewProduct] = useState('');
@@ -245,13 +252,14 @@ export default function ManufacturingPage() {
     );
   }
 
-  function handleCreateWorkOrder(event: FormEvent<HTMLFormElement>) {
+  async function handleCreateWorkOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!newProduct.trim()) return;
+    if (!newProduct.trim() || isSyncing) return;
     const qtyNum = Math.max(1, Number.parseInt(newQty, 10) || 25);
     const idNum = 149 + workOrders.length;
+    const previewId = `WO-2026-0${idNum}`;
     const created: WorkOrder = {
-      id: `WO-2026-0${idNum}`,
+      id: previewId,
       product: newProduct.trim(),
       sku: newSku.trim() || `PRD-${idNum}`,
       qtyPlan: qtyNum,
@@ -283,6 +291,51 @@ export default function ManufacturingPage() {
     setNewProduct('');
     setNewSku('');
     setModalOpen(false);
+    setIsSyncing(true);
+
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    try {
+      const response = await apiCreateWorkOrder(
+        {
+          commandId: crypto.randomUUID(),
+          product: created.product,
+          sku: created.sku,
+          plannedQuantity: created.qtyPlan,
+          dueDate: created.dueDate,
+          factory,
+        },
+        scope,
+      );
+      const savedId = response.workOrderId || previewId;
+      setWorkOrders((prev) =>
+        prev.map((wo) => (wo.id === previewId ? { ...wo, id: savedId } : wo)),
+      );
+      setSelectedId(savedId);
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — work order ${savedId} created for ${created.product}.`,
+      });
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${previewId} is shown locally and not persisted to the server.`,
+      });
+    } finally {
+      setIsSyncing(false);
+    }
   }
 
   const passedCheckpoints = selectedOrder?.checkpoints.filter((cp) => cp.passed).length ?? 0;
@@ -321,6 +374,29 @@ export default function ManufacturingPage() {
             </button>
           </div>
         </div>
+
+        {syncStatus ? (
+          <div
+            className="erp-toast-banner"
+            role="status"
+            aria-live="polite"
+            style={{
+              borderColor: syncStatus.mode === 'live' ? '#86efac' : '#fcd34d',
+              background: syncStatus.mode === 'live' ? '#f0fdf4' : '#fffbeb',
+              color: syncStatus.mode === 'live' ? '#166534' : '#92400e',
+            }}
+          >
+            <span>{syncStatus.message}</span>
+            <button
+              type="button"
+              className="erp-btn erp-btn-sm"
+              onClick={() => setSyncStatus(null)}
+              aria-label="Dismiss sync status"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
 
         {/* KPI Cards */}
         <section className="adv-kpi-grid" aria-label="Manufacturing KPIs">
@@ -706,8 +782,8 @@ export default function ManufacturingPage() {
               >
                 Cancel
               </button>
-              <button type="submit" className="adv-btn-primary">
-                Create Work Order
+              <button type="submit" className="adv-btn-primary" disabled={isSyncing}>
+                {isSyncing ? 'Syncing…' : 'Create Work Order'}
               </button>
             </div>
           </form>

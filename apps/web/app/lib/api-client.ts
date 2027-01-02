@@ -154,6 +154,63 @@ export interface TransitionProjectTaskResponse {
   status: ProjectTaskState;
 }
 
+export interface PosSaleLineRequest {
+  productId: string;
+  sku: string;
+  quantity: number;
+  unitPriceMinor: number;
+}
+
+export interface CreatePosSaleRequest {
+  commandId: string;
+  outletName: string;
+  customerName: string;
+  discountPercent: number;
+  subtotalMinor: number;
+  discountMinor: number;
+  vatMinor: number;
+  totalMinor: number;
+  currency?: string;
+  note?: string;
+  lines: PosSaleLineRequest[];
+}
+
+export interface CreatePosSaleResponse {
+  invoiceNo: string;
+  status: string;
+}
+
+export interface CreateEcommerceOrderRequest {
+  commandId: string;
+  orderId: string;
+  customerName: string;
+  channel: string;
+  paymentMethod: string;
+  city: string;
+  totalMinor: number;
+  currency?: string;
+  status: 'Processing' | 'Shipped' | 'Delivered';
+}
+
+export interface CreateEcommerceOrderResponse {
+  orderId: string;
+  status: string;
+}
+
+export interface CreateWorkOrderRequest {
+  commandId: string;
+  product: string;
+  sku: string;
+  plannedQuantity: number;
+  dueDate: string;
+  factory: string;
+}
+
+export interface CreateWorkOrderResponse {
+  workOrderId: string;
+  status: string;
+}
+
 export interface RequestOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -576,6 +633,72 @@ export function transitionProjectTask(
   options?: ScopedRequestOptions,
 ): Promise<TransitionProjectTaskResponse> {
   return requestJson<TransitionProjectTaskResponse>('/v1/projects/tasks/transition', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify(payload),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiCreatePosSale(
+  payload: CreatePosSaleRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreatePosSaleResponse> {
+  return createPosSale(payload, options);
+}
+
+export function createPosSale(
+  payload: CreatePosSaleRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreatePosSaleResponse> {
+  return requestJson<CreatePosSaleResponse>('/v1/pos/sales', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify({
+      ...payload,
+      currency: payload.currency ?? 'BDT',
+    }),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiCreateEcommerceOrder(
+  payload: CreateEcommerceOrderRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateEcommerceOrderResponse> {
+  return createEcommerceOrder(payload, options);
+}
+
+export function createEcommerceOrder(
+  payload: CreateEcommerceOrderRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateEcommerceOrderResponse> {
+  return requestJson<CreateEcommerceOrderResponse>('/v1/ecommerce/orders', {
+    method: 'POST',
+    headers: buildScopeHeaders(options),
+    body: JSON.stringify({
+      ...payload,
+      currency: payload.currency ?? 'BDT',
+    }),
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+  });
+}
+
+export function apiCreateWorkOrder(
+  payload: CreateWorkOrderRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateWorkOrderResponse> {
+  return createWorkOrder(payload, options);
+}
+
+export function createWorkOrder(
+  payload: CreateWorkOrderRequest,
+  options?: ScopedRequestOptions,
+): Promise<CreateWorkOrderResponse> {
+  return requestJson<CreateWorkOrderResponse>('/v1/manufacturing/work-orders', {
     method: 'POST',
     headers: buildScopeHeaders(options),
     body: JSON.stringify(payload),

@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { ApiError, apiCreatePosSale } from '../../lib/api-client';
+import { getCachedAuthSession } from '../../lib/auth-session';
 import { ErpShell } from '../erp-shell';
 
 interface PosProduct {
@@ -118,6 +120,11 @@ export default function PosPage() {
     total: number;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'live' | 'preview';
+    message: string;
+  } | null>(null);
   const [cart, setCart] = useState<CartItem[]>(() =>
     POS_PRODUCTS.slice(0, 3).map((product, idx) => ({
       product,
@@ -163,19 +170,81 @@ export default function PosPage() {
   const vatAmount = Math.round(taxable * 0.15);
   const totalPayable = taxable + vatAmount;
 
-  const handleReceivePayment = () => {
-    if (cart.length === 0) return;
-    const invoiceNo = `INV-2026-${String(Math.floor(1000 + Math.random() * 8999))}`;
-    setReceipt({
-      invoiceNo,
+  const handleReceivePayment = async () => {
+    if (cart.length === 0 || isSyncing) return;
+    const previewInvoiceNo = `INV-2026-${String(Math.floor(1000 + Math.random() * 8999))}`;
+    const snapshot = {
       customer,
       itemsCount: totalItems,
       subtotal,
       discount: discountAmount,
       vat: vatAmount,
       total: totalPayable,
+      lines: cart.map((item) => ({
+        productId: item.product.id,
+        sku: item.product.sku,
+        quantity: item.qty,
+        unitPriceMinor: Math.round(item.product.price * 100),
+      })),
+    };
+    const session = getCachedAuthSession();
+    const scope = {
+      ...(session?.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session?.branchId ? { branchId: session.branchId } : {}),
+    };
+
+    setIsSyncing(true);
+    let finalInvoiceNo = previewInvoiceNo;
+
+    try {
+      const response = await apiCreatePosSale(
+        {
+          commandId: crypto.randomUUID(),
+          outletName: outlet,
+          customerName: snapshot.customer,
+          discountPercent: clampedDiscount,
+          subtotalMinor: Math.round(snapshot.subtotal * 100),
+          discountMinor: Math.round(snapshot.discount * 100),
+          vatMinor: Math.round(snapshot.vat * 100),
+          totalMinor: Math.round(snapshot.total * 100),
+          currency: 'BDT',
+          ...(note.trim() ? { note: note.trim() } : {}),
+          lines: snapshot.lines,
+        },
+        scope,
+      );
+      finalInvoiceNo = response.invoiceNo || previewInvoiceNo;
+      setSyncStatus({
+        mode: 'live',
+        message: `Synced with live API — POS sale ${finalInvoiceNo} recorded for ${snapshot.customer}.`,
+      });
+    } catch (error) {
+      const reason =
+        error instanceof ApiError
+          ? error.status === 0
+            ? 'API offline'
+            : error.status === 401 || error.status === 403
+              ? 'unauthenticated'
+              : error.message
+          : 'API unavailable';
+      setSyncStatus({
+        mode: 'preview',
+        message: `Local preview mode (${reason}) — ${previewInvoiceNo} is shown locally and not persisted to the server.`,
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+
+    setReceipt({
+      invoiceNo: finalInvoiceNo,
+      customer: snapshot.customer,
+      itemsCount: snapshot.itemsCount,
+      subtotal: snapshot.subtotal,
+      discount: snapshot.discount,
+      vat: snapshot.vat,
+      total: snapshot.total,
     });
-    setToast(`Payment received: ${formatBdt(totalPayable)} (${invoiceNo})`);
+    setToast(`Payment received: ${formatBdt(snapshot.total)} (${finalInvoiceNo})`);
     setCart([]);
     setTimeout(() => setToast(null), 3000);
   };
@@ -211,6 +280,29 @@ export default function PosPage() {
           <span className="erp-badge erp-badge-success">● Online</span>
         </div>
       </div>
+
+      {syncStatus ? (
+        <div
+          className="erp-toast-banner"
+          role="status"
+          aria-live="polite"
+          style={{
+            borderColor: syncStatus.mode === 'live' ? '#86efac' : '#fcd34d',
+            background: syncStatus.mode === 'live' ? '#f0fdf4' : '#fffbeb',
+            color: syncStatus.mode === 'live' ? '#166534' : '#92400e',
+          }}
+        >
+          <span>{syncStatus.message}</span>
+          <button
+            type="button"
+            className="erp-btn erp-btn-sm"
+            onClick={() => setSyncStatus(null)}
+            aria-label="Dismiss sync status"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
 
       <div className="erp-pos-grid">
         {/* Categories */}
@@ -445,9 +537,9 @@ export default function PosPage() {
               type="button"
               className="erp-btn erp-btn-primary erp-btn-full"
               onClick={handleReceivePayment}
-              disabled={cart.length === 0}
+              disabled={cart.length === 0 || isSyncing}
             >
-              Receive Payment
+              {isSyncing ? 'Syncing…' : 'Receive Payment'}
             </button>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
